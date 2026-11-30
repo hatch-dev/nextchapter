@@ -14675,3 +14675,16 @@ a.lp-card:hover {
     row-gap: 6px
   }
 }
+
+/* AI-Ready Architecture's 1 to 5 rating rows on a phone (30 Nov 2026): its own
+   rule (.lk-block, ai-architecture.css) put the two ends above the buttons but
+   left the five buttons at their natural width, bunched on the left with a gap
+   at the right. They now share the row as equal targets, as in the other
+   programs. */
+@media (max-width:600px) {
+  html[data-app="ai-architecture"] .content-inner .lk-block .lk-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 56px
+  }
+}

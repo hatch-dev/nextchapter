@@ -2434,7 +2434,7 @@
     h+='<h3 style="font-size:15px;font-weight:700;margin:0 0 12px">Board Structure</h3>';
     h+='<div style="border:1px solid rgba(var(--fg-rgb),.08);padding:16px;text-align:center;margin:0 0 24px">'+rbOrgChartSVG('app')+'</div>';
     h+='<h3 style="font-size:15px;font-weight:700;margin:0 0 12px">RACI Matrix</h3>';
-    h+=rbRaciTable(false,'print'); /* the document view — read-only, values as text */
+    h+=rbRaciTable(false,'doc'); /* the document view — read-only, values as text. 'doc' (30 Nov 2026), not 'print': print's dark ink and missing scroll box are for paper, and on screen the activity names and legend vanished into the dark theme and the matrix ran past a phone's edge */
     /* AU backward pass (Paul's ruling, 29 Aug 2026): the edit-elsewhere line is GONE — the navigation-in-outputs class ruled out in AS5 */
     return h;
   }
@@ -3342,7 +3342,7 @@
     });
     h+='</table></div>';
     if(interactive&&mode!=='print'&&!acts.length)h+='<a href="#" onclick="event.preventDefault();ARC.rbRestoreStarterActivities()">Add the starter activities</a>';
-    if(mode!=='print')h+='<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'
+    if(mode!=='print'&&mode!=='doc')h+='<div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">'
       +'<input type="text" id="rb_newAct" value="" placeholder="New RACI activity, for example: Vendor contract review" style="flex:1;min-width:200px;padding:7px 9px;font-size:13px;font-family:var(--sans);border-radius:0">'
       +btn('+ Add activity','ARC.rbAddActivity()','bs','font-size:12px;padding:7px 12px')+'</div>'; /* AJ4 (Paul, 29 Aug 2026): the add control sits under the matrix, ABOVE the legend */
     h+='<div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;margin-bottom:14px;font-size:11px;color:'+stone+'">';
