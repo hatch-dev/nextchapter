@@ -101,7 +101,7 @@ function toggleCoach() {
   /* coach-opening (30 Nov 2026): the panel's contents rise in one after another (styles.css). Only for the
      moment of opening: the panel is redrawn while open (every render), and the cascade must not replay then. */
   clearTimeout(window._coachOpeningT);
-  if (coachOpen) window._coachOpeningT = setTimeout(function () { var p = $('coachPanel'); if (p) p.classList.remove('coach-opening'); }, 1300);
+  if (coachOpen) window._coachOpeningT = setTimeout(function () { var p = $('coachPanel'); if (p) p.classList.remove('coach-opening'); }, 1500);
   if (coachOpen) renderCoachPanel();
 }
 

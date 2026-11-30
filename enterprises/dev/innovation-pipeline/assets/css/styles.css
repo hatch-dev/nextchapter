@@ -13457,7 +13457,7 @@ a.lp-card:hover {
    the screen). Then the contents rise in one after another: the header with
    its avatar popping in, the notice, the messages, the message box. That
    cascade runs only while the panel carries .coach-opening, which toggleCoach
-   (js/features/coach.js) sets on opening and takes off after 1300ms, so the
+   (js/features/coach.js) sets on opening and takes off after 1500ms, so the
    redraws while it is open never replay it. */
 .coach-fab {
   transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s, opacity .25s
@@ -13593,20 +13593,49 @@ a.lp-card:hover {
   display: none
 }
 
+/* The phone sheet: slow, soft and fluid (30 Nov 2026). It rises from the
+   bottom edge over 0.95s on a gentle ease-out (cubic-bezier(.32,.5,.2,1)): an
+   unhurried start, no jump, and a long smooth settle with no bounce, while
+   it fades in from transparent. Closing is a calm 0.6s ease-in-out back down,
+   fading only near the end. The contents follow on the same curve, a touch
+   later, and the backdrop fades in over 0.8s. */
 @media (max-width:768px) {
   #coachPanel {
+    opacity: 0;
     box-shadow: 0 -8px 32px rgba(0, 0, 0, .28);
-    will-change: transform;
-    transition: transform .5s cubic-bezier(.33, 1, .68, 1), visibility 0s linear .5s
+    will-change: transform, opacity;
+    transition: transform .6s cubic-bezier(.4, 0, .2, 1), opacity .35s ease .25s, visibility 0s linear .6s
   }
 
   #coachPanel.open {
+    opacity: 1;
     box-shadow: 0 -8px 32px rgba(0, 0, 0, .28);
-    transition: transform .75s cubic-bezier(.33, 1, .68, 1), visibility 0s
+    transition: transform .95s cubic-bezier(.32, .5, .2, 1), opacity .65s cubic-bezier(.32, .5, .2, 1), visibility 0s
   }
 
+  #coachPanel.coach-opening .coach-header,
+  #coachPanel.coach-opening .coach-ai-notice,
+  #coachPanel.coach-opening .coach-msgs > *,
+  #coachPanel.coach-opening .coach-presets,
+  #coachPanel.coach-opening .coach-composer {
+    animation: coachSoftRise .8s cubic-bezier(.32, .5, .2, 1) both
+  }
+
+  #coachPanel.coach-opening .coach-header { animation-delay: .2s }
+  #coachPanel.coach-opening .coach-ai-notice { animation-delay: .28s }
+  #coachPanel.coach-opening .coach-msgs > :nth-child(1) { animation-delay: .36s }
+  #coachPanel.coach-opening .coach-msgs > :nth-child(2) { animation-delay: .42s }
+  #coachPanel.coach-opening .coach-msgs > :nth-child(n+3) { animation-delay: .48s }
+  #coachPanel.coach-opening .coach-presets,
+  #coachPanel.coach-opening .coach-composer { animation-delay: .44s }
+
   #coachPanel.coach-opening::before {
-    animation: coachDrift .7s cubic-bezier(.33, 1, .68, 1) .15s both
+    animation: coachSoftRise .8s cubic-bezier(.32, .5, .2, 1) .2s both
+  }
+
+  @keyframes coachSoftRise {
+    from { opacity: 0; transform: translateY(14px) }
+    to { opacity: 1; transform: none }
   }
 
   .coach-scrim {
@@ -13617,13 +13646,13 @@ a.lp-card:hover {
     background: rgba(0, 0, 0, .45);
     opacity: 0;
     visibility: hidden;
-    transition: opacity .45s ease, visibility 0s linear .45s
+    transition: opacity .55s ease, visibility 0s linear .55s
   }
 
   .coach-panel.open + .coach-scrim {
     opacity: 1;
     visibility: visible;
-    transition: opacity .6s ease, visibility 0s
+    transition: opacity .8s cubic-bezier(.32, .5, .2, 1), visibility 0s
   }
 }
 
