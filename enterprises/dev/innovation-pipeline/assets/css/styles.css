@@ -13449,3 +13449,93 @@ a.lp-card:hover {
     border-radius: 50%
   }
 }
+
+/* Ask Danni opening animation (30 Nov 2026). The button gives a little when
+   pressed and shrinks away as the panel takes over. On a desktop the panel
+   grows out of the button's corner with a slight spring; on a phone the sheet
+   rises from the bottom edge (no overshoot there, or its bottom would lift off
+   the screen). Then the contents rise in one after another: the header with
+   its avatar popping in, the notice, the messages, the message box. That
+   cascade runs only while the panel carries .coach-opening, which toggleCoach
+   (js/features/coach.js) sets on opening and takes off after 900ms, so the
+   redraws while it is open never replay it. */
+.coach-fab {
+  transition: transform .3s cubic-bezier(.34, 1.56, .64, 1), box-shadow .3s, opacity .25s
+}
+
+.coach-fab:active {
+  transform: scale(.93);
+  transition-duration: .1s
+}
+
+.coach-fab.open {
+  transform: scale(.4) translateY(12px);
+  opacity: 0;
+  transition: transform .3s cubic-bezier(.4, 0, .2, 1), opacity .2s
+}
+
+.coach-panel {
+  transform: scale(.86) translateY(18px)
+}
+
+.coach-panel.open {
+  transition: transform .5s cubic-bezier(.34, 1.3, .64, 1), opacity .22s
+}
+
+.coach-panel.coach-opening .coach-header,
+.coach-panel.coach-opening .coach-ai-notice,
+.coach-panel.coach-opening .coach-msgs > *,
+.coach-panel.coach-opening .coach-presets,
+.coach-panel.coach-opening .coach-composer {
+  animation: coachRise .5s cubic-bezier(.16, 1, .3, 1) both
+}
+
+.coach-panel.coach-opening .coach-header { animation-delay: .06s }
+.coach-panel.coach-opening .coach-ai-notice { animation-delay: .14s }
+.coach-panel.coach-opening .coach-msgs > :nth-child(1) { animation-delay: .22s }
+.coach-panel.coach-opening .coach-msgs > :nth-child(2) { animation-delay: .28s }
+.coach-panel.coach-opening .coach-msgs > :nth-child(n+3) { animation-delay: .34s }
+.coach-panel.coach-opening .coach-presets { animation-delay: .3s }
+.coach-panel.coach-opening .coach-composer { animation-delay: .3s }
+
+.coach-panel.coach-opening .coach-header .coach-avatar {
+  animation: coachPop .55s cubic-bezier(.34, 1.56, .64, 1) .16s both
+}
+
+@keyframes coachRise {
+  from { opacity: 0; transform: translateY(14px) }
+  to { opacity: 1; transform: none }
+}
+
+@keyframes coachPop {
+  from { opacity: 0; transform: scale(.3) rotate(-120deg) }
+  to { opacity: 1; transform: none }
+}
+
+@media (max-width:768px) {
+  #coachPanel.open {
+    transition: transform .45s cubic-bezier(.16, 1, .3, 1), box-shadow .45s, visibility 0s
+  }
+
+  #coachPanel.coach-opening::before {
+    animation: coachBar .5s cubic-bezier(.34, 1.56, .64, 1) .12s both
+  }
+
+  @keyframes coachBar {
+    from { width: 8px; opacity: 0 }
+    to { width: 40px; opacity: 1 }
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .coach-fab,
+  .coach-fab.open,
+  .coach-panel.open {
+    transition: opacity .2s
+  }
+
+  .coach-panel.coach-opening *,
+  .coach-panel.coach-opening::before {
+    animation: none !important
+  }
+}

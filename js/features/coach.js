@@ -91,7 +91,11 @@ function toggleCoach() {
   coachOpen = !coachOpen;
   $('coachFab').className = 'coach-fab' + (coachOpen ? ' open' : '');
   $('fabPulse').style.display = coachOpen ? 'none' : 'block';
-  $('coachPanel').className = 'coach-panel' + (coachOpen ? ' open' : '');
+  $('coachPanel').className = 'coach-panel' + (coachOpen ? ' open coach-opening' : '');
+  /* coach-opening (30 Nov 2026): the panel's contents rise in one after another (styles.css). Only for the
+     moment of opening: the panel is redrawn while open (every render), and the cascade must not replay then. */
+  clearTimeout(window._coachOpeningT);
+  if (coachOpen) window._coachOpeningT = setTimeout(function () { var p = $('coachPanel'); if (p) p.classList.remove('coach-opening'); }, 900);
   if (coachOpen) renderCoachPanel();
 }
 
