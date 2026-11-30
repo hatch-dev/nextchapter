@@ -195,23 +195,29 @@ function renderModal() {
   if (!currentModal) { mr.innerHTML = ''; return; }
 
   var doc = (window.Modules && Modules.help()) || null;
-  var h = '<div class="modal-bg" onclick="if(event.target===this)closeModal()">';
-  h += '<div class="modal">';
+  /* A bottom sheet on a phone with a close button beside the title (30 Nov 2026, styles.css "Dialogs as bottom
+     sheets"), like Organization & Team. It slides up only when it first opens. */
+  var _in = !mr.querySelector('[data-sheet="help"]');
+  var X = '<button type="button" class="m-sheet-x" onclick="closeModal()" aria-label="Close" title="Close">\u00d7</button>';
+  var h = '<div class="modal-bg m-sheet-bg' + (_in ? ' sheet-in' : '') + '" data-sheet="help" onclick="if(event.target===this)closeModal()">';
+  h += '<div class="modal m-sheet">';
 
   /* A program may hand over its guide as finished markup, Got It button included (17 Nov 2026: Responsible AI
      Governance, whose guide reads exactly as its reference build's, js/modules/ai-governance/help.js). */
   var own = doc && typeof doc.html === 'function';
   if (own) {
-    h += doc.html();
+    /* The program's own guide opens with its title: that title and the close button share the header. */
+    var oh = doc.html(), m = /^(\s*)(<h3[\s>][\s\S]*?<\/h3>)/.exec(oh);
+    h += m ? m[1] + '<div class="m-sheet-head">' + m[2] + X + '</div>' + oh.slice(m[0].length) : '<div class="m-sheet-head"><span></span>' + X + '</div>' + oh;
   } else if (!doc) {
     // A module without a help document still gets a usable overlay rather than
     // an empty box: the shared blocks alone describe the whole shell.
-    h += '<h3>' + esc((window.Modules && Modules.active().name) || 'Help') + '</h3>';
+    h += '<div class="m-sheet-head"><h3>' + esc((window.Modules && Modules.active().name) || 'Help') + '</h3>' + X + '</div>';
     ['signin', 'modules', 'track', 'tools', 'team', 'privacy'].forEach(function (id) {
       h += helpSectionHtml({ shared: id });
     });
   } else {
-    h += '<h3>' + doc.title + '</h3>';
+    h += '<div class="m-sheet-head"><h3>' + doc.title + '</h3>' + X + '</div>';
     if (doc.intro) h += '<div class="u-e6b5a04">' + doc.intro + '</div>';
     for (var i = 0; i < (doc.sections || []).length; i++) h += helpSectionHtml(doc.sections[i]);
   }

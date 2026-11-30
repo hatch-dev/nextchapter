@@ -7287,7 +7287,7 @@ function closeModal() {
   if (currentModal === 'org' && typeof dropMemberEdit === 'function') dropMemberEdit();   /* P-07 */
   currentModal = null;
   var mr = $('modalRoot');
-  /* A dialog drawn as a sheet (Organization & Team, My Assignments, Terms of Use, Change password) slides back
+  /* A dialog drawn as a sheet (Organization & Team, My Assignments, Terms of Use, Change password, Help) slides back
      down on a phone (30 Nov 2026). Closing itself stays immediate: a copy of the sheet, with its ids stripped and
      taking no taps, plays the slide and removes itself. */
   try {

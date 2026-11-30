@@ -13678,7 +13678,8 @@ a.lp-card:hover {
 
 /* Dialogs as bottom sheets (30 Nov 2026): Organization & Team (renderOrgModal,
    js/features/org-admin.js), My Assignments (js/features/my-assignments.js),
-   Terms of Use and Change password (js/app.js), and closeModal's slide-down.
+   Terms of Use and Change password (js/app.js), Help (js/features/help.js),
+   and closeModal's slide-down.
    Each marks its .modal-bg .m-sheet-bg and its .modal .m-sheet. Everywhere: the title shares a
    header with a round close button (none during first-time set-up, which
    closes only from Get Started). On a phone the window is a sheet anchored to
