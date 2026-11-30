@@ -13119,3 +13119,61 @@ a.lp-card:hover {
     min-width: 0
   }
 }
+
+/* Site footer and Ask Danni on a phone (30 Nov 2026). The footer stacks into
+   one centred column; "All rights reserved." (shell.html) never splits, so a
+   narrow phone breaks after "LLC." instead of leaving "reserved." alone.
+   The pulse behind the button was a fixed 160px box, wider than the
+   phone-sized button, so it showed as a dark smear off the button's left
+   edge; here it is drawn from the button itself, so it is always the
+   button's own size. */
+@media (max-width:768px) {
+  .app-footer-inner {
+    padding: 22px 16px 88px;
+    align-items: center;
+    text-align: center;
+    gap: 10px
+  }
+
+  .app-footer-copy {
+    font-size: 12px;
+    line-height: 1.6
+  }
+
+  .app-footer-rights {
+    display: inline-block
+  }
+
+  .app-footer-links {
+    font-size: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px 12px
+  }
+
+  .coach-fab-pulse {
+    display: none !important
+  }
+
+  .coach-fab::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--gold);
+    opacity: 0;
+    pointer-events: none;
+    animation: fabPulse 2s ease-out infinite
+  }
+
+  .coach-fab.open::after {
+    animation: none
+  }
+}
+
+@media (max-width:768px) and (prefers-reduced-motion:reduce) {
+  .coach-fab::after {
+    animation: none
+  }
+}
