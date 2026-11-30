@@ -226,5 +226,5 @@ function renderModal() {
 
   if (!own) h += '<div class="u-ea28b89 m-sheet-actions"><button class="btn-gold" onclick="closeModal()">Got It</button></div>';   /* pinned to the sheet's foot on a phone */
   h += '</div></div>';
-  mr.innerHTML = h;
+  sheetPaint(mr, h);
 }

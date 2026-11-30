@@ -152,7 +152,7 @@ function renderAssignmentsModal() {
   h += asgnListHtml(cu.id);
   h += '<div class="m-sheet-actions" style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn-gold" onclick="closeModal()">Done</button></div>';   /* pinned to the sheet's foot on a phone */
   h += '</div></div>';
-  mr.innerHTML = h;
+  sheetPaint(mr, h);
 }
 
 /* ── The overview card ────────────────────────────────────────────

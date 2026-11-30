@@ -2424,7 +2424,7 @@ function renderOrgModal() {
      where the reader had scrolled to (18 Nov 2026). Opened afresh, it starts at the top as before. */
   var oldBox = mr.querySelector('.modal'), oldBg = mr.querySelector('.modal-bg');
   var keepTop = oldBox ? oldBox.scrollTop : 0, keepBgTop = oldBg ? oldBg.scrollTop : 0;
-  mr.innerHTML = h;
+  var _restoreBody = sheetPaint(mr, h);   /* on a phone the sheet's body is the scroller (30 Nov 2026) */
   /* A colleague's lock, painted back on what was just drawn (P-09, 24 Nov 2026). Their saved text redraws this window,
      and the lock layer repaints only when the locks themselves change: the note and the disabled fields went while
      they were still editing, and the fields looked open and swallowed what was typed in them. Before the scroll is put
@@ -2435,4 +2435,5 @@ function renderOrgModal() {
     if (box) box.scrollTop = keepTop;
     if (bg) bg.scrollTop = keepBgTop;
   }
+  _restoreBody();
 }

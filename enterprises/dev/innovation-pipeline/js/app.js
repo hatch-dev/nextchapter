@@ -3853,7 +3853,7 @@ function renderPasswordModal() {
   h += '<div class="org-edit-actions m-sheet-actions" style="margin-top:6px"><button class="org-btn-save" onclick="' + (currentModal === 'username' ? 'doChangeUsername' : 'doChangePassword') + '()"' + (st.busy ? ' disabled' : '') + '>' + (st.busy ? 'Saving\u2026' : (currentModal === 'username' ? 'Save' : 'Save password')) + '</button>'
     + '<button class="org-btn-cancel" onclick="closeModal()">' + (st.done ? 'Done' : 'Cancel') + '</button></div>';
   h += '</div></div>';
-  mr.innerHTML = h;
+  sheetPaint(mr, h);
 }
 function doChangePassword() {
   var st = UI.pwDialog || {}; if (st.busy) return;
@@ -4024,12 +4024,12 @@ function renderTermsModal(){ var mr=$('modalRoot'); if(!mr||currentModal!=='term
   var mine=(u&&u.terms&&u.terms.at)?'You accepted version '+u.terms.v+' on '+fmtTermsDate(u.terms.at)+'.':'';
   var forOrg=(to&&to.at)?'Accepted for '+((org&&org.name)||'the organization')+' by '+(to.name||'an administrator')+' on '+fmtTermsDate(to.at)+'.':'';
   var _in=!mr.querySelector('[data-sheet="terms"]');   /* a bottom sheet on a phone (30 Nov 2026): slides up on opening only */
-  mr.innerHTML='<div class="modal-bg m-sheet-bg'+(_in?' sheet-in':'')+'" data-sheet="terms" onclick="if(event.target===this)closeModal()"><div class="modal terms-modal m-sheet m-sheet-has-actions">'
+  sheetPaint(mr,'<div class="modal-bg m-sheet-bg'+(_in?' sheet-in':'')+'" data-sheet="terms" onclick="if(event.target===this)closeModal()"><div class="modal terms-modal m-sheet m-sheet-has-actions">'
    +'<div class="m-sheet-head"><h3 class="h-sub-lg" style="margin:0 0 6px">Terms of Use</h3>'+'<button type="button" class="m-sheet-x" onclick="closeModal()" aria-label="Close" title="Close">×</button>'+'</div>'
    +((mine||forOrg)?'<div class="terms-modal-meta">'+esc([mine,forOrg].filter(Boolean).join(' '))+'</div>':'')
    +'<div class="terms-box">'+termsBodyHtml()+'</div>'
    +'<div class="m-sheet-actions" style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn-gold" onclick="closeModal()">Done</button></div>'
-   +'</div></div>'; }
+   +'</div></div>'); }
 function fmtTermsDate(iso){ try{ var d=new Date(iso); return d.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}); }catch(e){return String(iso||'')} }
 /* This shell's addition to the directive's block above, which stays word for word: an acceptance goes to the
    server at once rather than with the next timed save, so a reload or a move straight after Continue cannot lose
@@ -7284,6 +7284,37 @@ function renderOutcome() {
 // === MODAL + PANEL INFRASTRUCTURE (shared) ===  help overlay → js/features/help.js
 var currentModal = null;
 // openHelp() → js/features/help.js
+/* ── A dialog drawn as a sheet: one scrolling body (30 Nov 2026) ─────────────────────────────────────────
+   On a phone the sheet's title bar and its foot bar of buttons stay put and only what lies between them scrolls
+   (styles.css "Dialogs as bottom sheets": .m-sheet-body). The renderers build a flat .m-sheet; sheetPaint draws it
+   and gathers everything but the head (.m-sheet-head) and the foot (.m-sheet-actions) into that body. A repaint of
+   the same dialog keeps the body where the reader had scrolled it; the function returned does that again, for a
+   renderer that changes the height after painting (Organization & Team's lock note). On a desktop the body is a
+   plain block and the dialog scrolls as it always has. */
+function sheetBody(root) {
+  var m = root && root.querySelector('.m-sheet'); if (!m) return null;
+  for (var c = m.firstElementChild; c; c = c.nextElementSibling) { if (c.classList.contains('m-sheet-body')) return c; }
+  var body = document.createElement('div'); body.className = 'm-sheet-body';
+  var head = null, foot = null, kids = Array.prototype.slice.call(m.childNodes);
+  kids.forEach(function (n) {
+    if (n.nodeType === 1 && n.classList.contains('m-sheet-head') && !head) { head = n; return; }
+    if (n.nodeType === 1 && n.classList.contains('m-sheet-actions')) { foot = n; return; }
+    body.appendChild(n);
+  });
+  m.insertBefore(body, head ? head.nextSibling : m.firstChild);
+  if (foot) m.appendChild(foot);
+  return body;
+}
+function sheetPaint(mr, html) {
+  var ob = mr.querySelector('.m-sheet-body'), os = mr.querySelector('[data-sheet]');
+  var keep = ob ? ob.scrollTop : 0, was = os ? os.getAttribute('data-sheet') : null;
+  mr.innerHTML = html;
+  var nb = sheetBody(mr), ns = mr.querySelector('[data-sheet]'), now = ns ? ns.getAttribute('data-sheet') : null;
+  function restore() { if (nb && keep && was && was === now) nb.scrollTop = keep; }
+  restore();
+  return restore;
+}
+
 function closeModal() {
   if (currentModal === 'org' && typeof dropMemberEdit === 'function') dropMemberEdit();   /* P-07 */
   currentModal = null;
@@ -7299,6 +7330,7 @@ function closeModal() {
       Array.prototype.forEach.call(_g.querySelectorAll('[id]'), function (n) { n.removeAttribute('id'); });
       document.body.appendChild(_g);
       var _gb = _g.querySelector('.modal'); if (_gb) _gb.scrollTop = _top;
+      var _ob = _sh.querySelector('.m-sheet-body'), _gbb = _g.querySelector('.m-sheet-body'); if (_ob && _gbb) _gbb.scrollTop = _ob.scrollTop;
       setTimeout(function () { if (_g.parentNode) _g.parentNode.removeChild(_g); }, 650);
     }
   } catch (e) { }

@@ -14040,3 +14040,38 @@ a.lp-card:hover {
     padding: 10px 12px
   }
 }
+
+/* Dialogs as sheets on a phone: only the body scrolls (30 Nov 2026). The
+   sheet is a column: the title bar at the top and the foot bar of buttons at
+   the bottom stay put, and the body between them (.m-sheet-body, gathered by
+   sheetPaint in js/app.js) is the one scroller, edge to edge so its scrollbar
+   runs at the sheet's edge, between the two bars. Before this the whole sheet
+   scrolled under its pinned bars, its scrollbar running beside the title. */
+@media (max-width:768px) {
+  .m-sheet-bg .modal.m-sheet {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden
+  }
+
+  .m-sheet .m-sheet-head,
+  .m-sheet .m-sheet-actions {
+    position: relative;
+    flex-shrink: 0
+  }
+
+  .m-sheet .m-sheet-head {
+    margin-bottom: 0
+  }
+
+  .m-sheet .m-sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -18px;
+    padding: 16px 18px 8px
+  }
+}
