@@ -14803,3 +14803,20 @@ a.lp-card:hover {
     min-width: 0
   }
 }
+
+/* The phone footer's links in one row where there is room (30 Nov 2026).
+   On a narrow phone Terms of Use and Privacy Policy stack beside Ask Danni;
+   from 540px wide they fit side by side, with their divider, under the
+   copyright, still clear of the button (the copyright line needs about
+   16 + 345px, the button the last 149px). */
+@media (min-width:540px) and (max-width:768px) {
+  .app-footer-links {
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 14px !important
+  }
+
+  .app-footer-divider {
+    display: inline !important
+  }
+}
