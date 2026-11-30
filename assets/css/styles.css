@@ -14170,3 +14170,30 @@ a.lp-card:hover {
     font-size: 11px
   }
 }
+
+/* The overview's figure strip (.viz-stat-strip: days elapsed, ideas, portfolio
+   items, steps) on a phone: two to a row (30 Nov 2026), not one (the 480px
+   rule above stacked all four, a long column of mostly empty boxes). The cells
+   slim their padding, the numerals step down to 30px and the labels to 10.5px
+   with less tracking so "PORTFOLIO ITEMS" fits half a phone; at 320px a label
+   may take two balanced lines. Every program's overview uses this strip. */
+@media (max-width:480px) {
+  .viz-stat-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr))
+  }
+
+  .viz-stat-cell {
+    padding: 18px 8px
+  }
+
+  .viz-stat-num {
+    font-size: 30px
+  }
+
+  .viz-stat-lbl {
+    font-size: 10.5px;
+    letter-spacing: .1em;
+    line-height: 1.4;
+    text-wrap: balance
+  }
+}
