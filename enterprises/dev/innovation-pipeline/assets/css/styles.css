@@ -14395,3 +14395,121 @@ a.lp-card:hover {
     gap: 6px 12px
   }
 }
+
+/* Terms of Use acceptance as a bottom sheet on a phone (30 Nov 2026), like
+   Help and the other sheets: anchored to the bottom edge with rounded top
+   corners and a grab bar, sliding up softly on arrival. The eyebrow and title
+   stay at the top, Continue and Decline are pinned to the foot as full-width
+   buttons, and only what lies between them (the introduction, the terms and
+   the ticks; .terms-scroll) scrolls, so the terms no longer scroll inside a
+   box inside a page. renderTermsScreen in js/app.js. */
+@media (max-width:600px) {
+  .login-screen.terms-screen {
+    position: fixed;
+    inset: 0;
+    min-height: 0;
+    padding: 0 !important;
+    align-items: flex-end;
+    background: color-mix(in srgb, var(--ink) 55%, #000)
+  }
+
+  .terms-screen .login-card.terms-card {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 0;
+    background: var(--ink);
+    border: 1px solid rgba(var(--rule-rgb), .3);
+    border-bottom: none;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, .35)
+  }
+
+  .terms-card .terms-head {
+    position: relative;
+    flex-shrink: 0;
+    padding: 26px 20px 14px;
+    border-bottom: 1px solid var(--rule)
+  }
+
+  .terms-card .terms-head::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 2px;
+    background: rgba(var(--fg-rgb), .22)
+  }
+
+  .terms-screen .terms-head .login-eyebrow {
+    font-size: 11px;
+    letter-spacing: .18em;
+    margin-bottom: 8px
+  }
+
+  .terms-screen .terms-head .login-title {
+    font-size: 30px;
+    margin: 0
+  }
+
+  .terms-card .terms-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 16px 20px 6px
+  }
+
+  .terms-screen .terms-sub {
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 16px
+  }
+
+  .terms-card .terms-box {
+    max-height: none;
+    overflow: visible;
+    padding: 16px
+  }
+
+  .terms-card .terms-actions {
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--rule);
+    background: var(--ink)
+  }
+
+  .terms-screen .terms-actions .btn-gold,
+  .terms-screen .terms-actions .btn-ghost {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 16px
+  }
+
+  .terms-card.sheet-in {
+    animation: termsSheetUp .95s cubic-bezier(.32, .5, .2, 1) both
+  }
+
+  @keyframes termsSheetUp {
+    from { transform: translateY(100%); opacity: 0 }
+    65% { opacity: 1 }
+    to { transform: none; opacity: 1 }
+  }
+}
+
+@media (max-width:600px) and (prefers-reduced-motion:reduce) {
+  .terms-card.sheet-in {
+    animation: none
+  }
+}

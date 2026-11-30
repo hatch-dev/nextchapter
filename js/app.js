@@ -4000,14 +4000,17 @@ function termsPending(){ try{ if((typeof SAMPLE_MODE!=='undefined'&&SAMPLE_MODE)
 function termsNeedsOrg(){ var u=getCurrentUser(); return !!(u&&u.admin===true&&!(data&&data.termsOrg&&data.termsOrg.v===TERMS_VERSION)); }
 function renderTermsScreen(){ var e=UI.termsErr||'', org=getOrg(currentOrgId), oname=(org&&org.name)||'your organization', needOrg=termsNeedsOrg();
   return '<div class="login-screen terms-screen"><div class="login-card terms-card">'
-   +'<div class="login-eyebrow">NextChapter \u00b7 90-Day Jump-Start Program</div>'
-   +'<h1 class="login-title">Before you start</h1>'
-   +'<p class="login-sub terms-sub">These terms govern your use of the NextChapter 90-Day programs. They protect the work you put into the app, and they protect the software, methods and content that make up the programs. Please read them before you continue.</p>'
+   /* terms-head / terms-scroll (30 Nov 2026): plain blocks on a desktop; on a phone the card is a bottom sheet whose
+      head and buttons stay put while only the scroll part between them moves (styles.css "Terms of Use acceptance as
+      a bottom sheet"). */
+   +'<div class="terms-head"><div class="login-eyebrow">NextChapter \u00b7 90-Day Jump-Start Program</div>'
+   +'<h1 class="login-title">Before you start</h1></div>'
+   +'<div class="terms-scroll" id="termsScroll"><p class="login-sub terms-sub">These terms govern your use of the NextChapter 90-Day programs. They protect the work you put into the app, and they protect the software, methods and content that make up the programs. Please read them before you continue.</p>'
    +'<div class="terms-box" id="termsBox" tabindex="0" aria-label="Terms of Use">'+termsBodyHtml()+'</div>'
    +'<label class="terms-tick"><input type="checkbox" id="termsAgree" onchange="termsTick()"/> <span>I have read and agree to the Terms of Use and the Privacy Policy.</span></label>'
    +(needOrg?'<label class="terms-tick"><input type="checkbox" id="termsOrg" onchange="termsTick()"/> <span>I am authorized to accept these terms on behalf of '+esc(oname)+'.</span></label>':'')
    +(e?'<div class="entry-err">'+esc(e)+'</div>':'')
-   +'<div class="terms-actions"><button class="btn-gold" id="termsContinue" onclick="acceptTerms()" disabled>Continue</button><button class="btn-ghost" onclick="declineTerms()">Decline and sign out</button></div>'
+   +'</div><div class="terms-actions"><button class="btn-gold" id="termsContinue" onclick="acceptTerms()" disabled>Continue</button><button class="btn-ghost" onclick="declineTerms()">Decline and sign out</button></div>'
    +'</div></div>'; }
 function termsTick(){ var a=$('termsAgree'),o=$('termsOrg'),b=$('termsContinue'); if(b)b.disabled=!((a&&a.checked)&&(!o||o.checked)); }
 function acceptTerms(){ var u=getCurrentUser(); if(!u)return; var a=$('termsAgree'),o=$('termsOrg'), needOrg=termsNeedsOrg();
@@ -5018,6 +5021,7 @@ function render() {
       /* Drawn again while already showing (a sync, the roster arriving): keep the ticks, the terms box's place and
          the focus, or a background repaint would quietly untick a box the reader had just ticked. */
       var _tA = $('termsAgree'), _tO = $('termsOrg'), _tB = $('termsBox'), _tF = document.activeElement && document.activeElement.id;
+      var _tS = $('termsScroll'), _keepSS = _tS ? _tS.scrollTop : 0;   /* the phone sheet's scroller (30 Nov 2026) */
       var _again = !!_tA, _keepA = !!(_tA && _tA.checked), _keepO = !!(_tO && _tO.checked), _keepS = _tB ? _tB.scrollTop : 0;
       app.innerHTML = renderTermsScreen();
       if (_again) {
@@ -5025,9 +5029,13 @@ function render() {
         if (_nA) _nA.checked = _keepA;
         if (_nO) _nO.checked = _keepO;
         if (_nB) _nB.scrollTop = _keepS;
+        var _nS = $('termsScroll'); if (_nS) _nS.scrollTop = _keepSS;
         try { termsTick(); } catch (e) { }
         if (_tF && $(_tF) && $(_tF).focus) $(_tF).focus();
-      } else { try { window.scrollTo(0, 0); } catch (e) { } }
+      } else {
+        try { window.scrollTo(0, 0); } catch (e) { }
+        var _tc = document.querySelector('.terms-card'); if (_tc) _tc.classList.add('sheet-in');   /* slides up on a phone, on arrival only */
+      }
       return;
     }
 
