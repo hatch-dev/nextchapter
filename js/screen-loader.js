@@ -41,8 +41,13 @@
   //   1. In-memory cache (after first load)
   //   2. On file:// — templates-local.js bundle (fetch is blocked
   //      by browsers when the app is opened directly from disk)
-  //   3. Over http(s) — fetch <name>.html (the source of truth),
-  //      falling back to the bundle if the fetch fails
+  //   3. Over http(s), when the bundle has this exact screen — use it at
+  //      once and fetch <name>.html quietly behind it (30 Nov 2026). On the
+  //      live site the fetch could wait seconds behind Home's intro video,
+  //      so Learn / Insights / Home opened late. The .html stays the source of
+  //      truth: if it differs from the bundle, the fetched copy replaces it
+  //      for the next visit (and `node build-templates.js` refreshes the bundle).
+  //   4. Otherwise fetch <name>.html, falling back to the bundle if it fails
   /* Screens shared by every program (Home, Learn, Insights) still carry
      program-specific content, so a module may ship its own markup for one:
      templates/modules/<module>/<name>.html, bundled under "<module>:<name>".
@@ -66,6 +71,16 @@
       var t = local(name);
       return t ? Promise.resolve(cache[ck] = t)
                : Promise.reject(new Error(name + ' missing from templates-local.js — run `node build-templates.js`'));
+    }
+    var bundled = (window.__LOCAL_TEMPLATES || {})[ck];   /* exact key only: never another program's screen */
+    if (bundled) {
+      cache[ck] = bundled;
+      fetch(path(name), { cache: 'no-cache' }).then(function (res) {
+        return res.ok ? res.text() : null;
+      }).then(function (html) {
+        if (html && html.replace(/\r\n/g, '\n') !== bundled.replace(/\r\n/g, '\n')) cache[ck] = html;
+      }).catch(function () { });
+      return Promise.resolve(bundled);
     }
     var url = path(name);
     return fetch(url, { cache: 'no-cache' }).then(function (res) {
