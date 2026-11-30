@@ -3837,7 +3837,7 @@ function renderPasswordModal() {
      close it too). It slides up only on opening: an error or the busy state repaints it. */
   var _in = !mr.querySelector('[data-sheet="password"]');
   var _x = '<button type="button" class="m-sheet-x" onclick="closeModal()" aria-label="Close" title="Close">×</button>';
-  var h = '<div class="modal-bg m-sheet-bg' + (_in ? ' sheet-in' : '') + '" data-sheet="password" onclick="if(event.target===this)closeModal()"><div class="modal modal-narrow m-sheet" role="dialog" aria-modal="true" aria-labelledby="pwTitle" style="max-width:460px;position:relative">';
+  var h = '<div class="modal-bg m-sheet-bg' + (_in ? ' sheet-in' : '') + '" data-sheet="password" onclick="if(event.target===this)closeModal()"><div class="modal modal-narrow m-sheet m-sheet-has-actions" role="dialog" aria-modal="true" aria-labelledby="pwTitle" style="max-width:460px;position:relative">';
   if (currentModal === 'username') {
     h += '<div class="m-sheet-head" style="margin:0 0 22px"><h3 id="pwTitle" style="margin:0">Change username</h3>' + _x + '</div>';
     h += '<div class="pw-form" style="display:block;margin:0"><div style="' + GROUP + '"><label class="org-flabel" for="adminNewUsername" style="' + LABEL + '">Username</label><input id="adminNewUsername" class="field-input" type="text" autocomplete="username" style="' + INPUT + '" onkeydown="if(event.key===\'Enter\')doChangeUsername()"/></div></div>';
@@ -3849,7 +3849,8 @@ function renderPasswordModal() {
   }
   if (st.err) h += '<div class="entry-err" role="alert" style="margin:0 0 16px">' + esc(st.err) + '</div>';
   if (st.done) h += '<div class="pw-done" role="status" style="font-family:var(--sans);font-size:14px;font-weight:600;color:var(--paper);background:rgba(var(--gold-rgb),.12);border-left:3px solid var(--gold);padding:10px 14px;margin:0 0 16px">' + esc(st.done) + '</div>';
-  h += '<div class="org-edit-actions" style="margin-top:6px"><button class="org-btn-save" onclick="' + (currentModal === 'username' ? 'doChangeUsername' : 'doChangePassword') + '()"' + (st.busy ? ' disabled' : '') + '>' + (st.busy ? 'Saving\u2026' : (currentModal === 'username' ? 'Save' : 'Save password')) + '</button>'
+  /* m-sheet-actions: on a phone this bar is pinned to the foot of the sheet (30 Nov 2026, styles.css). */
+  h += '<div class="org-edit-actions m-sheet-actions" style="margin-top:6px"><button class="org-btn-save" onclick="' + (currentModal === 'username' ? 'doChangeUsername' : 'doChangePassword') + '()"' + (st.busy ? ' disabled' : '') + '>' + (st.busy ? 'Saving\u2026' : (currentModal === 'username' ? 'Save' : 'Save password')) + '</button>'
     + '<button class="org-btn-cancel" onclick="closeModal()">' + (st.done ? 'Done' : 'Cancel') + '</button></div>';
   h += '</div></div>';
   mr.innerHTML = h;

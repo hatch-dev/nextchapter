@@ -13966,3 +13966,40 @@ a.lp-card:hover {
     transition: opacity .2s, visibility 0s
   }
 }
+
+/* Change password (and Change username) on a phone: the Save / Cancel bar is
+   pinned to the foot of the sheet (30 Nov 2026), so the action is always in
+   reach whatever the scroll, in the thumb zone. Two equal 44px buttons, Cancel
+   on the left and the primary action on the right, over a hairline, clear of
+   the home indicator. It sits inside the sheet, so it slides with it. The
+   sheet's own bottom padding moves into the bar. */
+@media (max-width:768px) {
+  .m-sheet-bg .modal.m-sheet.m-sheet-has-actions {
+    padding-bottom: 0
+  }
+
+  .m-sheet .m-sheet-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    display: flex;
+    gap: 10px;
+    margin: 6px -18px 0 !important;
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--ink);
+    border-top: 1px solid var(--rule)
+  }
+
+  .m-sheet .m-sheet-actions .org-btn-save,
+  .m-sheet .m-sheet-actions .org-btn-cancel {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    font-size: 15px
+  }
+
+  .m-sheet .m-sheet-actions .org-btn-cancel {
+    order: -1;
+    color: var(--paper)
+  }
+}
