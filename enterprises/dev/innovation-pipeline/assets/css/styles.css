@@ -14075,3 +14075,28 @@ a.lp-card:hover {
     padding: 16px 18px 8px
   }
 }
+
+/* Track Program (mgmt-hub, js/pages/navigate.js mgRowHtml) on a phone
+   (30 Nov 2026). Each step row was a grid of a 160px+ name, a 300px status
+   column and a 240px "assigned to" column, about 750px, so the page scrolled
+   sideways at 768px and below. Here the row restacks: the step number and name on
+   the first line, then the status (and its date picker or "was due") on the
+   left and the assignees on the right. */
+@media (max-width:768px) {
+  .mg-row {
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    row-gap: 6px !important
+  }
+
+  .mg-row > :first-child {
+    grid-column: 1 / -1
+  }
+
+  .mg-row > * {
+    min-width: 0
+  }
+
+  .mg-row > :nth-child(2) .bg {
+    white-space: normal
+  }
+}

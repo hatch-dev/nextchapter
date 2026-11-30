@@ -341,7 +341,7 @@ function mgRowHtml(id2, name) {
   var co = data.completedSteps || {}, due = data.stepDue || {}, dts = data.stepDoneAt || {};
   var today = new Date().toISOString().split('T')[0];
   var doneS = !!co[id2]; var d2 = due[id2] || ''; var over = !doneS && d2 && d2 < today;
-  return '<div style="display:grid;grid-template-columns:minmax(160px,1fr) 300px 240px;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(var(--fg-rgb),.06)">'
+  return '<div class="mg-row" style="display:grid;grid-template-columns:minmax(160px,1fr) 300px 240px;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(var(--fg-rgb),.06)">'
     + '<div style="display:flex;align-items:baseline;gap:10px"><span class="t-faint-sm" style="min-width:26px">' + id2 + '</span><span class="fs-14">' + esc(name) + '</span></div>'
     + '<div style="display:flex;justify-content:flex-start;align-items:center;gap:8px;flex-wrap:wrap">'
     + (doneS ? badge('\u2713 done' + (dts[id2] ? ' \u00b7 ' + fmtDate(dts[id2]) : ''), '#1B6B5A') + (d2 ? '<span class="t-faint-sm">was due ' + fmtDate(d2) + '</span>' : '') : over ? badge('overdue \u00b7 was due ' + fmtDate(d2), '#C25B73') : d2 ? badge('due ' + fmtDate(d2), '#D4A017') : badge('open', '#2D5A8E'))
