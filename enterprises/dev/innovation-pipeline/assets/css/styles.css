@@ -14513,3 +14513,165 @@ a.lp-card:hover {
     animation: none
   }
 }
+
+/* Responsible AI Governance on a phone (30 Nov 2026, from a sweep of every
+   Governance page at 393px and the review's screenshots). Its pages write
+   their layout inline, so these answer the inline styles, as Architecture's
+   phone rules do. */
+@media (max-width:900px) {
+  /* The analytics grids' single column grew to the widest card's content
+     (step 5.4's Exit & Emergency Readiness ran 130px past the screen). */
+  html[data-app="ai-governance"] .an-grid-2,
+  html[data-app="ai-governance"] .an-grid-3,
+  html[data-app="ai-governance"] .an-grid-4 {
+    grid-template-columns: minmax(0, 1fr) !important
+  }
+
+  html[data-app="ai-governance"] .an-grid-2 > *,
+  html[data-app="ai-governance"] .an-grid-3 > *,
+  html[data-app="ai-governance"] .an-grid-4 > * {
+    min-width: 0
+  }
+}
+
+@media (max-width:600px) {
+  /* Text boxes and pickers in a row (board members, owners, obligations,
+     causes): they shrink instead of pushing the remove button off the row. */
+  html[data-app="ai-governance"] .content-inner input,
+  html[data-app="ai-governance"] .content-inner select {
+    min-width: 0;
+    max-width: 100%
+  }
+
+  /* Output pages' own column kept 48px side margins on a phone. */
+  html[data-app="ai-governance"] div[style*="padding-left:48px;padding-right:48px"] {
+    padding-left: 16px !important;
+    padding-right: 16px !important
+  }
+
+  /* A system's card: the name, its badges and Edit / Remove wrap rather than
+     run past the card, and the 280px minimum on its body goes. */
+  html[data-app="ai-governance"] div:has(> div[style="display:flex;gap:4px"]) {
+    flex-wrap: wrap;
+    row-gap: 8px
+  }
+
+  html[data-app="ai-governance"] div[style*="flex:1;min-width:280px"] {
+    min-width: 0 !important
+  }
+
+  html[data-app="ai-governance"] .content-inner div[style="flex:1"] {
+    min-width: 0
+  }
+
+  /* Rows that never wrapped: the AI Systems Overview counts, the checklist's
+     review rows ("No run recorded" / "Not yet recorded"), a step's buttons
+     and the Governance Framework's authority cards (160px minimum each). */
+  html[data-app="ai-governance"] div[style*="display:flex;gap:8px;margin-bottom:8px"]:has(> div[style*="flex:1;text-align:center;padding:8px;border-radius:6px"]) > * {
+    min-width: 0;
+    overflow-wrap: anywhere
+  }
+
+  html[data-app="ai-governance"] div[style*="display:flex;align-items:center;gap:10px;padding:6px 0"] {
+    flex-wrap: wrap;
+    row-gap: 2px
+  }
+
+  html[data-app="ai-governance"] div[style*="display:flex;gap:12px;margin-top:18px"] {
+    flex-wrap: wrap
+  }
+
+  html[data-app="ai-governance"] div[style*="display:flex;justify-content:center;gap:8px"] {
+    flex-wrap: wrap
+  }
+
+  html[data-app="ai-governance"] div[style*="min-width:160px"] {
+    min-width: 0 !important;
+    flex: 1 1 calc(50% - 8px) !important
+  }
+
+  /* Counts and test summaries set nowrap ran past their cards. */
+  html[data-app="ai-governance"] span[style*="font-size:12px;color:var(--text-faint);white-space:nowrap"] {
+    white-space: normal !important
+  }
+
+  /* Tables (the RACI matrix, Scores at a Glance, and the rest) scroll
+     sideways in their own box instead of past the screen. */
+  html[data-app="ai-governance"] .content-inner table,
+  html[data-app="ai-governance"] div[style*="padding-left:48px"] table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch
+  }
+
+  /* The dashboard's By Category bars: seven categories in a phone's width,
+     so the gaps tighten and the names stand upright under their bars,
+     read from the bottom, instead of running into each other. */
+  html[data-app="ai-governance"] div[style*="display:flex;align-items:flex-end;gap:14px;height:210px"],
+  html[data-app="ai-governance"] div[style*="display:flex;gap:14px;margin-top:8px"] {
+    gap: 4px !important
+  }
+
+  html[data-app="ai-governance"] div[style*="flex:1;text-align:center;font-size:11px;color:var(--text-faint);line-height:1.3"] {
+    min-width: 0;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    text-align: right !important;   /* turned over, "right" is the top: the name starts under its bar */
+    margin: 0 auto;
+    max-height: 110px;
+    font-size: 10.5px !important;
+    line-height: 1.1 !important
+  }
+}
+
+/* ...and the last few from the sweep: a risk's row (.xh, step 4.1 and the
+   portfolios) wraps so its name keeps a line of its own instead of being
+   squeezed to nothing; a flex:1 column shrinks on the output pages too; the
+   overview counts' badges and the Composition legend wrap. */
+@media (max-width:600px) {
+  html[data-app="ai-governance"] .xh {
+    flex-wrap: wrap;
+    row-gap: 6px
+  }
+
+  html[data-app="ai-governance"] .xh > [style*="flex:1"] {
+    flex: 1 1 calc(100% - 64px) !important;
+    min-width: 0
+  }
+
+  html[data-app="ai-governance"] div[style="flex:1"] {
+    min-width: 0
+  }
+
+  html[data-app="ai-governance"] div[style*="flex:1;text-align:center;padding:8px;border-radius:6px"] .bg {
+    white-space: normal
+  }
+
+  html[data-app="ai-governance"] div[style*="display:flex;align-items:center;gap:14px;justify-content:center"] {
+    flex-wrap: wrap
+  }
+}
+
+@media (max-width:600px) {
+  /* A badge in a card ("No Governance") may take two lines rather than poke
+     past the card's edge. */
+  html[data-app="ai-governance"] .cd .bg {
+    white-space: normal;
+    max-width: 100%
+  }
+}
+
+@media (max-width:600px) {
+  /* A system's card: its details take the full width and Edit / Remove drop
+     to their own line, rather than the details shrinking to a sliver beside
+     the buttons; the name and its badges wrap instead of running under them. */
+  html[data-app="ai-governance"] div:has(> div[style="display:flex;gap:4px"]) > div[style="flex:1"] {
+    flex: 1 1 100% !important   /* the card sets flex:1 inline */
+  }
+
+  html[data-app="ai-governance"] div[style*="display:flex;align-items:center;gap:8px;margin-bottom:4px"] {
+    flex-wrap: wrap;
+    row-gap: 6px
+  }
+}
