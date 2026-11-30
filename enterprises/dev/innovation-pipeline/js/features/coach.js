@@ -88,6 +88,12 @@ function setCoachVisible(on) {
 
 function toggleCoach() {
   if (!coachOpen && !aiGuideOn()) return;   /* Part 2: blocks opening only, so the seal can always close it */
+  /* The phone sheet's dimmed backdrop (30 Nov 2026): its own layer right after the panel, shown by CSS while the
+     panel is .open (.coach-panel.open + .coach-scrim), so it fades on the compositor and a tap on it closes the
+     sheet (outside click) without reaching the page underneath. Made before the panel opens, and its style read
+     once, so even the first opening fades it in rather than showing it at full strength. */
+  var _cp = $('coachPanel');
+  if (_cp && !(_cp.nextElementSibling && _cp.nextElementSibling.id === 'coachScrim')) { var _sc = document.createElement('div'); _sc.id = 'coachScrim'; _sc.className = 'coach-scrim'; _sc.setAttribute('aria-hidden', 'true'); _cp.parentNode.insertBefore(_sc, _cp.nextSibling); void getComputedStyle(_sc).opacity; }
   coachOpen = !coachOpen;
   $('coachFab').className = 'coach-fab' + (coachOpen ? ' open' : '');
   $('fabPulse').style.display = coachOpen ? 'none' : 'block';
@@ -95,12 +101,7 @@ function toggleCoach() {
   /* coach-opening (30 Nov 2026): the panel's contents rise in one after another (styles.css). Only for the
      moment of opening: the panel is redrawn while open (every render), and the cascade must not replay then. */
   clearTimeout(window._coachOpeningT);
-  /* The phone sheet's dimmed backdrop (30 Nov 2026): its own layer right after the panel, shown by CSS while the
-     panel is .open (.coach-panel.open + .coach-scrim), so it fades on the compositor and a tap on it closes the
-     sheet (outside click) without reaching the page underneath. */
-  var _cp = $('coachPanel');
-  if (_cp && !(_cp.nextElementSibling && _cp.nextElementSibling.id === 'coachScrim')) { var _sc = document.createElement('div'); _sc.id = 'coachScrim'; _sc.className = 'coach-scrim'; _sc.setAttribute('aria-hidden', 'true'); _cp.parentNode.insertBefore(_sc, _cp.nextSibling); }
-  if (coachOpen) window._coachOpeningT = setTimeout(function () { var p = $('coachPanel'); if (p) p.classList.remove('coach-opening'); }, 900);
+  if (coachOpen) window._coachOpeningT = setTimeout(function () { var p = $('coachPanel'); if (p) p.classList.remove('coach-opening'); }, 1300);
   if (coachOpen) renderCoachPanel();
 }
 
