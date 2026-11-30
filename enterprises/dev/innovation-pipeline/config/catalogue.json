@@ -176,6 +176,7 @@
             "sideAccent": "Architecture"
           },
           "title": "90 Days to an AI-Ready Architecture — NextChapter",
+          "sidebarOnePhase": true,
           "tabs": {
             "home": "Home",
             "learn": "Learn",
