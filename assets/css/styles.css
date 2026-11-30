@@ -13128,11 +13128,13 @@ a.lp-card:hover {
    edge; here it is drawn from the button itself, so it is always the
    button's own size. */
 @media (max-width:768px) {
+  /* Bottom padding is only the Ask Danni button (16px off the bottom, 44px
+     tall) plus 10px, so the links clear it at the end of the page. */
   .app-footer-inner {
-    padding: 22px 16px 88px;
+    padding: 20px 16px 70px;
     align-items: center;
     text-align: center;
-    gap: 10px
+    gap: 8px
   }
 
   .app-footer-copy {
@@ -13153,6 +13155,10 @@ a.lp-card:hover {
 
   .coach-fab-pulse {
     display: none !important
+  }
+
+  .coach-fab {
+    bottom: 16px
   }
 
   .coach-fab::after {
