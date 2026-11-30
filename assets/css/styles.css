@@ -13675,3 +13675,143 @@ a.lp-card:hover {
     animation: none !important
   }
 }
+
+/* Organization & Team as a bottom sheet (30 Nov 2026): js/features/org-admin.js
+   (renderOrgModal) and closeModal in js/app.js. Everywhere: the title shares a
+   header with a round close button (none during first-time set-up, which
+   closes only from Get Started). On a phone the window is a sheet anchored to
+   the bottom edge, full width with rounded top corners and a grab bar, its
+   header pinned while the list scrolls. It slides up the way Ask Danni does
+   (0.95s soft ease-out with a fade, no bounce) only when it first opens
+   (.sheet-in; repaints don't replay it), and slides down on closing
+   (.sheet-out, played by a copy so closing stays immediate). */
+.org-sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 6px
+}
+
+.org-sheet-head h3 {
+  margin-bottom: 0
+}
+
+.org-sheet-x {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  margin-top: 2px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--paper);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color .2s, color .2s, background .2s
+}
+
+.org-sheet-x:hover,
+.org-sheet-x:focus-visible {
+  border-color: var(--gold);
+  color: var(--gold-text);
+  outline: none
+}
+
+@media (max-width:768px) {
+  .org-sheet-bg {
+    align-items: flex-end;
+    padding: 0;
+    background: rgba(10, 14, 20, .55)
+  }
+
+  .org-sheet-bg .modal.org-sheet {
+    width: 100%;
+    max-width: none !important;
+    max-height: calc(100vh - var(--nav-h-exact, 64px) - 8px);
+    max-height: calc(100dvh - var(--nav-h-exact, 64px) - 8px);
+    padding: 0 18px calc(24px + env(safe-area-inset-bottom, 0px));
+    border: 1px solid var(--rule);
+    border-bottom: none;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, .28);
+    overscroll-behavior: contain
+  }
+
+  .org-sheet .org-sheet-head {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    align-items: center;
+    margin: 0 -18px 16px;
+    padding: 24px 18px 12px;
+    background: var(--ink);
+    border-bottom: 1px solid var(--rule)
+  }
+
+  .org-sheet .org-sheet-head::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 4px;
+    margin-left: -20px;
+    border-radius: 2px;
+    background: rgba(var(--fg-rgb), .22)
+  }
+
+  .org-sheet .org-sheet-head h3 {
+    font-size: 24px;
+    line-height: 1.2
+  }
+
+  .org-sheet-bg.sheet-in {
+    animation: orgSheetBgIn .8s cubic-bezier(.32, .5, .2, 1) both
+  }
+
+  .org-sheet-bg.sheet-in .org-sheet {
+    animation: orgSheetUp .95s cubic-bezier(.32, .5, .2, 1) both
+  }
+
+  .org-sheet-bg.sheet-out {
+    animation: orgSheetBgOut .55s ease both
+  }
+
+  .org-sheet-bg.sheet-out .org-sheet {
+    animation: orgSheetDown .6s cubic-bezier(.4, 0, .2, 1) both
+  }
+
+  @keyframes orgSheetUp {
+    from { transform: translateY(100%); opacity: 0 }
+    65% { opacity: 1 }
+    to { transform: none; opacity: 1 }
+  }
+
+  @keyframes orgSheetDown {
+    from { transform: none; opacity: 1 }
+    55% { opacity: 1 }
+    to { transform: translateY(100%); opacity: 0 }
+  }
+
+  @keyframes orgSheetBgIn {
+    from { background-color: rgba(10, 14, 20, 0) }
+    to { background-color: rgba(10, 14, 20, .55) }
+  }
+
+  @keyframes orgSheetBgOut {
+    from { background-color: rgba(10, 14, 20, .55) }
+    to { background-color: rgba(10, 14, 20, 0) }
+  }
+}
+
+@media (max-width:768px) and (prefers-reduced-motion:reduce) {
+  .org-sheet-bg.sheet-in,
+  .org-sheet-bg.sheet-in .org-sheet {
+    animation: none
+  }
+}

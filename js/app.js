@@ -7281,7 +7281,21 @@ var currentModal = null;
 function closeModal() {
   if (currentModal === 'org' && typeof dropMemberEdit === 'function') dropMemberEdit();   /* P-07 */
   currentModal = null;
-  var mr = $('modalRoot'); if (mr) mr.innerHTML = '';
+  var mr = $('modalRoot');
+  /* Organization & Team on a phone slides back down (30 Nov 2026). Closing itself stays immediate: a copy of the
+     sheet, with its ids stripped and taking no taps, plays the slide and removes itself. */
+  try {
+    var _sh = mr && mr.querySelector('.org-sheet-bg');
+    if (_sh && window.matchMedia && matchMedia('(max-width:768px)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+      var _box = _sh.querySelector('.modal'), _top = _box ? _box.scrollTop : 0, _g = _sh.cloneNode(true);
+      _g.classList.remove('sheet-in'); _g.classList.add('sheet-out'); _g.removeAttribute('onclick'); _g.setAttribute('aria-hidden', 'true'); _g.style.pointerEvents = 'none';
+      Array.prototype.forEach.call(_g.querySelectorAll('[id]'), function (n) { n.removeAttribute('id'); });
+      document.body.appendChild(_g);
+      var _gb = _g.querySelector('.modal'); if (_gb) _gb.scrollTop = _top;
+      setTimeout(function () { if (_g.parentNode) _g.parentNode.removeChild(_g); }, 650);
+    }
+  } catch (e) { }
+  if (mr) mr.innerHTML = '';
   /* A module that paints its own modals paints them into the page, not into
      #modalRoot (see render()), so clearing #modalRoot does not take one off
      the screen — only the next render does. The backdrop listener below calls

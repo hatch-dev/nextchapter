@@ -2238,18 +2238,24 @@ function renderOrgModal() {
 
   var solo = isSoloAccount();   // Leader account \u2014 an organization of one
 
-  var h = '<div class="modal-bg"' + (orgSetupMode ? '' : ' onclick="if(event.target===this)closeModal()"') + '>';
-  h += '<div class="modal">';
+  /* A bottom sheet on a phone (30 Nov 2026, styles.css "Organization & Team as a bottom sheet"). It slides up only
+     when it first opens: this function repaints the window on every change, and a repaint must not replay that. */
+  var _sheetIn = !mr.querySelector('.org-sheet');
+  var h = '<div class="modal-bg org-sheet-bg' + (_sheetIn ? ' sheet-in' : '') + '"' + (orgSetupMode ? '' : ' onclick="if(event.target===this)closeModal()"') + '>';
+  h += '<div class="modal org-sheet">';
+  /* The title and a close button share a header that stays at the top while the window scrolls. The first-time
+     set-up has no close button: it closes only from its own Get Started button, as before. */
+  var _x = orgSetupMode ? '' : '<button type="button" class="org-sheet-x" onclick="closeModal()" aria-label="Close" title="Close">×</button>';
   if (orgSetupMode) {
     h += '<div class="org-setup-eyebrow">Welcome \u2014 let\u2019s get set up</div>';
-    h += '<h3>Set Up Your Organization &amp; Team</h3>';
+    h += '<div class="org-sheet-head"><h3>Set Up Your Organization &amp; Team</h3>' + _x + '</div>';
     h += '<div class="u-e6b5a04">Before you start, tell us about your organization and confirm who\u2019s on the team. You can change any of this later from the <strong class="t-paper">Profile</strong> button. An organization name is required to continue.</div>';
   } else if (solo) {
-    h += '<h3>Your Profile</h3>';
+    h += '<div class="org-sheet-head"><h3>Your Profile</h3>' + _x + '</div>';
     h += '<div class="u-e6b5a04">Your details and what you\u2019re here to work on over the 90 days.</div>';
   } else {
-    h += '<h3>Organization &amp; Team</h3>';
-    h += '<div class="u-e6b5a04">' + (aiSwitchesApply() ? '' : 'Capture the enterprise context and the people driving the 90-day pipeline.') + '</div>';
+    h += '<div class="org-sheet-head"><h3>Organization &amp; Team</h3>' + _x + '</div>';
+    if (!aiSwitchesApply()) h += '<div class="u-e6b5a04">Capture the enterprise context and the people driving the 90-day pipeline.</div>';   /* no empty ruled box when there is nothing to say */
   }
   if (canSetAiFeatures()) h += aiFeaturesFold();   /* Part 2: at the top of the page, administrators only */
 
