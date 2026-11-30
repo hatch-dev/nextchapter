@@ -14100,3 +14100,73 @@ a.lp-card:hover {
     white-space: normal
   }
 }
+
+/* 90-Day Timeline on a phone (30 Nov 2026; vizTimeline, js/features/charts.js,
+   on the Pipeline overview). The header squeezed "Start Date", the title and
+   "Day 75 of 90" into three columns, the title broke over two lines, and the
+   phase ranges ("Days 31-50") wrapped under each other in 13px. Here the title
+   has its own line with the start date and the day count under it, smaller;
+   the phase names are 10.5px and the ranges drop the repeated "Days" so each
+   stays on one line. */
+@media (max-width:600px) {
+  .tl-head {
+    display: grid !important;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px
+  }
+
+  .tl-head .tl-title {
+    grid-column: 1 / -1;
+    order: -1;
+    text-align: left !important;
+    font-size: 12px;
+    letter-spacing: .12em
+  }
+
+  .tl-head .tl-start,
+  .tl-head .tl-day {
+    font-size: 12.5px
+  }
+
+  .tl-ph {
+    font-size: 10.5px !important;
+    letter-spacing: 0
+  }
+
+  .tl-range {
+    font-size: 11.5px;
+    white-space: nowrap
+  }
+
+  .tl-range .tl-days {
+    display: none
+  }
+}
+
+/* ...and below 375px (320px phones): the start date and the day count
+   each take a line rather than wrap mid-date, the card's side padding slims,
+   and the phase names step down so "Organize" and "Prepare" do not run into
+   each other. Only this card (it holds .tl-head); the other programs' timeline
+   cards share the box style. */
+@media (max-width:374px) {
+  .tl-head {
+    grid-template-columns: 1fr
+  }
+
+  .tl-head .tl-day {
+    text-align: left !important
+  }
+
+  .u-fc4d7a9:has(.tl-head) {
+    padding: 14px 12px
+  }
+
+  .tl-ph {
+    font-size: 9.5px !important;
+    letter-spacing: -.01em
+  }
+
+  .tl-range {
+    font-size: 11px
+  }
+}
