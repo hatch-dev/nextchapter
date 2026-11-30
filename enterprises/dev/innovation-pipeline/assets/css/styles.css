@@ -13200,3 +13200,23 @@ a.lp-card:hover {
     padding-top: 24px
   }
 }
+
+/* Pipeline on a phone (30 Nov 2026): every page starts the same distance
+   under the header as Home. Home's hero sits at --nav-h + 12px (--nav-h is the
+   header's real height + 16px, from syncNavHeight in js/app.js), i.e. 28px
+   below the header. Before this, steps sat at +16 (32px), phase and output
+   pages at +8 (24px), the Pipeline map at +16 and Learn / Insights at +24
+   (40px). Pipeline only (html[data-app]); the other programs keep theirs. */
+@media (max-width:768px) {
+  html[data-app="pipeline"] .content-area,
+  html[data-app="pipeline"] .content-area.pt-110 {
+    padding-top: calc(var(--nav-h, 116px) + 12px)
+  }
+
+  /* These three sit inside .pt-100, which already pads by --nav-h. */
+  html[data-app="pipeline"] .u-91c9940,
+  html[data-app="pipeline"] .u-4f90335,
+  html[data-app="pipeline"] .wrap.u-54bc797 {
+    padding-top: 12px
+  }
+}
