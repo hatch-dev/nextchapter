@@ -38,7 +38,8 @@ function renderStep11() {
     h += card('<h3 class="h-sub">1.5 Decision Rights</h3><p class="t-lead">Innovation moves at the speed of its decisions, so this section records who can actually say yes. For each decision, name the specific person or role responsible for it today. Use the gaps field where the answer is unclear, contested, or missing. If nobody can approve an experiment or nobody can kill a project, that is a finding that needs to be preserved and reported, not glossed over. Later steps in the program will fix it.</p>' + qs.map(function (q) { return '<div class="mb-4"><label class="u-f9f7426" title="' + esc(q.t || '') + '">' + q.l + '</label><input id="de_' + q.key + '_who" value="' + esc((de[q.key] || {}).who) + '" placeholder="' + q.ph + '" onchange="saveDecision(\'' + q.key + '\')" class="u-c9c7cfe' + (/\*/.test(q.l) ? ' gate-field' : '') + '"/><input id="de_' + q.key + '_gap" value="' + esc((de[q.key] || {}).gap) + '" placeholder="Gaps..." onchange="saveDecision(\'' + q.key + '\')" class="u-b00da80"/></div>' }).join('') + doneBtn('saveSection15()', !((de.q1 || {}).who && (de.q4 || {}).who), (allC ? '\u2713 Battery Complete' : '\u2713 Complete \u2192'), co['1.5']) + (allC ? card('<p class="u-c613036">\u2713 Assessment Report available under Outcomes.</p>', 'margin-top:20px;border:2px solid #1B6B5A;background:rgba(27,107,90,.06)') : ''))
   }
   if (allC) h += vizRadar();
-  h += '</div>';
+  /* (30 Nov 2026) A stray closing </div> stood here and shut the step's content column early, so the milestone
+     card and the Back / Next bar under step 1.1 ran edge to edge, outside the page's padding. */
   return h
 }
 
@@ -162,7 +163,7 @@ function renderStep13() {
     var anyNo = allG && !feasible; var score = feasible ? triageScore(i) : 0; var isSel = (data.selected || []).indexOf(i) >= 0;
 
     var fk = 'fr13_' + i; var fOpen = !!UI.expanded[fk];
-    var bar = '<div class="flx-row-mb" style="cursor:pointer' + (fOpen ? '' : ';margin-bottom:0') + '" onclick="UI.expanded[\'' + fk + '\']=!' + fOpen + ';render()"><span style="color:var(--stone);font-size:13px">' + (fOpen ? '\u25be' : '\u25b8') + '</span><div><h4 class="h-card" style="font-size:16px">' + esc(idea.name) + '</h4></div>' + (idea.when === 'future' ? badge('Future Project', '#2D5A8E') : '') + (anyNo ? badge('Disqualified', '#9B2D3F') : '') + '<span id="scoreOut_' + i + '" data-sflav="13">' + (feasible ? badge(score + '/50', '#1B6B5A') : '') + '</span>' + archBtn(i) + '</div>';
+    var bar = '<div class="flx-row-mb fr13-bar" style="cursor:pointer' + (fOpen ? '' : ';margin-bottom:0') + '" onclick="UI.expanded[\'' + fk + '\']=!' + fOpen + ';render()"><span style="color:var(--stone);font-size:13px">' + (fOpen ? '\u25be' : '\u25b8') + '</span><div><h4 class="h-card" style="font-size:16px">' + esc(idea.name) + '</h4></div>' + (idea.when === 'future' ? badge('Future Project', '#2D5A8E') : '') + (anyNo ? badge('Disqualified', '#9B2D3F') : '') + '<span id="scoreOut_' + i + '" data-sflav="13">' + (feasible ? badge(score + '/50', '#1B6B5A') : '') + '</span>' + archBtn(i) + '</div>';
     var body13 = '';
     if (fOpen) {
       body13 = '<div style="margin-bottom:8px">' + ideaCardFold(i, 'ic13', true) + '</div>' +
