@@ -13191,3 +13191,12 @@ a.lp-card:hover {
     animation: none
   }
 }
+
+/* Learn on a phone (30 Nov 2026): the same 24px under the header as Insights
+   (.u-4f90335 at 768px), instead of the desktop 48px. .u-91c9940 is the Learn
+   page wrapper in every program's template. */
+@media (max-width:768px) {
+  .u-91c9940 {
+    padding-top: 24px
+  }
+}
