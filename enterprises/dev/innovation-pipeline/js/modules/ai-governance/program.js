@@ -2703,13 +2703,13 @@
     var ico=function(glyph,fn,title,dim){return '<button class="btn-ghost" title="'+esc(title)+'" style="font-size:12px;padding:2px 7px;line-height:1.2;min-width:0;'+(dim?'opacity:.35;pointer-events:none;':'')+'" onclick="event.stopPropagation();'+fn+'">'+glyph+'</button>'};
     var h='<div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(var(--fg-rgb),.10)">';
     /* the report's own words: title, subtitle, introduction */
-    h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'+inp('Title','rc_name_'+d.id,d.name,'e.g. Board pack, September')+inp('Subtitle','rc_sub_'+d.id,d.subtitle,'One line under the title on the cover')+'</div>';
+    h+='<div class="rc-titles" style="display:grid;grid-template-columns:1fr 1fr;gap:12px">'+inp('Title','rc_name_'+d.id,d.name,'e.g. Board pack, September')+inp('Subtitle','rc_sub_'+d.id,d.subtitle,'One line under the title on the cover')+'</div>';
     /* By hand, 17 Nov 2026: Title and Subtitle were wired by a <script> inside this markup, and a script set through innerHTML never runs (the reference build too), so neither field ever saved and every report printed as "New report". The same two handlers, as attributes. */h=h.replace('id="rc_name_'+d.id+'"','id="rc_name_'+d.id+'" onchange="RG.rcSet(\''+d.id+'\',\'name\',this.value);render()"').replace('id="rc_sub_'+d.id+'"','id="rc_sub_'+d.id+'" onchange="RG.rcSet(\''+d.id+'\',\'subtitle\',this.value)"');
     h+='<div class="mb-4"><label class="form-label">Introduction</label><p class="t-faint-sm" style="margin:0 0 6px">Written by you and printed after the contents page.</p><textarea rows="6" data-uncapped="1" style="width:100%;resize:vertical" onchange="RG.rcSet(\''+d.id+'\',\'intro\',this.value)">'+esc(d.intro||'')+'</textarea></div>';
     /* the toolbar: preview and print; the Save as PDF here matches its neighbours (Paul's ruling, 14 Sep 2026: an exception to the quiet form, because it sits in a block of buttons) */
     h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 16px;padding:10px 12px;border:1px solid rgba(var(--fg-rgb),.10);border-radius:8px;background:rgba(var(--fg-rgb),.02)">'+btnG('Preview the report','RG.rcPreview(\''+d.id+'\')','font-size:12px',!d.units.length)+btnG('\u25be Save as PDF','RG.rcPrint(\''+d.id+'\')','font-size:12px',!d.units.length)+'<span style="font-size:12px;color:var(--text-faint);margin-left:6px">'+d.units.length+' section'+(d.units.length===1?'':'s')+'</span></div>';
     /* two panes: the sections in order (twice the width) and the content options (its own width) */
-    h+='<div style="display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start">';
+    h+='<div class="rc-split" style="display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:24px;align-items:start">';
     /* left: the contents being built */
     var sel=UI.rcSel!=null?d.units.findIndex(function(u){return u.key===UI.rcSel}):-1;
     h+='<div><h4 style="font-size:14px;font-weight:700;margin:0 0 8px">Sections, in order</h4>';

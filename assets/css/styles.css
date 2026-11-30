@@ -14251,3 +14251,53 @@ a.lp-card:hover {
     margin-right: 0 !important
   }
 }
+
+/* Report Manager in Executive Readiness, Architecture, Culture and
+   Governance (30 Nov 2026). Their two panes (the sections in order and a
+   400px Report Content Options) never carried the Pipeline's .rc-cols, so
+   they stayed side by side on a phone and the two columns' text ran over each
+   other. .rc-split stacks them at the same width the Pipeline's do (the
+   options then read under the sections they are added to), without taking on
+   .rc-cols' card dressing on the desktop. The title and subtitle fields
+   (.rc-titles, every program) stack on a phone. */
+@media (max-width:1080px) {
+  .rc-split {
+    grid-template-columns: minmax(0, 1fr) !important
+  }
+}
+
+@media (max-width:600px) {
+  .rc-titles {
+    grid-template-columns: minmax(0, 1fr) !important
+  }
+}
+
+/* Report Manager on a phone: a chosen section's row (every program) was one
+   line of number, name, kind, a fact, depth, the note dot and the move /
+   remove buttons, so the buttons ran past the screen. The row wraps there:
+   number and name on the first line, the rest under it with the buttons at
+   the right. Found by the buttons' group (its inline style is the same in all
+   five programs' Report Managers, and Governance's page has no .rc-page), since
+   the rows carry no class. */
+@media (max-width:600px) {
+  div:has(> span[style*="display:inline-flex;gap:2px;margin-left:4px"]) {
+    flex-wrap: wrap;
+    row-gap: 4px
+  }
+
+  div:has(> span[style*="display:inline-flex;gap:2px;margin-left:4px"]) > span:nth-child(2) {
+    flex: 1 1 calc(100% - 50px) !important
+  }
+
+  span[style*="display:inline-flex;gap:2px;margin-left:4px"] {
+    margin-left: auto !important
+  }
+}
+
+/* ...and the open section's editor under its row (padding-left 50px, to sit
+   under the row's name on a desktop) takes the normal 16px on a phone. */
+@media (max-width:600px) {
+  div[style*="padding:14px 16px 16px 50px"] {
+    padding-left: 16px !important
+  }
+}
