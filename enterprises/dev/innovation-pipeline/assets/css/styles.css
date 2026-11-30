@@ -13539,3 +13539,109 @@ a.lp-card:hover {
     animation: none !important
   }
 }
+
+/* Ask Danni: one smooth upward movement (30 Nov 2026, replaces the spring and
+   the zoom above). Everything travels the same way: the button floats up and
+   fades, the panel glides up into place on an ease-out curve that settles
+   without bouncing, and the contents drift up a little behind it. On a phone
+   the dimmed backdrop is its own layer (.coach-scrim, made by toggleCoach),
+   fading on the compositor; it was a 100vmax box-shadow, which the browser
+   repaints across the whole screen on every frame. */
+.coach-fab.open {
+  transform: translateY(-16px);
+  opacity: 0;
+  transition: transform .35s cubic-bezier(.22, 1, .36, 1), opacity .25s ease
+}
+
+.coach-panel {
+  transform: translateY(32px);
+  transition: transform .45s cubic-bezier(.22, 1, .36, 1), opacity .3s ease, visibility 0s linear .45s
+}
+
+.coach-panel.open {
+  transform: none;
+  transition: transform .55s cubic-bezier(.22, 1, .36, 1), opacity .35s ease, visibility 0s
+}
+
+.coach-panel.coach-opening .coach-header,
+.coach-panel.coach-opening .coach-ai-notice,
+.coach-panel.coach-opening .coach-msgs > *,
+.coach-panel.coach-opening .coach-presets,
+.coach-panel.coach-opening .coach-composer {
+  animation: coachDrift .6s cubic-bezier(.22, 1, .36, 1) both
+}
+
+.coach-panel.coach-opening .coach-header { animation-delay: .08s }
+.coach-panel.coach-opening .coach-ai-notice { animation-delay: .13s }
+.coach-panel.coach-opening .coach-msgs > :nth-child(1) { animation-delay: .18s }
+.coach-panel.coach-opening .coach-msgs > :nth-child(2) { animation-delay: .22s }
+.coach-panel.coach-opening .coach-msgs > :nth-child(n+3) { animation-delay: .26s }
+.coach-panel.coach-opening .coach-presets,
+.coach-panel.coach-opening .coach-composer { animation-delay: .24s }
+
+.coach-panel.coach-opening .coach-header .coach-avatar {
+  animation: none
+}
+
+@keyframes coachDrift {
+  from { opacity: 0; transform: translateY(22px) }
+  to { opacity: 1; transform: none }
+}
+
+.coach-scrim {
+  display: none
+}
+
+@media (max-width:768px) {
+  #coachPanel {
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, .28);
+    will-change: transform;
+    transition: transform .45s cubic-bezier(.22, 1, .36, 1), visibility 0s linear .45s
+  }
+
+  #coachPanel.open {
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, .28);
+    transition: transform .6s cubic-bezier(.22, 1, .36, 1), visibility 0s
+  }
+
+  #coachPanel.coach-opening::before {
+    animation: coachDrift .6s cubic-bezier(.22, 1, .36, 1) .1s both
+  }
+
+  .coach-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 155;
+    background: rgba(0, 0, 0, .45);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .4s ease, visibility 0s linear .4s
+  }
+
+  .coach-panel.open + .coach-scrim {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity .45s ease, visibility 0s
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  .coach-fab.open,
+  .coach-panel,
+  .coach-panel.open,
+  #coachPanel,
+  #coachPanel.open {
+    transform: none;
+    transition: opacity .2s, visibility 0s
+  }
+
+  #coachPanel:not(.open) {
+    opacity: 0
+  }
+
+  .coach-panel.coach-opening *,
+  .coach-panel.coach-opening::before {
+    animation: none !important
+  }
+}
