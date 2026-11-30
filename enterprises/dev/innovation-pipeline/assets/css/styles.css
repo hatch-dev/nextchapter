@@ -13120,20 +13120,23 @@ a.lp-card:hover {
   }
 }
 
-/* Site footer and Ask Danni on a phone (30 Nov 2026). The footer stacks into
-   one centred column; "All rights reserved." (shell.html) never splits, so a
+/* Site footer and Ask Danni on a phone (30 Nov 2026). The footer is one
+   left-aligned column; "All rights reserved." (shell.html) never splits, so a
    narrow phone breaks after "LLC." instead of leaving "reserved." alone.
    The pulse behind the button was a fixed 160px box, wider than the
    phone-sized button, so it showed as a dark smear off the button's left
    edge; here it is drawn from the button itself, so it is always the
    button's own size. */
 @media (max-width:768px) {
-  /* Bottom padding is only the Ask Danni button (16px off the bottom, 44px
-     tall) plus 10px, so the links clear it at the end of the page. */
+  /* At the end of the page the two links, stacked, sit to the left of the
+     Ask Danni button (16px off the bottom, 44px tall), so the footer needs
+     no empty band under them for it. The stack (46px) is a little taller
+     than the button, so the copyright above never reaches its row; the
+     longest link is ~115px, clear of the button even at 320px. */
   .app-footer-inner {
-    padding: 20px 16px 70px;
-    align-items: center;
-    text-align: center;
+    padding: 20px 16px 16px;
+    align-items: flex-start;
+    text-align: left;
     gap: 8px
   }
 
@@ -13148,9 +13151,14 @@ a.lp-card:hover {
 
   .app-footer-links {
     font-size: 12px;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 6px 12px
+    line-height: 20px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px
+  }
+
+  .app-footer-divider {
+    display: none
   }
 
   .coach-fab-pulse {
