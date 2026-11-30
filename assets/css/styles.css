@@ -13120,29 +13120,58 @@ a.lp-card:hover {
   }
 }
 
-/* Site footer and Ask Danni on a phone (30 Nov 2026). The footer is one
-   left-aligned column; "All rights reserved." (shell.html) never splits, so a
-   narrow phone breaks after "LLC." instead of leaving "reserved." alone.
-   The pulse behind the button was a fixed 160px box, wider than the
-   phone-sized button, so it showed as a dark smear off the button's left
-   edge; here it is drawn from the button itself, so it is always the
-   button's own size. */
+/* Site footer and Ask Danni on a phone (30 Nov 2026). A gold rule, the
+   Next Chapter name set like the header's logo (shell.html, phone only), a
+   quiet copyright line, and Terms / Privacy as outlined buttons that stack
+   to the left of the Ask Danni button, so the footer needs no empty band
+   under them for it. "All rights reserved." never splits, so a narrow phone
+   breaks after "LLC.". The pulse behind the button was a fixed 160px box,
+   wider than the phone-sized button, so it showed as a dark smear off the
+   button's left edge; here it is drawn from the button itself. */
+.app-footer-brand {
+  display: none
+}
+
 @media (max-width:768px) {
-  /* At the end of the page the two links, stacked, sit to the left of the
-     Ask Danni button (16px off the bottom, 44px tall), so the footer needs
-     no empty band under them for it. The stack (46px) is a little taller
-     than the button, so the copyright above never reaches its row; the
-     longest link is ~115px, clear of the button even at 320px. */
+  /* The two buttons (34px each, 8px apart) are taller than Ask Danni (44px,
+     16px off the bottom), so the copyright above never reaches its row; the
+     wider button is ~144px, 10px clear of Ask Danni at 320px. */
   .app-footer-inner {
-    padding: 20px 16px 16px;
+    padding: 26px 16px 16px;
     align-items: flex-start;
     text-align: left;
-    gap: 8px
+    gap: 0
+  }
+
+  .app-footer-inner::before {
+    content: '';
+    width: 32px;
+    height: 2px;
+    margin-bottom: 16px;
+    background: var(--gold)
+  }
+
+  .app-footer-brand {
+    display: block;
+    font-family: var(--serif);
+    font-size: 20px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: var(--paper)
+  }
+
+  .app-footer-brand span {
+    color: var(--head-blue);
+    font-style: italic
   }
 
   .app-footer-copy {
-    font-size: 12px;
-    line-height: 1.6
+    margin-top: 6px;
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--stone)
   }
 
   .app-footer-rights {
@@ -13150,11 +13179,37 @@ a.lp-card:hover {
   }
 
   .app-footer-links {
-    font-size: 12px;
-    line-height: 20px;
+    margin-top: 18px;
+    font-size: 11px;
+    letter-spacing: .06em;
     flex-direction: column;
     align-items: flex-start;
-    gap: 6px
+    gap: 8px
+  }
+
+  .app-footer-links a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--rule);
+    border-radius: 17px;
+    color: var(--paper);
+    transition: color .2s, border-color .2s
+  }
+
+  .app-footer-links a::after {
+    content: '\2197';
+    font-family: var(--sans);
+    font-size: 12px;
+    color: var(--gold-text)
+  }
+
+  .app-footer-links a:hover,
+  .app-footer-links a:focus-visible {
+    color: var(--gold-text);
+    border-color: var(--gold)
   }
 
   .app-footer-divider {
