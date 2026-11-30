@@ -237,6 +237,11 @@ function toggleGChatMembers() {
 
 function toggleGChat() {
   if (window.SAMPLE_MODE && !gchatOpen) return;   /* Part 3: Team Chat is off in the sample tab */
+  /* On a phone Team Chat is a bottom sheet (30 Nov 2026, styles.css "Team Chat as a bottom sheet") over a dimmed
+     backdrop, as Notes is: its own layer right after the panel, shown while the panel is .open, made before it opens
+     so it fades in. A tap on it closes the chat (outside click) without reaching the page underneath. */
+  var _gp = document.getElementById('gchatPanel');
+  if (_gp && !(_gp.nextElementSibling && _gp.nextElementSibling.id === 'gchatScrim')) { var _sc = document.createElement('div'); _sc.id = 'gchatScrim'; _sc.className = 'coach-scrim gchat-scrim'; _sc.setAttribute('aria-hidden', 'true'); _gp.parentNode.insertBefore(_sc, _gp.nextSibling); void getComputedStyle(_sc).opacity; }
   gchatOpen = !gchatOpen;
   var fab = document.getElementById('gchatFab');
   var navBtn = document.getElementById('gchatNavBtn');
