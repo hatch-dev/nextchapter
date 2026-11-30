@@ -137,11 +137,15 @@ function renderAssignmentsModal() {
   if (currentModal !== 'assignments') return;   // never clears another modal's paint
   var cu = getCurrentUser();
   if (!cu) { mr.innerHTML = ''; currentModal = null; return; }
-  var h = '<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">';
-  h += '<div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">' + userAv(cu, 34)
-    + '<div><h3 class="h-sub-lg" style="margin:0">My Assignments</h3>'
+  /* A bottom sheet on a phone, with a close button (30 Nov 2026). Repainted on every render while open (a
+     colleague's change moves a task), so it slides up only when it first opens. */
+  var _in = !mr.querySelector('[data-sheet="assignments"]');
+  var h = '<div class="modal-bg m-sheet-bg' + (_in ? ' sheet-in' : '') + '" data-sheet="assignments" onclick="if(event.target===this)closeModal()"><div class="modal m-sheet">';
+  h += '<div class="m-sheet-head"><div style="display:flex;align-items:center;gap:12px;min-width:0">' + userAv(cu, 34)
+    + '<div style="min-width:0"><h3 class="h-sub-lg" style="margin:0">My Assignments</h3>'
     + '<div style="font-family:var(--mono);font-size:10px;color:var(--stone)">' + esc(cu.name)
-    + (cu.role ? ' · ' + esc(cu.role) : '') + '</div></div></div>';
+    + (cu.role ? ' · ' + esc(cu.role) : '') + '</div></div></div>'
+    + '<button type="button" class="m-sheet-x" onclick="closeModal()" aria-label="Close" title="Close">×</button>' + '</div>';
   h += '<div style="font-size:13px;color:var(--stone);line-height:1.6;margin-bottom:16px">'
     + 'Tasks assigned to you in Track Program — click one to go straight to the work. '
     + 'Completed assignments drop to the foot of the list.</div>';

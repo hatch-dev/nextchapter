@@ -3833,12 +3833,16 @@ function renderPasswordModal() {
   var GROUP = 'margin:0 0 18px', LABEL = 'display:block;margin:0 0 7px', INPUT = 'display:block;width:100%;box-sizing:border-box;margin:0';
   var RULE = 'font-family:var(--sans);font-style:normal;font-size:12.5px;line-height:1.5;color:var(--text-muted);margin:8px 0 0';
   function fld(label, id, ac, after) { return '<div style="' + GROUP + '"><label class="org-flabel" for="' + id + '" style="' + LABEL + '">' + label + '</label><input id="' + id + '" class="field-input" type="password" autocomplete="' + ac + '" style="' + INPUT + '" onkeydown="if(event.key===\'Enter\')' + (currentModal === 'username' ? 'doChangeUsername' : 'doChangePassword') + '()"/>' + (after || '') + '</div>'; }
-  var h = '<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal modal-narrow" role="dialog" aria-modal="true" aria-labelledby="pwTitle" style="max-width:460px;position:relative">';   /* no corner \u00d7: Cancel (and a click outside) closes it */
+  /* A bottom sheet on a phone, with a close button beside the title (30 Nov 2026; Cancel and a click outside still
+     close it too). It slides up only on opening: an error or the busy state repaints it. */
+  var _in = !mr.querySelector('[data-sheet="password"]');
+  var _x = '<button type="button" class="m-sheet-x" onclick="closeModal()" aria-label="Close" title="Close">×</button>';
+  var h = '<div class="modal-bg m-sheet-bg' + (_in ? ' sheet-in' : '') + '" data-sheet="password" onclick="if(event.target===this)closeModal()"><div class="modal modal-narrow m-sheet" role="dialog" aria-modal="true" aria-labelledby="pwTitle" style="max-width:460px;position:relative">';
   if (currentModal === 'username') {
-    h += '<h3 id="pwTitle" style="margin:0 0 22px">Change username</h3>';
+    h += '<div class="m-sheet-head" style="margin:0 0 22px"><h3 id="pwTitle" style="margin:0">Change username</h3>' + _x + '</div>';
     h += '<div class="pw-form" style="display:block;margin:0"><div style="' + GROUP + '"><label class="org-flabel" for="adminNewUsername" style="' + LABEL + '">Username</label><input id="adminNewUsername" class="field-input" type="text" autocomplete="username" style="' + INPUT + '" onkeydown="if(event.key===\'Enter\')doChangeUsername()"/></div></div>';
   } else {
-    h += '<h3 id="pwTitle" style="margin:0 0 22px">Change password</h3>';
+    h += '<div class="m-sheet-head" style="margin:0 0 22px"><h3 id="pwTitle" style="margin:0">Change password</h3>' + _x + '</div>';
     h += '<div class="pw-form" style="display:block;margin:0">' + fld('Current password', 'pwCurrent', 'current-password')
       + fld('New password', 'pwNew', 'new-password', '<div class="pw-rule" style="' + RULE + '">' + PASSWORD_RULE_TEXT + '</div>')
       + fld('Confirm new password', 'pwConfirm', 'new-password') + '</div>';
@@ -4018,8 +4022,9 @@ function openTermsView(){ currentModal='terms'; renderTermsModal(); }
 function renderTermsModal(){ var mr=$('modalRoot'); if(!mr||currentModal!=='terms')return; var u=getCurrentUser(), org=getOrg(currentOrgId), to=data&&data.termsOrg;
   var mine=(u&&u.terms&&u.terms.at)?'You accepted version '+u.terms.v+' on '+fmtTermsDate(u.terms.at)+'.':'';
   var forOrg=(to&&to.at)?'Accepted for '+((org&&org.name)||'the organization')+' by '+(to.name||'an administrator')+' on '+fmtTermsDate(to.at)+'.':'';
-  mr.innerHTML='<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal terms-modal">'
-   +'<h3 class="h-sub-lg" style="margin:0 0 6px">Terms of Use</h3>'
+  var _in=!mr.querySelector('[data-sheet="terms"]');   /* a bottom sheet on a phone (30 Nov 2026): slides up on opening only */
+  mr.innerHTML='<div class="modal-bg m-sheet-bg'+(_in?' sheet-in':'')+'" data-sheet="terms" onclick="if(event.target===this)closeModal()"><div class="modal terms-modal m-sheet">'
+   +'<div class="m-sheet-head"><h3 class="h-sub-lg" style="margin:0 0 6px">Terms of Use</h3>'+'<button type="button" class="m-sheet-x" onclick="closeModal()" aria-label="Close" title="Close">×</button>'+'</div>'
    +((mine||forOrg)?'<div class="terms-modal-meta">'+esc([mine,forOrg].filter(Boolean).join(' '))+'</div>':'')
    +'<div class="terms-box">'+termsBodyHtml()+'</div>'
    +'<div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn-gold" onclick="closeModal()">Done</button></div>'
@@ -7282,10 +7287,11 @@ function closeModal() {
   if (currentModal === 'org' && typeof dropMemberEdit === 'function') dropMemberEdit();   /* P-07 */
   currentModal = null;
   var mr = $('modalRoot');
-  /* Organization & Team on a phone slides back down (30 Nov 2026). Closing itself stays immediate: a copy of the
-     sheet, with its ids stripped and taking no taps, plays the slide and removes itself. */
+  /* A dialog drawn as a sheet (Organization & Team, My Assignments, Terms of Use, Change password) slides back
+     down on a phone (30 Nov 2026). Closing itself stays immediate: a copy of the sheet, with its ids stripped and
+     taking no taps, plays the slide and removes itself. */
   try {
-    var _sh = mr && mr.querySelector('.org-sheet-bg');
+    var _sh = mr && mr.querySelector('.m-sheet-bg');
     if (_sh && window.matchMedia && matchMedia('(max-width:768px)').matches && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
       var _box = _sh.querySelector('.modal'), _top = _box ? _box.scrollTop : 0, _g = _sh.cloneNode(true);
       _g.classList.remove('sheet-in'); _g.classList.add('sheet-out'); _g.removeAttribute('onclick'); _g.setAttribute('aria-hidden', 'true'); _g.style.pointerEvents = 'none';

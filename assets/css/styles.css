@@ -13676,8 +13676,10 @@ a.lp-card:hover {
   }
 }
 
-/* Organization & Team as a bottom sheet (30 Nov 2026): js/features/org-admin.js
-   (renderOrgModal) and closeModal in js/app.js. Everywhere: the title shares a
+/* Dialogs as bottom sheets (30 Nov 2026): Organization & Team (renderOrgModal,
+   js/features/org-admin.js), My Assignments (js/features/my-assignments.js),
+   Terms of Use and Change password (js/app.js), and closeModal's slide-down.
+   Each marks its .modal-bg .m-sheet-bg and its .modal .m-sheet. Everywhere: the title shares a
    header with a round close button (none during first-time set-up, which
    closes only from Get Started). On a phone the window is a sheet anchored to
    the bottom edge, full width with rounded top corners and a grab bar, its
@@ -13685,7 +13687,7 @@ a.lp-card:hover {
    (0.95s soft ease-out with a fade, no bounce) only when it first opens
    (.sheet-in; repaints don't replay it), and slides down on closing
    (.sheet-out, played by a copy so closing stays immediate). */
-.org-sheet-head {
+.m-sheet-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -13693,11 +13695,11 @@ a.lp-card:hover {
   margin-bottom: 6px
 }
 
-.org-sheet-head h3 {
+.m-sheet-head h3 {
   margin-bottom: 0
 }
 
-.org-sheet-x {
+.m-sheet-x {
   flex-shrink: 0;
   width: 36px;
   height: 36px;
@@ -13715,21 +13717,21 @@ a.lp-card:hover {
   transition: border-color .2s, color .2s, background .2s
 }
 
-.org-sheet-x:hover,
-.org-sheet-x:focus-visible {
+.m-sheet-x:hover,
+.m-sheet-x:focus-visible {
   border-color: var(--gold);
   color: var(--gold-text);
   outline: none
 }
 
 @media (max-width:768px) {
-  .org-sheet-bg {
+  .m-sheet-bg {
     align-items: flex-end;
     padding: 0;
     background: rgba(10, 14, 20, .55)
   }
 
-  .org-sheet-bg .modal.org-sheet {
+  .m-sheet-bg .modal.m-sheet {
     width: 100%;
     max-width: none !important;
     max-height: calc(100vh - var(--nav-h-exact, 64px) - 8px);
@@ -13742,7 +13744,7 @@ a.lp-card:hover {
     overscroll-behavior: contain
   }
 
-  .org-sheet .org-sheet-head {
+  .m-sheet .m-sheet-head {
     position: sticky;
     top: 0;
     z-index: 3;
@@ -13753,7 +13755,7 @@ a.lp-card:hover {
     border-bottom: 1px solid var(--rule)
   }
 
-  .org-sheet .org-sheet-head::before {
+  .m-sheet .m-sheet-head::before {
     content: '';
     position: absolute;
     top: 8px;
@@ -13765,53 +13767,131 @@ a.lp-card:hover {
     background: rgba(var(--fg-rgb), .22)
   }
 
-  .org-sheet .org-sheet-head h3 {
+  .m-sheet .m-sheet-head h3 {
     font-size: 24px;
     line-height: 1.2
   }
 
-  .org-sheet-bg.sheet-in {
-    animation: orgSheetBgIn .8s cubic-bezier(.32, .5, .2, 1) both
+  .m-sheet-bg.sheet-in {
+    animation: mSheetBgIn .8s cubic-bezier(.32, .5, .2, 1) both
   }
 
-  .org-sheet-bg.sheet-in .org-sheet {
-    animation: orgSheetUp .95s cubic-bezier(.32, .5, .2, 1) both
+  .m-sheet-bg.sheet-in .m-sheet {
+    animation: mSheetUp .95s cubic-bezier(.32, .5, .2, 1) both
   }
 
-  .org-sheet-bg.sheet-out {
-    animation: orgSheetBgOut .55s ease both
+  .m-sheet-bg.sheet-out {
+    animation: mSheetBgOut .55s ease both
   }
 
-  .org-sheet-bg.sheet-out .org-sheet {
-    animation: orgSheetDown .6s cubic-bezier(.4, 0, .2, 1) both
+  .m-sheet-bg.sheet-out .m-sheet {
+    animation: mSheetDown .6s cubic-bezier(.4, 0, .2, 1) both
   }
 
-  @keyframes orgSheetUp {
+  @keyframes mSheetUp {
     from { transform: translateY(100%); opacity: 0 }
     65% { opacity: 1 }
     to { transform: none; opacity: 1 }
   }
 
-  @keyframes orgSheetDown {
+  @keyframes mSheetDown {
     from { transform: none; opacity: 1 }
     55% { opacity: 1 }
     to { transform: translateY(100%); opacity: 0 }
   }
 
-  @keyframes orgSheetBgIn {
+  @keyframes mSheetBgIn {
     from { background-color: rgba(10, 14, 20, 0) }
     to { background-color: rgba(10, 14, 20, .55) }
   }
 
-  @keyframes orgSheetBgOut {
+  @keyframes mSheetBgOut {
     from { background-color: rgba(10, 14, 20, .55) }
     to { background-color: rgba(10, 14, 20, 0) }
   }
 }
 
+/* Terms of Use: the text box need not cap itself at 38% of the screen inside a
+   sheet that scrolls as a whole. */
+@media (max-width:768px) {
+  .m-sheet .terms-box {
+    max-height: none
+  }
+}
+
 @media (max-width:768px) and (prefers-reduced-motion:reduce) {
-  .org-sheet-bg.sheet-in,
-  .org-sheet-bg.sheet-in .org-sheet {
+  .m-sheet-bg.sheet-in,
+  .m-sheet-bg.sheet-in .m-sheet {
     animation: none
+  }
+}
+
+/* Notes as a bottom sheet on a phone (30 Nov 2026), the way Ask Danni opens:
+   anchored to the bottom edge, full width, rounded top corners and a grab bar,
+   rising over 0.95s on the same soft ease-out with a fade and no bounce, over a
+   dimmed backdrop (#notesScrim, made by toggleNotes in js/features/notes.js).
+   Its own close button stays in its header. toggleNotes sets an inline top
+   under the header for the desktop panel, hence top:auto !important here. */
+@media (max-width:768px) {
+  #notesPanel {
+    top: auto !important;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: min(86vh, calc(100vh - var(--nav-h-exact, 64px) - 8px));
+    height: min(86dvh, calc(100dvh - var(--nav-h-exact, 64px) - 8px));
+    max-height: none;
+    border: 1px solid var(--rule);
+    border-bottom: none;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, .28);
+    transform: translateY(100%);
+    transform-origin: bottom center;
+    opacity: 0;
+    will-change: transform, opacity;
+    transition: transform .6s cubic-bezier(.4, 0, .2, 1), opacity .35s ease .25s, visibility 0s linear .6s;
+    visibility: hidden
+  }
+
+  #notesPanel.open {
+    transform: none;
+    opacity: 1;
+    visibility: visible;
+    transition: transform .95s cubic-bezier(.32, .5, .2, 1), opacity .65s cubic-bezier(.32, .5, .2, 1), visibility 0s
+  }
+
+  #notesPanel::before {
+    content: '';
+    flex-shrink: 0;
+    align-self: center;
+    width: 40px;
+    height: 4px;
+    margin: 8px 0 2px;
+    border-radius: 2px;
+    background: rgba(var(--fg-rgb), .22)
+  }
+
+  #notesPanel .notes-input-row textarea,
+  #notesPanel textarea {
+    font-size: 16px
+  }
+
+  #notesPanel .pnl-compose {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px))
+  }
+
+  .notes-panel.open + .coach-scrim {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity .8s cubic-bezier(.32, .5, .2, 1), visibility 0s
+  }
+}
+
+@media (max-width:768px) and (prefers-reduced-motion:reduce) {
+  #notesPanel,
+  #notesPanel.open {
+    transform: none;
+    transition: opacity .2s, visibility 0s
   }
 }

@@ -82,6 +82,11 @@ function notesWatch() {
 }
 
 function toggleNotes() {
+  /* On a phone Notes is a bottom sheet (30 Nov 2026, styles.css "Notes as a bottom sheet") over a dimmed backdrop:
+     its own layer right after the panel, shown while the panel is .open, made before it opens so it fades in. A tap
+     on it closes Notes (outside click) without reaching the page underneath. */
+  var _np = $('notesPanel');
+  if (_np && !(_np.nextElementSibling && _np.nextElementSibling.id === 'notesScrim')) { var _sc = document.createElement('div'); _sc.id = 'notesScrim'; _sc.className = 'coach-scrim notes-scrim'; _sc.setAttribute('aria-hidden', 'true'); _np.parentNode.insertBefore(_sc, _np.nextSibling); void getComputedStyle(_sc).opacity; }
   notesOpen = !notesOpen;
   var fab = $('notesFab'); if (fab) fab.className = 'notes-fab' + (notesOpen ? ' open' : '');
   var navBtn = document.getElementById('notesNavBtn'); if (navBtn) navBtn.classList.toggle('nav-action-on', notesOpen);
