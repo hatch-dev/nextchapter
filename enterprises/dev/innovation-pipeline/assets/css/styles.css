@@ -14706,3 +14706,100 @@ a.lp-card:hover {
     min-width: 0
   }
 }
+
+/* AI-Ready Culture's tables on a phone (30 Nov 2026, from a sweep of every
+   Culture page at 393px and the review's screenshots). The output tables sat
+   straight in their cards with no scroll box: the wide ones (Every AI use
+   found, the decisions, the dimensions, the charter) ran past the card, and
+   the fixed-layout grids (the Rewiring Plan's timeline .co-tl, the stage
+   tracker .co-stage, the power map .co-pmgrid) squeezed to the card's width
+   until each word stood on its own line and the stage names overlapped.
+   Whatever directly holds a table now scrolls sideways, the grids keep a
+   readable width, and step 5.3's hub board scrolls in its frame. */
+@media (max-width:600px) {
+  html[data-app="ai-culture"] .content-inner :not(.content-inner):has(> table) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch
+  }
+
+  html[data-app="ai-culture"] .co-screen .co-tl,
+  html[data-app="ai-culture"] .co-screen .co-pmgrid {
+    min-width: 560px
+  }
+
+  html[data-app="ai-culture"] .co-screen .co-stage {
+    min-width: 600px
+  }
+
+  html[data-app="ai-culture"] .cul-hubzoomwrap {
+    max-width: 100%;
+    overflow-x: auto
+  }
+}
+
+@media (max-width:600px) {
+  /* ...and in the plain output tables each column keeps a readable width
+     (a three-word name no longer takes three lines); the table scrolls. */
+  html[data-app="ai-culture"] .co-screen .co-table th,
+  html[data-app="ai-culture"] .co-screen .co-table td {
+    min-width: 104px
+  }
+}
+
+@media (max-width:600px) {
+  /* Label / value lists in Culture's outputs (.co-kv, a 150px label column):
+     on a narrow phone the value got ~54px and long ones ("4 of 6 (1
+     stretched, 1 overloaded)") ran past the card; the label column now
+     shares the width and the value wraps. */
+  html[data-app="ai-culture"] .co-screen .co-kv {
+    grid-template-columns: minmax(0, 42%) minmax(0, 1fr) !important
+  }
+
+  html[data-app="ai-culture"] .co-screen .co-kv > * {
+    min-width: 0;
+    overflow-wrap: anywhere
+  }
+}
+
+/* ...and three that only a 320px phone showed: step 1.2's team rows (a
+   2fr 2fr 1fr auto grid of fields and Remove team) go two to a line with
+   fields that shrink; step 3.4's review cards drop their fixed 230px column;
+   step 4.2's slider row wraps its value under the slider. */
+@media (max-width:600px) {
+  html[data-app="ai-culture"] .content-inner input,
+  html[data-app="ai-culture"] .content-inner select {
+    min-width: 0;
+    max-width: 100%
+  }
+
+  html[data-app="ai-culture"] [style*="grid-template-columns:2fr 2fr 1fr auto"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important
+  }
+
+  html[data-app="ai-culture"] .cul-urcards {
+    grid-template-columns: minmax(0, 1fr) !important
+  }
+
+  html[data-app="ai-culture"] .cul-urcards > * {
+    min-width: 0
+  }
+
+  html[data-app="ai-culture"] .cul-clslider {
+    flex-wrap: wrap
+  }
+}
+
+@media (max-width:600px) {
+  /* Culture's status tags ("About 70% · Can take it") may take two lines
+     rather than run past a narrow phone; a team's load slider gets the full
+     row, its value under it, rather than 50px beside a 130px label. */
+  html[data-app="ai-culture"] .cmap-tag {
+    white-space: normal;
+    max-width: 100%
+  }
+
+  html[data-app="ai-culture"] .cul-clslider > output {
+    flex: 1 1 100%;
+    min-width: 0
+  }
+}
