@@ -173,6 +173,15 @@
       letter-spacing: .2em;
       text-transform: uppercase;
     }
+    /* On a phone the longer names ("Responsible AI Governance") ran edge to edge (30 Nov 2026). */
+    @media (max-width:480px) {
+      #appBootLoader .bl-word {
+        font-size: 18px;
+        letter-spacing: .12em;
+        padding: 0 20px;
+        text-align: center;
+      }
+    }
 
     #appBootLoader .bl-word i {
       font-style: italic;
@@ -187,6 +196,19 @@
       border: 3px solid rgba(232, 98, 26, .18);
       border-top-color: #E8621A;
       animation: blspin .8s linear infinite;
+    }
+
+    #appBootLoader .bl-reload {
+      margin-top: 6px;
+      padding: 10px 22px;
+      border: 1px solid currentColor;
+      border-radius: 4px;
+      background: transparent;
+      color: inherit;
+      font: 600 12px/1 'DM Mono', ui-monospace, 'Courier New', monospace;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      cursor: pointer;
     }
 
     #appBootLoader .bl-sub {
@@ -245,7 +267,27 @@
       el.classList.add('boot-hidden');
       setTimeout(function () { if (el && el.parentNode) el.parentNode.removeChild(el); }, 500);
     };
-    setTimeout(function () { if (window.hideBootLoader) window.hideBootLoader(); }, 12000);
+    /* The safety net (30 Nov 2026). After 12s it used to take the loader away whatever had happened, and when the
+       program's scripts were still arriving on a slow connection (or a load landed mid-deploy) that bared the empty
+       shell: a header with no tabs, a blank page and the guide button's placeholder label. Now, if the app has drawn
+       something, the loader goes as before; if not, it stays and says so, with a Reload button, and still goes the
+       moment the app draws. */
+    setTimeout(function () {
+      if (!window.hideBootLoader) return;
+      var app = document.getElementById('app');
+      if (app && app.children.length) { window.hideBootLoader(); return; }
+      var el = document.getElementById('appBootLoader'); if (!el) return;
+      var sub = el.querySelector('.bl-sub'); if (sub) sub.textContent = 'Still loading\u2026';
+      if (!el.querySelector('.bl-reload')) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'bl-reload'; b.textContent = 'Reload';
+        b.onclick = function () { location.reload(); };
+        el.appendChild(b);
+      }
+      var iv = setInterval(function () {
+        if (!document.getElementById('appBootLoader')) { clearInterval(iv); return; }
+        if (app && app.children.length) { clearInterval(iv); window.hideBootLoader(); }
+      }, 500);
+    }, 12000);
   </script>
 
   <button id="sidebarToggle" class="sidebar-toggle" onclick="toggleSidebar()">&#9776;</button>
