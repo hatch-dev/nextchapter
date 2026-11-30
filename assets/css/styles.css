@@ -13284,3 +13284,93 @@ a.lp-card:hover {
     display: none !important
   }
 }
+
+/* Ask Danni on a phone as a bottom sheet (30 Nov 2026). It was a box floating
+   12px in from every edge, opening with a small zoom, which read as a desktop
+   popup squeezed onto a phone. Here it is anchored to the bottom edge, full
+   width, with rounded top corners and a grab bar, slides up from below, and
+   dims the page behind it (a shadow, so a tap outside still reaches the
+   outside-click close in js/app.js). By id so it outranks a module's own
+   .coach-panel rule (ai-architecture.css sets a width and right). The type is
+   16px so iOS does not zoom the page on focus, the box is tall enough for the
+   two-line placeholder, the composer clears the home indicator, and the
+   keyboard hint goes on touch screens, where there is no Enter or Esc. */
+@media (max-width:768px) {
+  #coachPanel {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: auto;
+    height: min(86vh, calc(100vh - var(--nav-h-exact, 64px) - 8px));
+    height: min(86dvh, calc(100dvh - var(--nav-h-exact, 64px) - 8px));
+    max-height: none;
+    border: 1px solid var(--rule);
+    border-bottom: none;
+    border-radius: 18px 18px 0 0;
+    transform: translateY(100%);
+    transform-origin: bottom center;
+    opacity: 1;
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, .28);
+    transition: transform .35s cubic-bezier(.16, 1, .3, 1), box-shadow .35s, visibility 0s linear .35s
+  }
+
+  #coachPanel.open {
+    transform: none;
+    box-shadow: 0 -8px 32px rgba(0, 0, 0, .28), 0 0 0 100vmax rgba(0, 0, 0, .45);
+    transition: transform .35s cubic-bezier(.16, 1, .3, 1), box-shadow .35s, visibility 0s
+  }
+
+  /* The grab bar: decoration only; the × and a tap outside close it. */
+  #coachPanel::before {
+    content: '';
+    flex-shrink: 0;
+    align-self: center;
+    width: 40px;
+    height: 4px;
+    margin: 8px 0 2px;
+    border-radius: 2px;
+    background: rgba(var(--fg-rgb), .22)
+  }
+
+  #coachPanel .coach-header {
+    padding: 10px 14px 12px 18px
+  }
+
+  #coachPanel .coach-icon-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 20px
+  }
+
+  #coachPanel .coach-msgs {
+    padding: 14px 16px
+  }
+
+  #coachPanel .coach-composer {
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px))
+  }
+
+  #coachPanel .coach-input-row textarea {
+    min-height: 68px;
+    font-size: 16px
+  }
+
+  #coachPanel .coach-send {
+    width: 44px;
+    height: 44px
+  }
+}
+
+@media (max-width:768px) and (hover:none) {
+  #coachPanel .coach-hint {
+    display: none
+  }
+}
+
+@media (max-width:768px) and (prefers-reduced-motion:reduce) {
+  #coachPanel,
+  #coachPanel.open {
+    transition: none
+  }
+}
