@@ -373,9 +373,40 @@
     })();
   </script>
 
-  <!-- YouTube facade: clicking the thumbnail swaps in the player (user gesture allows playback). -->
+  <!-- YouTube facade: clicking the thumbnail swaps in the player (user gesture allows playback).
+       One video at a time (30 Nov 2026): starting any video, our own <video> or a
+       YouTube player, pauses every other one on the page. Before this, Home's
+       program intro and podcast (or a YouTube talk on Insights) could all play
+       over each other. YouTube players are paused through their iframe API
+       (enablejsapi=1), and tell us when they start, so pressing play inside one
+       pauses our videos too. Every program shares this shell. -->
   <script>
     (function () {
+      var YT_ORIGIN = 'https://www.youtube-nocookie.com';
+      function ytFrames() { return document.querySelectorAll('iframe[data-yt-player]'); }
+      function ytSend(fr, func) {
+        try { fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: func, args: [] }), YT_ORIGIN); } catch (e) { }
+      }
+      // Pause everything except `keep` (a media element or a YouTube iframe).
+      function pauseOthers(keep) {
+        var media = document.querySelectorAll('video, audio');
+        for (var i = 0; i < media.length; i++) { if (media[i] !== keep && !media[i].paused) { try { media[i].pause(); } catch (e) { } } }
+        var fr = ytFrames();
+        for (var j = 0; j < fr.length; j++) { if (fr[j] !== keep) ytSend(fr[j], 'pauseVideo'); }
+      }
+      // 'play' does not bubble, so listen in the capture phase.
+      document.addEventListener('play', function (e) {
+        var t = e.target; if (t && (t.tagName === 'VIDEO' || t.tagName === 'AUDIO')) pauseOthers(t);
+      }, true);
+      // A YouTube player that starts (state 1), from our click or its own button.
+      window.addEventListener('message', function (e) {
+        if (e.origin !== YT_ORIGIN || typeof e.data !== 'string') return;
+        var d; try { d = JSON.parse(e.data); } catch (x) { return; }
+        var playing = (d.event === 'onStateChange' && d.info === 1) || (d.event === 'infoDelivery' && d.info && d.info.playerState === 1);
+        if (!playing) return;
+        var fr = ytFrames();
+        for (var i = 0; i < fr.length; i++) { if (fr[i].contentWindow === e.source) { pauseOthers(fr[i]); return; } }
+      });
       function load(f) {
         var id = f.getAttribute('data-yt'); if (!id) return;
         // Embedded playback can't work from a file:// page (YouTube needs a real origin/referrer),
@@ -384,9 +415,18 @@
           window.open('https://www.youtube.com/watch?v=' + id, '_blank', 'noopener');
           return;
         }
-        var src = 'https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1';
-        f.innerHTML = '<iframe src="' + src + '" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+        pauseOthers(null);
+        var src = YT_ORIGIN + '/embed/' + id + '?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=' + encodeURIComponent(location.origin);
+        f.innerHTML = '<iframe data-yt-player src="' + src + '" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
         f.classList.remove('yt-facade'); f.removeAttribute('role'); f.removeAttribute('tabindex');
+        // Ask the player to report its state changes to this page.
+        var fr = f.querySelector('iframe');
+        fr.addEventListener('load', function () {
+          try {
+            fr.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: id, channel: 'widget' }), YT_ORIGIN);
+            fr.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'], id: id, channel: 'widget' }), YT_ORIGIN);
+          } catch (e) { }
+        });
       }
       document.addEventListener('click', function (e) {
         var f = e.target.closest && e.target.closest('.yt-facade[data-yt]'); if (f) load(f);
