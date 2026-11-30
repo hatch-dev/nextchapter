@@ -13374,3 +13374,78 @@ a.lp-card:hover {
     transition: none
   }
 }
+
+/* Ask Danni sheet, the AI notice and the message box (30 Nov 2026). The
+   notice was a full-width band ruled top and bottom, reading as a second
+   header; it is now a small rounded callout set in from the edges. The
+   message box was a square field beside a square button, with a two-line
+   placeholder; it is now one rounded field holding the text and a round send
+   button, lit on focus, one line tall until the reader types more (the
+   wording is unchanged: Safari ends the placeholder with "...", Chrome clips
+   it, and the fade covers either end). */
+@media (max-width:768px) {
+  #coachPanel .coach-ai-notice {
+    margin: 12px 14px 0;
+    padding: 8px 12px;
+    gap: 8px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    border: 1px solid rgba(var(--gold-rgb), .28);
+    border-radius: 10px;
+    background: rgba(var(--gold-rgb), .07)
+  }
+
+  #coachPanel .coach-ai-notice::before {
+    margin-top: 1px
+  }
+
+  #coachPanel .coach-composer {
+    padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px))
+  }
+
+  #coachPanel .coach-input-row {
+    align-items: flex-end;
+    gap: 4px;
+    padding: 4px 4px 4px 16px;
+    border: 1px solid rgba(var(--fg-rgb), .16);
+    border-radius: 24px;
+    background: rgba(var(--fg-rgb), .05);
+    transition: border-color .2s, box-shadow .2s
+  }
+
+  #coachPanel .coach-input-row:focus-within {
+    border-color: var(--gold-text);
+    box-shadow: 0 0 0 3px rgba(var(--gold-rgb), .16)
+  }
+
+  #coachPanel .coach-input-row textarea {
+    min-height: 40px;
+    padding: 8px 4px 8px 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    font-size: 16px;
+    line-height: 24px
+  }
+
+  #coachPanel .coach-input-row textarea:focus {
+    border-color: transparent
+  }
+
+  #coachPanel .coach-input-row textarea::placeholder {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis
+  }
+
+  #coachPanel .coach-input-row textarea:placeholder-shown {
+    -webkit-mask-image: linear-gradient(to right, #000 82%, transparent);
+    mask-image: linear-gradient(to right, #000 82%, transparent)
+  }
+
+  #coachPanel .coach-send {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%
+  }
+}
