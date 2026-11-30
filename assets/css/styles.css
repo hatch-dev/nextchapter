@@ -14688,3 +14688,21 @@ a.lp-card:hover {
     max-width: 56px
   }
 }
+
+/* AI-Ready Culture's output pages on a phone (30 Nov 2026): the header
+   (culDocHead: the title and its line, the Depth switch, Save as PDF) was one
+   row, so the title was squeezed into a narrow column and Save as PDF ran off
+   the screen. Here the title and its line take the full width, and the Depth
+   switch and Save as PDF wrap under them, on the left. */
+@media (max-width:600px) {
+  .cul-dochead {
+    flex-wrap: wrap;
+    justify-content: flex-start !important;
+    gap: 12px 8px
+  }
+
+  .cul-dochead > :first-child {
+    flex: 1 1 100%;
+    min-width: 0
+  }
+}
