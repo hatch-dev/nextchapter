@@ -140,7 +140,7 @@ function renderAssignmentsModal() {
   /* A bottom sheet on a phone, with a close button (30 Nov 2026). Repainted on every render while open (a
      colleague's change moves a task), so it slides up only when it first opens. */
   var _in = !mr.querySelector('[data-sheet="assignments"]');
-  var h = '<div class="modal-bg m-sheet-bg' + (_in ? ' sheet-in' : '') + '" data-sheet="assignments" onclick="if(event.target===this)closeModal()"><div class="modal m-sheet">';
+  var h = '<div class="modal-bg m-sheet-bg' + (_in ? ' sheet-in' : '') + '" data-sheet="assignments" onclick="if(event.target===this)closeModal()"><div class="modal m-sheet m-sheet-has-actions">';
   h += '<div class="m-sheet-head"><div style="display:flex;align-items:center;gap:12px;min-width:0">' + userAv(cu, 34)
     + '<div style="min-width:0"><h3 class="h-sub-lg" style="margin:0">My Assignments</h3>'
     + '<div style="font-family:var(--mono);font-size:10px;color:var(--stone)">' + esc(cu.name)
@@ -150,7 +150,7 @@ function renderAssignmentsModal() {
     + 'Tasks assigned to you in Track Program — click one to go straight to the work. '
     + 'Completed assignments drop to the foot of the list.</div>';
   h += asgnListHtml(cu.id);
-  h += '<div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn-gold" onclick="closeModal()">Done</button></div>';
+  h += '<div class="m-sheet-actions" style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn-gold" onclick="closeModal()">Done</button></div>';   /* pinned to the sheet's foot on a phone */
   h += '</div></div>';
   mr.innerHTML = h;
 }

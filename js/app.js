@@ -4024,11 +4024,11 @@ function renderTermsModal(){ var mr=$('modalRoot'); if(!mr||currentModal!=='term
   var mine=(u&&u.terms&&u.terms.at)?'You accepted version '+u.terms.v+' on '+fmtTermsDate(u.terms.at)+'.':'';
   var forOrg=(to&&to.at)?'Accepted for '+((org&&org.name)||'the organization')+' by '+(to.name||'an administrator')+' on '+fmtTermsDate(to.at)+'.':'';
   var _in=!mr.querySelector('[data-sheet="terms"]');   /* a bottom sheet on a phone (30 Nov 2026): slides up on opening only */
-  mr.innerHTML='<div class="modal-bg m-sheet-bg'+(_in?' sheet-in':'')+'" data-sheet="terms" onclick="if(event.target===this)closeModal()"><div class="modal terms-modal m-sheet">'
+  mr.innerHTML='<div class="modal-bg m-sheet-bg'+(_in?' sheet-in':'')+'" data-sheet="terms" onclick="if(event.target===this)closeModal()"><div class="modal terms-modal m-sheet m-sheet-has-actions">'
    +'<div class="m-sheet-head"><h3 class="h-sub-lg" style="margin:0 0 6px">Terms of Use</h3>'+'<button type="button" class="m-sheet-x" onclick="closeModal()" aria-label="Close" title="Close">×</button>'+'</div>'
    +((mine||forOrg)?'<div class="terms-modal-meta">'+esc([mine,forOrg].filter(Boolean).join(' '))+'</div>':'')
    +'<div class="terms-box">'+termsBodyHtml()+'</div>'
-   +'<div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn-gold" onclick="closeModal()">Done</button></div>'
+   +'<div class="m-sheet-actions" style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn-gold" onclick="closeModal()">Done</button></div>'
    +'</div></div>'; }
 function fmtTermsDate(iso){ try{ var d=new Date(iso); return d.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}); }catch(e){return String(iso||'')} }
 /* This shell's addition to the directive's block above, which stays word for word: an acceptance goes to the

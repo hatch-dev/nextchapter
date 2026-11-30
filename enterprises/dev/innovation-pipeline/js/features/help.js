@@ -200,7 +200,7 @@ function renderModal() {
   var _in = !mr.querySelector('[data-sheet="help"]');
   var X = '<button type="button" class="m-sheet-x" onclick="closeModal()" aria-label="Close" title="Close">\u00d7</button>';
   var h = '<div class="modal-bg m-sheet-bg' + (_in ? ' sheet-in' : '') + '" data-sheet="help" onclick="if(event.target===this)closeModal()">';
-  h += '<div class="modal m-sheet">';
+  h += '<div class="modal m-sheet m-sheet-has-actions">';
 
   /* A program may hand over its guide as finished markup, Got It button included (17 Nov 2026: Responsible AI
      Governance, whose guide reads exactly as its reference build's, js/modules/ai-governance/help.js). */
@@ -208,6 +208,8 @@ function renderModal() {
   if (own) {
     /* The program's own guide opens with its title: that title and the close button share the header. */
     var oh = doc.html(), m = /^(\s*)(<h3[\s>][\s\S]*?<\/h3>)/.exec(oh);
+    /* ...and closes with its own Got It row: that row becomes the pinned foot bar on a phone. */
+    oh = oh.replace(/<div( style="[^"]*")?>(<button class="btn-gold" onclick="closeModal\(\)">Got It<\/button>)<\/div>(\s*)$/, '<div class="m-sheet-actions"$1>$2</div>$3');
     h += m ? m[1] + '<div class="m-sheet-head">' + m[2] + X + '</div>' + oh.slice(m[0].length) : '<div class="m-sheet-head"><span></span>' + X + '</div>' + oh;
   } else if (!doc) {
     // A module without a help document still gets a usable overlay rather than
@@ -222,7 +224,7 @@ function renderModal() {
     for (var i = 0; i < (doc.sections || []).length; i++) h += helpSectionHtml(doc.sections[i]);
   }
 
-  if (!own) h += '<div class="u-ea28b89"><button class="btn-gold" onclick="closeModal()">Got It</button></div>';
+  if (!own) h += '<div class="u-ea28b89 m-sheet-actions"><button class="btn-gold" onclick="closeModal()">Got It</button></div>';   /* pinned to the sheet's foot on a phone */
   h += '</div></div>';
   mr.innerHTML = h;
 }

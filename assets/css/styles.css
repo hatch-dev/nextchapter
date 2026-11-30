@@ -14028,3 +14028,15 @@ a.lp-card:hover {
     border-bottom: 1px solid rgba(var(--fg-rgb), .08)
   }
 }
+
+/* The closing buttons of the read-only sheets (My Assignments' and Terms of
+   Use's Done, Help's Got It) sit in the same pinned foot bar as Change
+   password's on a phone (30 Nov 2026): one full-width 44px button over a
+   hairline, clear of the home indicator. */
+@media (max-width:768px) {
+  .m-sheet .m-sheet-actions .btn-gold {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 10px 12px
+  }
+}
