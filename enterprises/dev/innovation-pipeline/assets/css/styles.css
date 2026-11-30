@@ -13220,3 +13220,67 @@ a.lp-card:hover {
     padding-top: 12px
   }
 }
+
+/* Page loader (30 Nov 2026): pageLoaderShow / pageLoaderHide in js/app.js.
+   Covers the content area under the header (the header, at 100, and the side
+   strip, at 90, stay on top and usable). Fades in only after 150ms, so a quick
+   page never flashes it; the fade and the spin run on the compositor, so they
+   keep moving while a heavy page is being built. */
+#pageLoader {
+  position: fixed;
+  top: var(--nav-h-exact, 64px);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 85;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: color-mix(in srgb, var(--ink) 90%, transparent);
+  pointer-events: none
+}
+
+#pageLoader.pl-on {
+  display: flex;
+  animation: plFadeIn .2s ease .15s both
+}
+
+#pageLoader .pl-spin {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 3px solid rgba(var(--gold-rgb), .18);
+  border-top-color: var(--gold);
+  animation: plSpin .8s linear infinite
+}
+
+#pageLoader .pl-sub {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .3em;
+  text-transform: uppercase;
+  color: var(--stone)
+}
+
+@keyframes plFadeIn {
+  from { opacity: 0 }
+  to { opacity: 1 }
+}
+
+@keyframes plSpin {
+  to { transform: rotate(360deg) }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  #pageLoader .pl-spin {
+    animation-duration: 1.8s
+  }
+}
+
+@media print {
+  #pageLoader {
+    display: none !important
+  }
+}

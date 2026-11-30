@@ -4161,7 +4161,64 @@ var PHASE_WRAPUPS = Modules.PHASE_WRAPUPS();
 
 function goBack() { var st = UI.navStack || []; var t = st.pop(); if (!t) return; UI._back = true; if (t.p === 'phase') go('phase', t.ph || '1'); else if (t.s != null) go(t.p, t.s); else go(t.p) }
 function backBtn() { return (UI.navStack && UI.navStack.length) ? '<button class="btn-ghost pad-chip-sm" onclick="goBack()">\u2190 Back</button>' : '' }
+/* ── Page loader (30 Nov 2026) ─────────────────────────────────────────────
+   A page is built in one go, and on a phone the heaviest (Navigate, the
+   Pipeline map, some steps) take 0.2-0.4s, during which the screen froze on the
+   old page with nothing to say a tap had landed. Home, Learn and Insights also
+   wait on the network the first time they open (Screens.mount). This veil
+   covers the content area below the header with a spinner. It fades in only
+   after 150ms (CSS), so a quick page never flashes it; the fade and the spin
+   are compositor animations, so they keep moving while the page is being built.
+   Reasons are counted by name, so the build finishing does not hide it while a
+   template fetch is still out. */
+var _plOn = {};
+function pageLoaderShow(why) {
+  _plOn[why || 'x'] = true;
+  var el = document.getElementById('pageLoader');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'pageLoader';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.innerHTML = '<div class="pl-spin" aria-hidden="true"></div><div class="pl-sub">Loading\u2026</div>';
+    document.body.appendChild(el);
+  }
+  el.className = 'pl-on';
+}
+function pageLoaderHide(why) {
+  delete _plOn[why || 'x'];
+  for (var k in _plOn) { if (_plOn.hasOwnProperty(k)) return; }
+  var el = document.getElementById('pageLoader');
+  if (el) el.className = '';
+}
+window.pageLoaderShow = pageLoaderShow;
+window.pageLoaderHide = pageLoaderHide;
+
+/* A tap or key that navigates puts the loader up and builds the page one frame
+   later, so the loader is on screen before the build blocks the thread. Only in
+   the Pipeline (data-app="pipeline"), and only for a real user event: code that
+   calls go() and then works on the new page at once (the other programs do,
+   and the test harnesses) still gets the old synchronous go(). No Pipeline
+   handler does anything after go() that needs the new page. */
+var _goNow = false;
+function goDeferForLoader(page, step) {
+  if (_goNow) return false;
+  if (document.documentElement.getAttribute('data-app') !== 'pipeline') return false;
+  var ev = window.event;
+  if (!ev || !ev.isTrusted || !/^(click|keydown|keyup|pointerup|mouseup|touchend)$/.test(ev.type)) return false;
+  pageLoaderShow('go');
+  var raf = window.requestAnimationFrame || function (f) { return setTimeout(f, 16); };
+  raf(function () {
+    setTimeout(function () {
+      _goNow = true;
+      try { go(page, step); } finally { _goNow = false; pageLoaderHide('go'); }
+    }, 0);
+  });
+  return true;
+}
+
 function go(page, step) {
+  if (goDeferForLoader(page, step)) return;   /* page loader: see above */
   /* Give the program a chance to bank what is on screen first. The Pipeline's
      fields save themselves as they are typed (fldSave), so it defines no hook;
      Executive Readiness deliberately does not, and harvests the open page here

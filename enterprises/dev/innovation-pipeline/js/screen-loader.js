@@ -122,7 +122,14 @@
   function mount(name, container, opts) {
     opts = opts || {};
     var pageId = opts.pageId || name;
+    /* The first visit fetches the template: show the page loader until it is in
+       (app.js, pageLoaderShow). A cached template resolves at once and never
+       shows it, since the loader only fades in after 150ms. */
+    var pl = !cache[key(name)] && typeof window.pageLoaderShow === 'function';
+    var plDone = function () { if (pl) { pl = false; window.pageLoaderHide('screen'); } };
+    if (pl) window.pageLoaderShow('screen');
     load(name).then(function (html) {
+      plDone();
       // User may have navigated away — or signed out — while loading.
       if (window.currentPage !== pageId) return;
       if (typeof window.getCurrentUser === 'function' && !window.getCurrentUser()) return;
@@ -144,6 +151,7 @@
       reveal(container);
       if (typeof opts.afterMount === 'function') opts.afterMount(container);
     }).catch(function (err) {
+      plDone();
       if (window.currentPage !== pageId) return;
       container.innerHTML = errorCard(name, err);
       if (window.console && console.error) console.error('[Screens]', name, err);
