@@ -68,6 +68,7 @@
             "sideAccent": "Readiness"
           },
           "title": "Executive Readiness — Leading in the AI Era",
+          "sidebarOnePhase": true,
           "tabs": {
             "home": "Home",
             "learn": "Learn",
