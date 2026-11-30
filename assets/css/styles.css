@@ -14003,3 +14003,28 @@ a.lp-card:hover {
     color: var(--paper)
   }
 }
+
+/* Help's pipeline funnel on a phone (30 Nov 2026): four stages side by side
+   could not fit "Development" and "Exploration" in a quarter of a phone, so the
+   strip ran past the sheet and gave it a sideways scrollbar (84px over at
+   320px). Below 560px it is a two-by-two grid; the cells keep their divider
+   lines. js/features/help.js helpFunnelHtml. */
+@media (max-width:560px) {
+  .u-5421535 {
+    display: grid;
+    grid-template-columns: 1fr 1fr
+  }
+
+  .u-5421535 > * {
+    min-width: 0;
+    overflow-wrap: anywhere
+  }
+
+  .u-5421535 > :nth-child(2n) {
+    border-right: none !important
+  }
+
+  .u-5421535 > :nth-child(-n+2) {
+    border-bottom: 1px solid rgba(var(--fg-rgb), .08)
+  }
+}
