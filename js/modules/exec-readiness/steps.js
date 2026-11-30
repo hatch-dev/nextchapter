@@ -910,7 +910,7 @@
     // Nav
     var allSteps = []; for (var i = 0; i < PH.length; i++)for (var j = 0; j < PH[i].steps.length; j++)allSteps.push(PH[i].steps[j]);
     var curIdx = allSteps.findIndex(function (s) { return s.id === currentStep });
-    h += '<div style="display:flex;justify-content:space-between;margin-top:40px;padding-top:24px;border-top:1px solid var(--rule)">';
+    h += '<div class="er-stepnav" style="display:flex;justify-content:space-between;margin-top:40px;padding-top:24px;border-top:1px solid var(--rule)">';
     if (curIdx > 0) { var prev = allSteps[curIdx - 1]; h += btn('\u2190 ' + prev.name, 'go(\'' + prev.id + '\')', 'bg2') } else h += '<div></div>';
     if (curIdx < allSteps.length - 1) { var next = allSteps[curIdx + 1]; var _nt = next.id === '5.1' ? 'phase5' : next.id; h += btn(next.name + ' \u2192', 'go(\'' + _nt + '\')', 'bp') } else h += btn('Dashboard \u2192', 'go(\'phase5\')', 'bp');
     h += '</div></div></div>'; return h;
@@ -1102,8 +1102,8 @@
     var daysSince = Math.max(0, Math.floor((today - sd) / (1000 * 60 * 60 * 24))); var progress = Math.min(100, Math.max(0, (daysSince / 90) * 100));
     var phProg = function (pid) { var p = PH.find(function (x) { return x.id === pid }); if (!p) return 0; var ss = p.steps.filter(function (s) { return !INDIVIDUAL_TRACK_STEPS[s.id] }); var d = ss.filter(function (s) { return isStepDone(s.id) }).length; return ss.length ? Math.round(d / ss.length * 100) : 0 };
     var h = '<div class="mb-6"><div class="u-fc4d7a9">';
-    h += '<div class="flx-row-mb-14"><div class="t-fade-sm" style="flex:1">Start Date: ' + fmtDate(sd) + '</div><div class="u-64f53f5" style="flex:1;text-align:center;color:var(--paper)">90-Day Timeline</div><div class="t-fade-sm" style="flex:1;text-align:right">Day ' + Math.min(90, daysSince) + ' of 90</div></div>';
-    h += '<div class="flx mb-3">'; ranges.forEach(function (p) { var s0 = (p.start === 0 ? 0 : p.start - 1); var w = ((p.end - s0) / 90) * 100; h += '<div onclick="go(\'phase-' + p.id + '\')" class="pipe-tick" title="Open Phase ' + p.id + ': ' + esc(p.name) + '" style="--w:' + w + '%"><div style="font-size:11px;font-weight:700;color:' + (currentPhase === p.id ? p.color : 'var(--text-faint)') + '">' + p.name + '</div><div class="u-56f72fc">Days ' + (p.start === 0 ? 1 : p.start) + '\u2013' + p.end + '</div></div>' });
+    h += '<div class="flx-row-mb-14 tl-head"><div class="t-fade-sm tl-start" style="flex:1">Start Date: ' + fmtDate(sd) + '</div><div class="u-64f53f5 tl-title" style="flex:1;text-align:center;color:var(--paper)">90-Day Timeline</div><div class="t-fade-sm tl-day" style="flex:1;text-align:right">Day ' + Math.min(90, daysSince) + ' of 90</div></div>';
+    h += '<div class="flx mb-3">'; ranges.forEach(function (p) { var s0 = (p.start === 0 ? 0 : p.start - 1); var w = ((p.end - s0) / 90) * 100; h += '<div onclick="go(\'phase-' + p.id + '\')" class="pipe-tick" title="Open Phase ' + p.id + ': ' + esc(p.name) + '" style="--w:' + w + '%"><div class="tl-ph" style="font-size:11px;font-weight:700;color:' + (currentPhase === p.id ? p.color : 'var(--text-faint)') + '">' + p.name + '</div><div class="u-56f72fc tl-range"><span class="tl-days">Days </span>' + (p.start === 0 ? 1 : p.start) + '\u2013' + p.end + '</div></div>' });
     h += '</div><div class="u-c2a178b">';
     ranges.forEach(function (p) { var s0 = (p.start === 0 ? 0 : p.start - 1); var left = (s0 / 90) * 100; var w = ((p.end - s0) / 90) * 100; if (s0 > 0) { left -= 0.15; w += 0.15; } var pp = phProg(p.id); h += '<div class="ph-bar-pos" data-pos="' + p.id + '" style="--left:' + left + '%;--w:' + w + '%"><div class="ph-fill" data-pos="' + p.id + '" data-full="' + (pp === 100 ? 1 : 0) + '" style="--w:' + pp + '%;--c:' + p.color + '"></div></div>' });
     h += '<div title="Today \u2013 day ' + Math.min(90, daysSince) + ' of 90 on the program clock" style="position:absolute;top:-3px;left:' + progress + '%;width:3px;height:16px;background:#333;border-radius:2px;z-index:3;transition:left .3s;cursor:help"></div></div>';
@@ -2466,7 +2466,7 @@
     var sections=STRUCTURE_SECTIONS; /* 14 Sep 2026: one definition, read by the page and its printed document */
     var completed=sections.filter(function(s){return st[s.id+'_done']}).length;
     // Summary
-    h+='<div style="display:flex;gap:12px;margin-bottom:24px">';
+    h+='<div class="er-tiles" style="display:flex;gap:12px;margin-bottom:24px">';
     h+='<div style="flex:1;text-align:center;padding:16px;background:rgba(var(--fg-rgb),.03);border:1px solid rgba(var(--fg-rgb),.06);border-top:3px solid #2D5A8E"><div style="font-family:var(--serif);font-size:32px;font-weight:300;color:#2D5A8E">'+completed+'/5</div><div style="font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--stone);text-transform:uppercase">Sections Complete</div></div>';
     h+='<div style="flex:1;text-align:center;padding:16px;background:rgba(var(--fg-rgb),.03);border:1px solid rgba(var(--fg-rgb),.06);border-top:3px solid '+(st.ownerModel?'#1B6B5A':'#4E7FA6')+'"><div style="font-family:var(--serif);font-size:32px;font-weight:300">'+(st.ownerModel?'\u2713':'\u2014')+'</div><div style="font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--stone);text-transform:uppercase">Ownership Defined</div></div>';
     h+='<div style="flex:1;text-align:center;padding:16px;background:rgba(var(--fg-rgb),.03);border:1px solid rgba(var(--fg-rgb),.06);border-top:3px solid '+(st.boardStructure?'#1B6B5A':'#4E7FA6')+'"><div style="font-family:var(--serif);font-size:32px;font-weight:300">'+(st.boardStructure?'\u2713':'\u2014')+'</div><div style="font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--stone);text-transform:uppercase">Board Governance</div></div>';
@@ -2739,7 +2739,7 @@
     // Summary stats
     var counts={developed:0,progressing:0,support:0,hard:0};
     if(rv.leaders&&leaders.length){leaders.forEach(function(l){var a=(rv.leaders[l.id]||{}).assessment||'';if(counts[a]!==undefined)counts[a]++})}
-    h+='<div style="display:flex;gap:12px;margin-bottom:24px">';
+    h+='<div class="er-tiles" style="display:flex;gap:12px;margin-bottom:24px">';
     [{l:'Developed',k:'developed',c:'#1B6B5A'},{l:'Progressing',k:'progressing',c:'#2D5A8E'},{l:'Needs Support',k:'support',c:'#4E7FA6'},{l:'Hard Conversation',k:'hard',c:'#9B2D3F'}].forEach(function(s){
       h+='<div style="flex:1;text-align:center;padding:16px;background:rgba(var(--fg-rgb),.03);border:1px solid rgba(var(--fg-rgb),.06);border-top:3px solid '+s.c+'"><div style="font-family:var(--serif);font-size:32px;font-weight:300;color:'+s.c+'">'+counts[s.k]+'</div><div style="font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--stone);text-transform:uppercase">'+s.l+'</div></div>';
     });
@@ -4008,7 +4008,7 @@
      +'<video class="overview-video" controls preload="auto" playsinline><source src="assets/media/exec-readiness/exec-phase5.mp4" type="video/mp4">Your browser does not support embedded video.</video></div>';
     h+='<div class="step-header"><div class="step-eyebrow">Phase 5 \u00B7 Ongoing</div><h1 class="step-title">Leadership <em>Structure</em></h1></div>';
     // Stats — structural staffing snapshot (Positions / Filled / Vacant / Unassigned leaders)
-    h+='<div style="display:flex;gap:1px;margin-bottom:24px;background:rgba(var(--gold-rgb),.25)">';
+    h+='<div class="er-tiles" style="display:flex;gap:1px;margin-bottom:24px;background:rgba(var(--gold-rgb),.25)">';
     h+='<div style="flex:1;padding:16px;background:var(--ink);text-align:center"><div style="font-family:var(--serif);font-size:28px;font-weight:300">'+positionsTotal+'</div><div class="dash-stat-label">Positions</div></div>';
     h+='<div style="flex:1;padding:16px;background:var(--ink);text-align:center"><div style="font-family:var(--serif);font-size:28px;font-weight:300;color:'+(positionsFilled>0?'#1B6B5A':'var(--paper)')+'">'+positionsFilled+'</div><div class="dash-stat-label">Filled</div></div>';
     h+='<div style="flex:1;padding:16px;background:var(--ink);text-align:center"><div style="font-family:var(--serif);font-size:28px;font-weight:300;color:'+(positionsVacant>0?'#C08A2D':'var(--paper)')+'">'+positionsVacant+'</div><div class="dash-stat-label">Vacant</div></div>';
@@ -4186,7 +4186,7 @@
     var fn=OUT_RENDERERS[currentStep];if(!fn){window.print();return}var raw=fn();printPage(_pdTitle(raw),function(){return raw})}
 
   function inventoryStatBand(){var leaders=data.leaders||[];var h='';var _f=inventoryFigs();var avgFluency=_f.avgFluency,activeCount=_f.active,overloaded=_f.overloaded;
-    h+='<div style="display:flex;gap:12px;margin-bottom:24px">';
+    h+='<div class="er-tiles" style="display:flex;gap:12px;margin-bottom:24px">';
     h+='<div style="flex:1;text-align:center;padding:16px;background:rgba(var(--fg-rgb),.03);border:1px solid rgba(var(--fg-rgb),.06);border-top:3px solid #2D5A8E"><div style="font-family:var(--serif);font-size:32px;font-weight:300;color:#2D5A8E">'+leaders.length+'</div><div style="font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--stone);text-transform:uppercase">Leaders Mapped</div></div>';
     h+='<div style="flex:1;text-align:center;padding:16px;background:rgba(var(--fg-rgb),.03);border:1px solid rgba(var(--fg-rgb),.06);border-top:3px solid #1B6B5A"><div style="font-family:var(--serif);font-size:32px;font-weight:300;color:#1B6B5A">'+avgFluency+'</div><div style="font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--stone);text-transform:uppercase">Avg AI Fluency</div></div>';
     h+='<div style="flex:1;text-align:center;padding:16px;background:rgba(var(--fg-rgb),.03);border:1px solid rgba(var(--fg-rgb),.06);border-top:3px solid '+(activeCount>=leaders.length/2?'#1B6B5A':'#4E7FA6')+'"><div style="font-family:var(--serif);font-size:32px;font-weight:300">'+activeCount+'/'+leaders.length+'</div><div style="font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--stone);text-transform:uppercase">Actively Engaged</div></div>';

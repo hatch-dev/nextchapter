@@ -14301,3 +14301,97 @@ a.lp-card:hover {
     padding-left: 16px !important
   }
 }
+
+/* 1 to 5 rating rows on a phone (30 Nov 2026; likert() in js/app.js and in
+   Executive Readiness): the two end labels ("Very unclear" / "Very clear",
+   "Minor" / "Catastrophic") ran into the buttons or off the row. As
+   Architecture already does (its .lk-block rule wins there), the two ends now
+   sit on a line above the five buttons, low on the left and high on the
+   right, and the buttons share the row as equal targets. */
+@media (max-width:600px) {
+  .flx-center:has(> .lk-btn) {
+    flex-wrap: wrap;
+    row-gap: 8px
+  }
+
+  .flx-center:has(> .lk-btn) > .lk-cap {
+    order: -1;
+    flex: 1 1 calc(50% - 8px);
+    min-width: 0;
+    font-size: 12px;
+    line-height: 1.35;
+    overflow-wrap: anywhere
+  }
+
+  .flx-center:has(> .lk-btn) > .lk-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 56px
+  }
+}
+
+/* Executive Readiness on a phone (30 Nov 2026, from the review of its
+   overview, steps 1.1, 1.3, 1.4, 2.x, the outputs and the Lead dashboard). */
+@media (max-width:600px) {
+  /* The Back / Next bar under a step: two full-width buttons, Next on top. */
+  html[data-app="exec-readiness"] .er-stepnav {
+    flex-direction: column-reverse;
+    gap: 10px
+  }
+
+  html[data-app="exec-readiness"] .er-stepnav > * {
+    width: 100%
+  }
+
+  /* Rows of figure tiles (Leadership Inventory, Leadership Structure,
+     Leadership Review, the Lead dashboard): two to a row instead of four
+     running off the screen. */
+  html[data-app="exec-readiness"] .er-tiles {
+    flex-wrap: wrap
+  }
+
+  html[data-app="exec-readiness"] .er-tiles > * {
+    flex: 1 1 calc(50% - 12px) !important;
+    min-width: 0;
+    padding: 14px 8px !important;
+    overflow-wrap: anywhere
+  }
+
+  /* Two-column card grids written inline (scenarios, the dashboard's
+     panels and more): one column. Exactly two: "1fr 1fr;" does not match a
+     three-column "1fr 1fr 1fr". */
+  html[data-app="exec-readiness"] .content-inner [style*="grid-template-columns:1fr 1fr;"] {
+    grid-template-columns: minmax(0, 1fr) !important
+  }
+
+  /* Development Priorities: the name's 220px minimum pushed the score past
+     the card; the name and its bar share the row instead. */
+  html[data-app="exec-readiness"] div[style*="font-size:13px;color:var(--paper);min-width:220px"] {
+    min-width: 0 !important;
+    flex: 1 1 0
+  }
+
+  /* Step 5.2's rows of fixed-width stat cells wrap (its matrices already
+     scroll sideways in their own boxes). */
+  html[data-app="exec-readiness"] div:has(> div[style*="min-width:70px;text-align:center"]),
+  html[data-app="exec-readiness"] div:has(> div[style*="min-width:80px;text-align:center"]) {
+    flex-wrap: wrap;
+    row-gap: 6px
+  }
+
+  /* The org chart's board: the desktop bleed (sized to the window and pulled
+     24px left) overlapped the side strip on a phone; here it is its column's
+     width. The colour key floated over the chart and, wrapped to two lines,
+     sat on the boxes; it is placed above the chart instead. */
+  html[data-app="exec-readiness"] .org-board {
+    width: auto;
+    margin-left: 0;
+    padding: 12px
+  }
+
+  html[data-app="exec-readiness"] .org-board-legend {
+    position: static;
+    margin: 0 0 10px;
+    gap: 6px 12px
+  }
+}
