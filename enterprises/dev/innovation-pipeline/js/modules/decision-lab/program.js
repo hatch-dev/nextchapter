@@ -2159,19 +2159,22 @@ var TB=PH?15.5:18,TBL=PH?22:26,TTL=PH?24:30,TM=PH?13.5:18;
   }
   var shownAt2=viewing?viewing.completedAt:((data.assessment||{}).completedAt);
   assessGhostOffer=assessGhosts(shownAt2).map(function(g){return g.completedAt});
-  var legH=assessGhostOffer.length?(L.two?52:(assessGhostOffer.length*36+16)):0;
+  var legH=assessGhostOffer.length?(L.two?52:(56+Math.ceil(assessGhostOffer.length/2)*34)):0;
   var rh=52+2*(L.rr+34)+96+26+legH; /* +96: the v4 external label bands live inside the envelope; legH: the compare legend (ruled July 29) */
   s2+='<g transform="rotate(-0.3 '+cx+' '+(y+rh/2)+')"><g filter="url(#cardsh)">'+bdCardRect(mx,y,cw,rh,V.white,false)+'</g>'+railBar(mx,y,cw,V.goldT);
   s2+='<text x="'+(mx+22)+'" y="'+(y+42)+'" font-family="Cormorant Garamond" '+fz('s',18,2.4,'500')+' fill="'+V.goldT+'">SELF-PERCEIVED STYLE</text>';
   var selG2=assessGhosts(shownAt2).filter(function(g){return assessGhostSel[g.completedAt]}).map(function(g){return {scores:g.scores,completedAt:g.completedAt,gcol:V.gthreads[assessGhostOffer.indexOf(g.completedAt)]||INK}});
   s2+=bdSignature(cx,y+52+(rh-52-legH)/2+6,cw-44,2*(L.rr+34)+96,scores,selG2,V.goldT,L.rfs,PH?13:0); /* ruled July 29: full card width; opt-in ghosts */
-  if(assessGhostOffer.length){var cbY2=y+rh-legH+(L.two?8:10);
+  if(assessGhostOffer.length){var cbY2=y+rh-legH+(L.two?8:0);
   if(L.two){s2+='<text x="'+(mx+22)+'" y="'+(cbY2+16)+'" font-family="DM Mono" '+fz('m',18,1.2,null)+' fill="'+INK+'" opacity="0.6">COMPARE:</text>';
   assessGhostOffer.forEach(function(at,k){var bx=mx+140+k*((cw-160)/3),on=!!assessGhostSel[at],gcol=V.gthreads[k]||INK;
   s2+='<g id="aghost-'+k+'" class="bd-click bd-flat"><rect x="'+bx+'" y="'+cbY2+'" width="22" height="22" rx="4" fill="'+(on?gcol:V.white)+'" stroke="'+(on?gcol:'rgba(30,37,48,0.45)')+'" stroke-width="1.4"/>'+(on?'<text x="'+(bx+11)+'" y="'+(cbY2+17)+'" text-anchor="middle" font-family="DM Mono" '+fz('m',18,null,null)+' fill="#FFFFFF">\u2713</text>':'')+'<text x="'+(bx+30)+'" y="'+(cbY2+17)+'" font-family="DM Mono" '+fz('m',18,0.2,null)+' fill="'+(on?gcol:INK)+'" opacity="'+(on?'1':'0.7')+'">'+escS(fmt(at).toUpperCase().replace(',',''))+'</text></g>'});
-  }else{s2+='<text x="'+(mx+22)+'" y="'+(cbY2+16)+'" font-family="DM Mono" '+fz('m',18,1.2,null)+' fill="'+INK+'" opacity="0.6">COMPARE:</text>';
-  assessGhostOffer.forEach(function(at,k){var ry2=cbY2+30+k*36,on=!!assessGhostSel[at],gcol=V.gthreads[k]||INK;
-  s2+='<g id="aghost-'+k+'" class="bd-click bd-flat"><rect x="'+(mx+22)+'" y="'+ry2+'" width="22" height="22" rx="4" fill="'+(on?gcol:V.white)+'" stroke="'+(on?gcol:'rgba(30,37,48,0.45)')+'" stroke-width="1.4"/>'+(on?'<text x="'+(mx+33)+'" y="'+(ry2+17)+'" text-anchor="middle" font-family="DM Mono" '+fz('m',18,null,null)+' fill="#FFFFFF">\u2713</text>':'')+'<text x="'+(mx+54)+'" y="'+(ry2+17)+'" font-family="DM Mono" '+fz('m',18,0.2,null)+' fill="'+(on?gcol:INK)+'" opacity="'+(on?'1':'0.7')+'">'+escS(fmt(at).toUpperCase().replace(',',''))+'</text></g>'});
+  }else{ /* phone (1 Dec 2026): the legend is ruled off from the chart, the dates sit in two columns with a full-width tap area, and the card keeps room under the last row */
+  var lgW=(cw-44)/2;
+  s2+='<line x1="'+(mx+22)+'" y1="'+(cbY2+4)+'" x2="'+(mx+cw-22)+'" y2="'+(cbY2+4)+'" stroke="rgba(30,37,48,0.12)"/>';
+  s2+='<text x="'+(mx+22)+'" y="'+(cbY2+30)+'" font-family="DM Mono" '+fz('m',18,1.2,null)+' fill="'+INK+'" opacity="0.6">COMPARE:</text>';
+  assessGhostOffer.forEach(function(at,k){var bx=mx+22+(k%2)*lgW,by=cbY2+44+Math.floor(k/2)*34,on=!!assessGhostSel[at],gcol=V.gthreads[k]||INK;
+  s2+='<g id="aghost-'+k+'" class="bd-click bd-flat"><rect x="'+bx+'" y="'+(by-6)+'" width="'+(lgW-8)+'" height="32" fill="#000" fill-opacity="0"/><rect x="'+bx+'" y="'+by+'" width="20" height="20" rx="4" fill="'+(on?gcol:V.white)+'" stroke="'+(on?gcol:'rgba(30,37,48,0.45)')+'" stroke-width="1.4"/>'+(on?'<text x="'+(bx+10)+'" y="'+(by+15)+'" text-anchor="middle" font-family="DM Mono" '+fz('m',18,null,null)+' fill="#FFFFFF">\u2713</text>':'')+'<text x="'+(bx+30)+'" y="'+(by+15)+'" font-family="DM Mono" '+fz('m',18,0.2,null)+' fill="'+(on?gcol:INK)+'" opacity="'+(on?'1':'0.75')+'">'+escS(fmt(at).toUpperCase().replace(',',''))+'</text></g>'});
   }
   }
   s2+='</g>'+pin(cx,y+7,V.goldT,false);
@@ -2241,9 +2244,9 @@ var TB=PH?15.5:18,TBL=PH?22:26,TTL=PH?24:30,TM=PH?13.5:18;
   y+=hH+30;
   }
   if(!viewing){
-  s2+=bdPageTab('assessRetake',mx,y,'\u21BB  RETAKE ASSESSMENT',280,46,TM);
+  s2+=bdPageTab('assessRetake',L.two?mx:cx-130,y,'\u21BB  RETAKE ASSESSMENT',L.two?280:260,L.two?46:44,TM); /* phone: centred under the cards (1 Dec 2026) */
   if(L.two)s2+='<text x="'+(mx+310)+'" y="'+(y+29)+'" font-family="DM Mono" '+fz('m',18,1.5,null)+' fill="'+INK+'" opacity="0.6">COMPLETED '+escS(st.dateStr||'')+'</text>';
-  else{y+=66;s2+='<text x="'+mx+'" y="'+(y+12)+'" font-family="DM Mono" '+fz('m',18,1.5,null)+' fill="'+INK+'" opacity="0.6">COMPLETED '+escS(st.dateStr||'')+'</text>';y+=12}
+  else{y+=64;s2+='<text x="'+cx+'" y="'+(y+8)+'" text-anchor="middle" font-family="DM Mono" '+fz('m',18,1.5,null)+' fill="'+INK+'" opacity="0.6">COMPLETED '+escS(st.dateStr||'')+'</text>';y+=12}
   y+=50;
   }
   var Ht=y+30;
