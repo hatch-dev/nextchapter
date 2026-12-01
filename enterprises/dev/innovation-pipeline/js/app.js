@@ -75,10 +75,6 @@ var Store = (function () {
     if (!window.Modules || typeof accountType !== 'function') return id;
     var m = Modules.byId(id);
     if (!m || !m.role) return id;
-    /* Not in the registry yet (the moment after sign-in, before the organizations list is re-read): accountType()
-       would answer its 'enterprise' default, and a Leader signing in at /leaders/judgment-critical-thinking asked for
-       the Executive Readiness workspace and got a 403 on every sign-in (1 Dec 2026). Unknown is not a mismatch. */
-    try { if (typeof getOrg === 'function' && !getOrg(orgId)) return id; } catch (e) { return id; }
     var mine = accountType(orgId);
     if (m.role === mine) return id;
     /* The URL's module is in the other role space — the launchpad, the role hub
@@ -1903,7 +1899,12 @@ function getOrg(id) { return getOrgs().filter(function (o) { return o.id === id;
    Unknown means enterprise: every account that predates roles was one. */
 function accountType(orgId) {
   var o = getOrg(orgId || currentOrgId);
-  return (o && o.accountType) || (window.Modules ? Modules.DEFAULT_ROLE : 'enterprise');
+  if (o && o.accountType) return o.accountType;
+  /* Just signed in, and the organization is not in the registry yet: the /session answer already said which role
+     space it is in. Without this the default answered, and every Leader sign-in asked for an Enterprise workspace
+     (403) before the registry caught up (1 Dec 2026). */
+  if (_verifiedActor && _verifiedActor.accountType && _verifiedActor.orgId === (orgId || currentOrgId)) return _verifiedActor.accountType;
+  return window.Modules ? Modules.DEFAULT_ROLE : 'enterprise';
 }
 
 /* ── Which programs this browser may open ────────────────────────────────
@@ -2116,7 +2117,7 @@ var Auth = (function () {
     var ids = serverIdsOf(data);
     /* Hand the verified identity to the store BEFORE anything asks the database
        for this organization's workspace. See workspaceActorId. */
-    try { setVerifiedActor(ids.orgId, ids.userId); } catch (e) { }
+    try { setVerifiedActor(ids.orgId, ids.userId, data && data.organization && data.organization.account_type); } catch (e) { }
     var local = findLocalUserByServerIds(ids.orgId, ids.userId, (data && data.user && data.user.username) || '');
     if (local) {
       try { linkLocalToServer(local, data); } catch (e) { } // back-fill serverId links
@@ -2267,8 +2268,8 @@ function actorId() { var u = getCurrentUser(); return (u && u.serverId) ? u.serv
 var _verifiedActor = null;
 /* The identity the server has just verified, for the window between the
    /session response and Auth.setSession(). Cleared on sign-out. */
-function setVerifiedActor(orgId, userId) {
-  _verifiedActor = (orgId && userId) ? { orgId: orgId, userId: userId } : null;
+function setVerifiedActor(orgId, userId, accountType) {
+  _verifiedActor = (orgId && userId) ? { orgId: orgId, userId: userId, accountType: accountType || '' } : null;
 }
 
 /* A public id this organization's DATABASE member list actually contains, or ''.
