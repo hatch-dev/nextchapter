@@ -3325,3 +3325,26 @@ select.field-input option {
       font-size: 10px
   }
 }
+
+/* Leaders tab row on a phone. The <=960 block above sizes .nav-tab with
+   clamp(9px, 2vw, 14px), which is 9px on every phone and beats the shared
+   13px in styles.css. These programs ship six tabs, so they get 12px (11px
+   below 375px) with tighter spacing to stay on one line from 360px up; at
+   320px they wrap to a second line, as the shared rule intends. Only the
+   Leaders programs load this file. */
+@media (max-width:600px) {
+  nav {
+      padding: 10px 12px
+  }
+  nav .nav-tabs .nav-tab {
+      font-size: 12px;
+      letter-spacing: .02em;
+      padding: 5px 4px
+  }
+}
+@media (max-width:374px) {
+  nav .nav-tabs .nav-tab {
+      font-size: 11px;
+      padding: 5px 3px
+  }
+}
