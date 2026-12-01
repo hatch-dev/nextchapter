@@ -1107,10 +1107,14 @@ yy+=(L.two?chh:2*chh+14)+32;
 s2+='<g id="assessBegin" class="bd-click"><rect x="'+(cx+cw/2-140)+'" y="'+yy+'" width="280" height="60" rx="6" fill="'+V.goldT+'"/><text x="'+(cx+cw/2)+'" y="'+(yy+38)+'" font-family="DM Mono" font-size="18" letter-spacing="2" text-anchor="middle" fill="#FFFFFF">BEGIN ASSESSMENT</text></g>';
 yy+=60+42;
 (function(){var items=ASSESS_DIMS.map(function(dm){return {t:dm.icon+'  '+dm.left.toUpperCase()+' \u2194 '+dm.right.toUpperCase(),c:V[dm.ck]}});
-var maxW=0;items.forEach(function(it){it.w=textW(it.t,18,1,1);if(it.w>maxW)maxW=it.w});
-var lx=cx+(cw-maxW)/2;
-items.forEach(function(it,ri){s2+='<text x="'+lx+'" y="'+(yy+ri*34)+'" font-family="DM Mono" font-size="18" letter-spacing="1" fill="'+it.c+'">'+it.t+'</text>'});})();
-yy+=4*34+22;
+/* phone fix (1 Dec 2026): Conscience's BROAD-RESPONSIBILITY \u2194 DEFINED-ROLE is wider than the board, so centring put the list
+   off its left edge. A pair that does not fit breaks after the arrow, and the list never starts left of the margin. */
+var avail=cw-40,maxW=0;items.forEach(function(it,ri){it.L=[it.t];it.dm=ASSESS_DIMS[ri];it.w=textW(it.t,18,1,1);if(it.w>maxW)maxW=it.w});
+if(maxW>avail){maxW=0;items.forEach(function(it){it.L=[it.dm.icon+'  '+it.dm.left.toUpperCase()+' \u2194',it.dm.right.toUpperCase()];it.L.forEach(function(t){var w=textW(t,18,1,1);if(w>maxW)maxW=w})})}
+var lx=Math.max(cx+20,cx+(cw-maxW)/2),ly=yy;
+items.forEach(function(it){it.L.forEach(function(t,k){s2+='<text x="'+(k?lx+textW(it.dm.icon+'  ',18,1,1):lx)+'" y="'+ly+'" font-family="DM Mono" font-size="18" letter-spacing="1" fill="'+it.c+'">'+t+'</text>';ly+=(k<it.L.length-1?24:34)})});
+yy=ly-34;})();
+yy+=22;
 }else{
 var qi=st.step-1,q=ASSESS_QS[qi],cur=st.answers['q'+qi];
 for(var i=0;i<10;i++){var pf=i<qi?V.goldT:(i===qi?'rgba(232,98,26,0.45)':'rgba(30,37,48,0.12)');

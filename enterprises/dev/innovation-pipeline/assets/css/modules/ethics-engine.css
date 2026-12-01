@@ -1328,3 +1328,117 @@ select.field-input {-webkit-appearance:none;appearance:none;cursor:pointer
       padding: 5px 3px
   }
 }
+
+/* Leaders phone pass (1 Dec 2026): every page starts the same distance under the
+   header as Home, and the type steps down to match the Assess results page.
+   Phones only (600px and below); #app is in the selectors so these win over the
+   module's own rules without !important, except where the markup sets an inline
+   padding. */
+@media (max-width:600px) {
+  /* Equal top spacing. Learn, Assess, Practice and Dashboard put an inline 48px
+     on the first .wrap, Insights uses .ins-hero's 24px; Home's hero sets the
+     target (first line 52px under the header). */
+  #app .page-top > .wrap {
+      padding-top: 34px !important
+  }
+  #app .ins-hero {
+      padding-top: 34px
+  }
+
+  /* Labels and eyebrows: smaller mono, a third of the spacing */
+  #app .section-label,
+  #app .hero-eyebrow {
+      font-size: 12px;
+      letter-spacing: .16em
+  }
+  #app .marquee-item,
+  #app .how-title,
+  #app .lib-tag,
+  #app .card-arrow,
+  #app .pullquote cite,
+  #app .insight-date,
+  #app .insight-badge,
+  #app .insight-cta,
+  #app .conv-card-tag,
+  #app .insight-filter {
+      font-size: 11px;
+      letter-spacing: .08em
+  }
+  #app .overview-video-label {
+      font-size: 12px;
+      letter-spacing: .08em
+  }
+  #app .btn-gold,
+  #app .btn-ghost {
+      font-size: 12px;
+      letter-spacing: .1em
+  }
+
+  /* Headings */
+  #app .hero-headline,
+  #app .section-title,
+  #app .ins-hero-title {
+      font-size: 28px
+  }
+  #app .insights-section-title {
+      font-size: 23px
+  }
+  #app .home-plan-num {
+      font-size: 30px
+  }
+  #app .how-num {
+      font-size: 26px
+  }
+  #app .home-plan-label strong {
+      font-size: 18px
+  }
+  #app .insight-title,
+  #app .lib-title {
+      font-size: 17px
+  }
+  #app .serif-sub {
+      font-size: 16px
+  }
+
+  /* Body text */
+  #app .hero-sub {
+      font-size: 15px;
+      line-height: 1.6
+  }
+  #app .how-desc,
+  #app .pullquote {
+      font-size: 16px
+  }
+  #app .home-plan-label,
+  #app .lib-body,
+  #app .section-body {
+      font-size: 14px
+  }
+  /* the empty Dashboard message sets 16px inline */
+  #app .card p[style*="font-size:16px"] {
+      font-size: 14px !important
+  }
+  #app .insight-excerpt,
+  #app .ins-note,
+  #app .ins-hero-sub {
+      font-size: 13px
+  }
+  #app .t-stone {
+      font-size: 12px
+  }
+
+  /* The drawn boards (question flow, practice files and board, dashboard, results):
+     text set at 16 units and up steps down by about a sixth, and the widest
+     letter-spacing halves. Boxes keep their size, so nothing can overrun. */
+  #app #boardStage.tier-narrow svg text[font-size="16"] { font-size: 14px }
+  #app #boardStage.tier-narrow svg text[font-size="17"] { font-size: 14.5px }
+  #app #boardStage.tier-narrow svg text[font-size="18"] { font-size: 15px }
+  #app #boardStage.tier-narrow svg text[font-size="19"] { font-size: 15.5px }
+  #app #boardStage.tier-narrow svg text[font-size="20"] { font-size: 16.5px }
+  #app #boardStage.tier-narrow svg text[font-size="21"] { font-size: 17px }
+  #app #boardStage.tier-narrow svg text[font-size="22"] { font-size: 18px }
+  #app #boardStage.tier-narrow svg text[font-size="24"] { font-size: 19.5px }
+  #app #boardStage.tier-narrow svg text[letter-spacing="4"] { letter-spacing: 2px }
+  #app #boardStage.tier-narrow svg text[letter-spacing="2.5"] { letter-spacing: 1.2px }
+  #app #boardStage.tier-narrow svg text[letter-spacing="2"] { letter-spacing: 1px }
+}
