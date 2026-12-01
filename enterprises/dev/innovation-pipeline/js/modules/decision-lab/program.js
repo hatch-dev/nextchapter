@@ -297,7 +297,7 @@ linkedin:{label:'LinkedIn'}
   DL.initVars = initVars;
 
   function renderLab(){
-  var h='<div class="page-top"><div class="wrap" style="padding-top:48px;padding-bottom:100px"><div class="section-label reveal">Practice</div><details class="video-collapse reveal"'+(vidCollapsed.lab?'':' open')+' ontoggle="DL.vidToggle(\'lab\',this.open)"><summary><span>Watch: Introduction to the Practice</span><span class="vc-chevron">\u25BE</span></summary><div class="vc-body"><div class="overview-video-card"><video class="overview-video" controls preload="auto" playsinline><source src="assets/media/decision-lab/The Decision Lab - INTRO TO THE FLOW.mp4" type="video/mp4">Your browser does not support embedded video.</video></div></div></details>';
+  var h='<div class="page-top"><div class="wrap" style="padding-top:48px;padding-bottom:100px"><div class="section-label reveal">Practice</div><details class="video-collapse reveal"'+(vidCollapsed.lab?'':' open')+' ontoggle="DL.vidToggle(\'lab\',this.open)"><summary><span>Watch: Introduction to the Practice</span><span class="vc-chevron">\u25BE</span></summary><div class="vc-body"><div class="overview-video-card"><video class="overview-video" controls preload="auto" playsinline poster="assets/media/decision-lab/The Decision Lab - INTRO TO THE FLOW.jpg"><source src="assets/media/decision-lab/The Decision Lab - INTRO TO THE FLOW.mp4" type="video/mp4">Your browser does not support embedded video.</video></div></div></details>';
   h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="DL.toggleStage()">\u26F6\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
   h+='</div></div>';
   setTimeout(bdRenderFiles,0);
@@ -339,7 +339,7 @@ linkedin:{label:'LinkedIn'}
 
   function renderAssess(){
   var h='<div class="page-top"><div class="wrap" style="padding-top:48px;padding-bottom:100px"><div class="section-label reveal">Assess</div><div class="section-title reveal" style="margin-bottom:40px">Know <em>Yourself</em></div>';
-  h+='<details class="video-collapse reveal"'+(vidCollapsed.assess?'':' open')+' ontoggle="DL.vidToggle(\'assess\',this.open)"><summary><span>Watch: How to approach your assessment</span><span class="vc-chevron">\u25BE</span></summary><div class="vc-body"><div class="overview-video-card"><video class="overview-video" controls preload="auto" playsinline><source src="assets/media/decision-lab/The Decision Lab - Assess.mp4" type="video/mp4">Your browser does not support embedded video.</video></div></div></details>';
+  h+='<details class="video-collapse reveal"'+(vidCollapsed.assess?'':' open')+' ontoggle="DL.vidToggle(\'assess\',this.open)"><summary><span>Watch: How to approach your assessment</span><span class="vc-chevron">\u25BE</span></summary><div class="vc-body"><div class="overview-video-card"><video class="overview-video" controls preload="auto" playsinline poster="assets/media/decision-lab/The Decision Lab - Assess.jpg"><source src="assets/media/decision-lab/The Decision Lab - Assess.mp4" type="video/mp4">Your browser does not support embedded video.</video></div></div></details>';
   h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="DL.toggleStage()">\u26F6\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
   h+='</div></div>';
   setTimeout(bdRenderAssess,0);
@@ -349,7 +349,7 @@ linkedin:{label:'LinkedIn'}
   function renderDash(){
   var total=data.decisions.length;
   var h='<div class="page-top"><div class="wrap" style="padding-top:48px;padding-bottom:100px"><div class="section-label reveal">Dashboard</div><div class="section-title reveal" style="margin-bottom:40px">Your Decision <em>Profile</em></div>';
-  h+='<details class="video-collapse reveal"'+(vidCollapsed.dashboard?'':' open')+' ontoggle="DL.vidToggle(\'dashboard\',this.open)"><summary><span>Watch: Understanding your dashboard</span><span class="vc-chevron">\u25BE</span></summary><div class="vc-body"><div class="overview-video-card"><video class="overview-video" controls preload="auto" playsinline><source src="assets/media/decision-lab/The Decision Lab - DASHBOARD.mp4" type="video/mp4">Your browser does not support embedded video.</video></div></div></details>';
+  h+='<details class="video-collapse reveal"'+(vidCollapsed.dashboard?'':' open')+' ontoggle="DL.vidToggle(\'dashboard\',this.open)"><summary><span>Watch: Understanding your dashboard</span><span class="vc-chevron">\u25BE</span></summary><div class="vc-body"><div class="overview-video-card"><video class="overview-video" controls preload="auto" playsinline poster="assets/media/decision-lab/The Decision Lab - DASHBOARD.jpg"><source src="assets/media/decision-lab/The Decision Lab - DASHBOARD.mp4" type="video/mp4">Your browser does not support embedded video.</video></div></div></details>';
   if(!total){
   h+='<div class="card reveal" style="padding:48px;text-align:center"><p style="font-size:16px;color:var(--stone);margin-bottom:24px">No decisions yet. Log your first to start building your profile.</p><button class="btn-gold" onclick="DL.openModal(\'new\')">Log Your First Decision</button></div>';
   h+='</div></div>';return h;
@@ -1994,7 +1994,7 @@ linkedin:{label:'LinkedIn'}
   h+='<div class="focus-log-tag">Case file \u00B7 '+s.title.toLowerCase()+'</div>';
   h+='<div class="focus-eyebrow">'+eyebrow+'</div>';
   h+='<div class="slip-row" style="margin:2px 0 12px"><span class="clip-slip'+(vidShown?' on':'')+'" onclick="DL.toggleVid()">'+(vidShown?'\u25BE':'\u25B8')+' Watch video \u00B7 Part '+part.num+' \u00B7 '+part.name+'</span></div>';
-  if(vidShown)h+='<div class="overview-video-card" style="margin-bottom:18px"><video class="overview-video" controls preload="metadata" playsinline><source src="'+BD_VIDEOS[part.id]+'" type="video/mp4">Your browser does not support embedded video.</video></div>';
+  if(vidShown)h+='<div class="overview-video-card" style="margin-bottom:18px"><video class="overview-video" controls preload="metadata" playsinline poster="'+BD_VIDEOS[part.id].replace(/\.mp4$/,'.jpg')+'"><source src="'+BD_VIDEOS[part.id]+'" type="video/mp4">Your browser does not support embedded video.</video></div>';
   h+='<div class="focus-title">'+titleParts.join(' ')+'</div>';
   h+='<div class="focus-sub">'+s.sub+'</div>';
   h+='<div class="slip-row"><span class="clip-slip'+(carShown?' on':'')+'" onclick="DL.toggleCar()">'+(carShown?'\u25BE':'\u25B8')+' Method \u00B7 '+s.title+'</span></div>';
