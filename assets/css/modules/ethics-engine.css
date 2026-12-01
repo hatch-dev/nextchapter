@@ -99,6 +99,9 @@
 }
 .value-band {border-top:1px solid var(--rule);background:var(--ink);padding:100px 0
 }
+/* Home "Start Here" section; padding shrinks with the value band on narrow screens */
+.home-start {padding:100px 0
+}
 .value-inner {max-width:1200px;margin:0 auto;padding:0 48px;display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center
 }
 .how-grid {display:grid;grid-template-columns:1fr 1fr;gap:16px
@@ -571,6 +574,11 @@ select.field-input {-webkit-appearance:none;appearance:none;cursor:pointer
   .bias-rating-grid {grid-template-columns:repeat(2,1fr)
   }
   .value-inner {padding:0 24px;gap:48px
+  }
+  /* Two stacked 100px paddings left a 200px hole between the bands on a phone */
+  .value-band {padding:56px 0 40px
+  }
+  .home-start {padding:24px 0 72px
   }
 }
 .flow-section {margin-bottom:48px
