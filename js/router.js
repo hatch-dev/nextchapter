@@ -220,10 +220,31 @@
   function landAfterAuth(accountType) {
     if (!served()) return false;
     if (kind() === 'auth' || kind() === 'launchpad' || kind() === 'notfound') {
-      try { location.href = landingUrl(accountType); } catch (e) { }
+      try { location.href = (kind() === 'auth' && askedForUrl(accountType)) || landingUrl(accountType); } catch (e) { }
       return true;
     }
     return enforceRole(accountType);
+  }
+
+  /* ── The screen a signed-out visitor asked for (1 Dec 2026) ──
+     A link such as …/judgment-critical-thinking/dashboard or …/culture/step/1.4, opened signed out, is sent to that
+     program's /login as a fresh page load (app.js, bootApp), and the screen it named was lost: after signing in, the
+     person landed on Home. So the screen is noted for this tab just before that redirect, and the first sign-in after
+     it lands there, provided it is a program this account may open and the note is under 30 minutes old. Taken once. */
+  var ASKED_KEY = 'nc-after-signin';
+  function rememberAsked() {
+    var to = entryScreen(), id = window.Modules && Modules.activeId();
+    if (!to || !id) return;
+    try { sessionStorage.setItem(ASKED_KEY, JSON.stringify({ base: base(), module: id, page: to.page, step: to.step || '', at: Date.now() })); } catch (e) { }
+  }
+  function askedForUrl(accountType) {
+    var s = null;
+    try { s = JSON.parse(sessionStorage.getItem(ASKED_KEY) || 'null'); sessionStorage.removeItem(ASKED_KEY); } catch (e) { return ''; }
+    if (!s || s.base !== base() || !s.module || !s.page || !(Date.now() - (s.at || 0) < 30 * 60 * 1000)) return '';
+    var m = window.Modules && Modules.byId(s.module);
+    if (!m || m.role !== (accountType || 'enterprise')) return '';
+    if (typeof canOpenModule === 'function' && !canOpenModule(m.id)) return '';
+    return moduleUrl(m.id, s.page, s.step);
   }
 
   window.Router = {
@@ -232,6 +253,6 @@
     open: open, openRole: openRole, openLaunchpad: openLaunchpad, openAuth: openAuth,
     sync: sync, entryScreen: entryScreen,
     roleAllowed: roleAllowed, enforceRole: enforceRole,
-    landingUrl: landingUrl, landAfterAuth: landAfterAuth
+    landingUrl: landingUrl, landAfterAuth: landAfterAuth, rememberAsked: rememberAsked
   };
 })();

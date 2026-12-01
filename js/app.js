@@ -4966,6 +4966,7 @@ function render() {
         /* A session record this browser still holds, with nobody signed in, is a session the server ended
            (Directive 2 Oct 2026, Part 6: signed out, its organization is not even listed). Say so at the door. */
         try { var _sr = Store.getSession(), _rr = Store.getRemember(); if ((_sr && !_sr.admin) || _rr) { sessionStorage.setItem('nc-session-ended', '1'); Store.setSession(null); Store.setRemember(null); } } catch (e) { }
+        try { if (Router.rememberAsked) Router.rememberAsked(); } catch (e) { }   /* the screen this link named opens after sign-in (router.js) */
         Router.openAuth('login'); return;
       }
       if (window.Launchpad && Launchpad.owns()) { Launchpad.render(app); return; }
