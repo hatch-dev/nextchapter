@@ -3462,3 +3462,80 @@ select.field-input option {
   #app #boardStage.tier-narrow svg text[letter-spacing="2.5"] { letter-spacing: 1.2px }
   #app #boardStage.tier-narrow svg text[letter-spacing="2"] { letter-spacing: 1px }
 }
+
+/* Leaders: the Practice step window ("Case file") as a phone bottom sheet (1 Dec 2026),
+   like the app's other phone sheets: anchored to the bottom, rounded top with a grab
+   bar, its own scroll, a round x that stays in reach, and the file/close button pinned
+   to the bottom. The desktop close button sat at a -36px margin, which on a phone
+   pushed the card sideways (the horizontal scrollbar). Desktop is unchanged. */
+@media (max-width:600px) {
+  #focusBg.focus-bg {
+      align-items: flex-end;
+      padding: 0
+  }
+  #focusBg .focus-card {
+      width: 100%;
+      max-width: 100%;
+      max-height: 88vh;
+      max-height: 88dvh;
+      border-radius: 18px 18px 0 0;
+      border-left: 0;
+      border-right: 0;
+      border-bottom: 0;
+      padding: 0 18px calc(18px + env(safe-area-inset-bottom, 0px));
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      box-shadow: 0 -10px 40px rgba(0, 0, 0, .35);
+      transform: translateY(100%);
+      transition: transform .5s cubic-bezier(.32, .5, .2, 1)
+  }
+  #focusBg.open .focus-card {
+      transform: none
+  }
+  #focusBg .focus-card::before {
+      content: '';
+      display: block;
+      width: 40px;
+      height: 4px;
+      border-radius: 2px;
+      margin: 10px auto 6px;
+      background: var(--chip-border)
+  }
+  #focusBg .focus-close {
+      position: sticky;
+      top: 6px;
+      float: right;
+      z-index: 3;
+      width: 36px;
+      height: 36px;
+      margin: 0 -4px 6px 12px;
+      border-radius: 50%;
+      font-size: 15px
+  }
+  #focusBg .flow-done-btn {
+      position: sticky;
+      bottom: 10px;
+      z-index: 2;
+      box-shadow: 0 -14px 18px var(--card-solid), 0 12px 0 var(--card-solid)
+  }
+}
+/* The pinned button is see-through while disabled (opacity .4), so the text it
+   floats over showed through. Same faded gold, drawn solid. */
+@media (max-width:600px) {
+  @supports (background: color-mix(in srgb, red 50%, blue)) {
+    #focusBg .flow-done-btn:disabled {
+        opacity: 1;
+        background: color-mix(in srgb, var(--gold) 40%, var(--card-solid));
+        color: color-mix(in srgb, var(--ink) 40%, var(--card-solid))
+    }
+  }
+}
+/* Tablet: the card's padding drops to 24px below 960px but the close button kept
+   its -36px desktop margin, so it hung past the card's edge and the card scrolled
+   sideways. Pull it inside. */
+@media (min-width:601px) and (max-width:960px) {
+  #focusBg .focus-close {
+      margin: -16px -10px 0 0
+  }
+}
