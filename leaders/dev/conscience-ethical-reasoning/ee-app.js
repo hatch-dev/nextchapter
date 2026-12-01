@@ -912,7 +912,7 @@ return out;}
    the value printed at its end; balanced dimensions show a hollow zero. */
 function bdDimRuler(x,ty,w,dm,sc,fs,cmp){ /* cmp (phone fix, 1 Dec 2026): the compact tiers draw one 0 under the centre tick, put BALANCED on the number row (it collided with the pole names above), and knock the value out of the ticks */
 fs=fs||1;var mid=x+w/2,unit=(w/2)/5,units=Math.abs(sc-50)/10,sign=sc>=50?1:-1;
-var num=cmp===2?14:Math.max(18,Math.round(11.5*fs*10)/10); /* cmp 2: phone tier */
+var num=cmp===2?12.5:Math.max(18,Math.round(11.5*fs*10)/10); /* cmp 2: phone tier */
 var s='<line x1="'+x+'" y1="'+ty+'" x2="'+(x+w)+'" y2="'+ty+'" stroke="'+INK+'" stroke-width="1" opacity="0.3"/>';
 for(var u=-5;u<=5;u++){var tx=mid+u*unit,major=(u===0);
 s+='<line x1="'+tx+'" y1="'+(ty-(major?9:5))+'" x2="'+tx+'" y2="'+(ty+(major?9:5))+'" stroke="'+INK+'" stroke-width="'+(major?2:1)+'" opacity="'+(major?0.6:0.35)+'"/>';}
@@ -925,10 +925,10 @@ if(units>0.05){
 var bx=sign>0?mid:mid+sign*units*unit;
 s+='<rect x="'+bx+'" y="'+(ty-6.5)+'" width="'+(units*unit)+'" height="13" fill="'+V[dm.ck]+'"/>';
 var vx=mid+sign*units*unit+sign*(cmp?10:14);
-s+='<text x="'+vx+'" y="'+(ty+6)+'"'+(cmp?' stroke="'+V.white+'" stroke-width="6" stroke-linejoin="round" paint-order="stroke"':'')+' text-anchor="'+(sign>0?'start':'end')+'" font-family="DM Mono" font-size="'+(cmp===2?16:19)+'" font-weight="bold" fill="'+V[dm.ck]+'">'+(Math.round(units*10)/10)+'</text>';
+s+='<text x="'+vx+'" y="'+(ty+6)+'"'+(cmp?' stroke="'+V.white+'" stroke-width="6" stroke-linejoin="round" paint-order="stroke"':'')+' text-anchor="'+(sign>0?'start':'end')+'" font-family="DM Mono" font-size="'+(cmp===2?14.5:19)+'" font-weight="bold" fill="'+V[dm.ck]+'">'+(Math.round(units*10)/10)+'</text>';
 }else{
 s+='<circle cx="'+mid+'" cy="'+ty+'" r="5.5" fill="none" stroke="'+V[dm.ck]+'" stroke-width="2.4"/>';
-s+='<text x="'+mid+'" y="'+(cmp?(ty+num+12):(ty-15))+'" text-anchor="middle" font-family="DM Mono" font-size="'+(cmp===2?13.5:18)+'" letter-spacing="'+(cmp===2?0.8:1.5)+'" fill="'+INK+'" opacity="'+(cmp?0.6:0.45)+'">BALANCED</text>'; /* above the zero, below the pole labels, faded (July 28 ruling); 18 is the Part VII floor */}
+s+='<text x="'+mid+'" y="'+(cmp?(ty+num+12):(ty-15))+'" text-anchor="middle" font-family="DM Mono" font-size="'+(cmp===2?12:18)+'" letter-spacing="'+(cmp===2?0.8:1.5)+'" fill="'+INK+'" opacity="'+(cmp?0.6:0.45)+'">BALANCED</text>'; /* above the zero, below the pole labels, faded (July 28 ruling); 18 is the Part VII floor */}
 return s;}
 function bdOptBlock(x,y,w,qi,val,key,text,sel,maxL){
 var lines=wrapText(text,w-124,maxL||3,18,0),bh=Math.max(64,28+lines.length*24); /* -124 (ruled 29 Jul, UAT): the old 18px right margin left ~7px of slack on the longest lines \u2014 real-browser Helvetica runs wider than the width table and the text broke the box edge at the wide tier; sized so the worst line clears the edge by >20u even at +4% glyph width */
@@ -1149,11 +1149,11 @@ s+=pin(cx+cw/2,cy-18,V.goldT,false);
 return s+'</svg>'}
 function buildAssessResultsCompactSVG(st,t){
 var L=t==='mid'?{vb:900,mx:60,cw:780,title:30,tls:4,two:true,rr:170,rfs:1.4,lift:false}
-:{vb:440,mx:20,cw:400,title:22,tls:1.5,two:false,rr:110,rfs:1.25,lift:true};
-/* Phone type (1 Dec 2026): the 440 tier sets smaller, lighter text: mono labels 15 at 0.5 spacing, serif headings 16.5,
-   body 17, chart and scale 14-14.5. fz() rewrites a literal size/spacing on the phone tier and returns it unchanged on the mid tier. */
-var PH=!L.two;function fz(fam,sz,ls,fw){if(PH){if(fam==='m'){sz=15;if(ls!=null)ls=0.5}else if(fam==='s'){sz=16.5;if(ls!=null)ls=Math.round(ls*0.58*10)/10}else{sz=17}}return 'font-size="'+sz+'"'+(fw?' font-weight="'+fw+'"':'')+(ls==null?'':' letter-spacing="'+ls+'"')}
-var TB=PH?17:18,TBL=PH?24:26,TTL=PH?26:30,TM=PH?15:18;
+:{vb:440,mx:20,cw:400,title:20,tls:1.2,two:false,rr:110,rfs:1.25,lift:true};
+/* Phone type (1 Dec 2026): the 440 tier sets smaller, lighter text: mono labels 13.5 at 0.5 spacing, serif headings 15,
+   body 15.5, chart and scale 12.5-13. fz() rewrites a literal size/spacing on the phone tier and returns it unchanged on the mid tier. */
+var PH=!L.two;function fz(fam,sz,ls,fw){if(PH){if(fam==='m'){sz=13.5;if(ls!=null)ls=0.5}else if(fam==='s'){sz=15;if(ls!=null)ls=Math.round(ls*0.58*10)/10}else{sz=15.5}}return 'font-size="'+sz+'"'+(fw?' font-weight="'+fw+'"':'')+(ls==null?'':' letter-spacing="'+ls+'"')}
+var TB=PH?15.5:18,TBL=PH?22:26,TTL=PH?24:30,TM=PH?13.5:18;
 var hist=st.history||[];var viewing=(st.histIdx!==null&&st.histIdx!==undefined&&hist[st.histIdx])?hist[st.histIdx]:null;
 var view=viewing||st;var scores=view.scores;
 var mx=L.mx,cw=L.cw,inx=mx+26,iw=cw-52,cx=L.vb/2;
@@ -1175,7 +1175,7 @@ var rh=52+2*(L.rr+34)+96+26+legH; /* +96: the v4 external label bands live insid
 s2+='<g transform="rotate(-0.3 '+cx+' '+(y+rh/2)+')"><g filter="url(#cardsh)">'+bdCardRect(mx,y,cw,rh,V.white,false)+'</g>'+railBar(mx,y,cw,V.goldT);
 s2+='<text x="'+(mx+22)+'" y="'+(y+42)+'" font-family="Cormorant Garamond" '+fz('s',18,2.4,'500')+' fill="'+V.goldT+'">SELF-PERCEIVED STYLE</text>';
 var selG2=assessGhosts(shownAt2).filter(function(g){return assessGhostSel[g.completedAt]}).map(function(g){return {scores:g.scores,completedAt:g.completedAt,gcol:V.gthreads[assessGhostOffer.indexOf(g.completedAt)]||INK}});
-s2+=bdSignature(cx,y+52+(rh-52-legH)/2+6,cw-44,2*(L.rr+34)+96,scores,selG2,V.goldT,L.rfs,PH?14.5:0); /* ruled July 29: full card width; opt-in ghosts */
+s2+=bdSignature(cx,y+52+(rh-52-legH)/2+6,cw-44,2*(L.rr+34)+96,scores,selG2,V.goldT,L.rfs,PH?13:0); /* ruled July 29: full card width; opt-in ghosts */
 if(assessGhostOffer.length){var cbY2=y+rh-legH+(L.two?8:10);
 if(L.two){s2+='<text x="'+(mx+22)+'" y="'+(cbY2+16)+'" font-family="DM Mono" '+fz('m',18,1.2,null)+' fill="'+INK+'" opacity="0.6">COMPARE:</text>';
 assessGhostOffer.forEach(function(at,k){var bx=mx+140+k*((cw-160)/3),on=!!assessGhostSel[at],gcol=V.gthreads[k]||INK;
@@ -1189,13 +1189,13 @@ s2+='</g>'+pin(cx,y+7,V.goldT,false);
 y+=rh+28;
 var dHead=L.two?['WHERE YOU SIT ON EACH DIMENSION']:['WHERE YOU SIT','ON EACH DIMENSION'];
 var dhz=42+(dHead.length-1)*26;
-var rowP=PH?74:84,dWide=function(dm){return (dm.left.length+dm.right.length)*(PH?15*0.6+0.5:19*0.6+1)+16>iw},dh=dhz+34+ASSESS_DIMS.reduce(function(a,dm){return a+rowP+(dWide(dm)?(PH?20:24):0)},0)+2; /* phone fix (1 Dec 2026): a pole pair too wide for one line puts the right pole on a line of its own */
+var rowP=PH?68:84,dWide=function(dm){return (dm.left.length+dm.right.length)*(PH?13.5*0.6+0.5:19*0.6+1)+16>iw},dh=dhz+34+ASSESS_DIMS.reduce(function(a,dm){return a+rowP+(dWide(dm)?(PH?20:24):0)},0)+2; /* phone fix (1 Dec 2026): a pole pair too wide for one line puts the right pole on a line of its own */
 s2+='<g transform="rotate(0.3 '+cx+' '+(y+dh/2)+')"><g filter="url(#cardsh)">'+bdCardRect(mx,y,cw,dh,V.white,false)+'</g>'+railBar(mx,y,cw,V.p1);
 dHead.forEach(function(hln,hi){s2+='<text x="'+(mx+22)+'" y="'+(y+42+hi*26)+'" font-family="Cormorant Garamond" '+fz('s',18,2.4,'500')+' fill="'+INK+'">'+hln+'</text>'});
 var dOff=0;ASSESS_DIMS.forEach(function(dm,i){var dy=y+dhz+50+i*rowP+dOff,sc=scores[dm.id],dw2=dWide(dm)?(PH?20:24):0;dOff+=dw2;
 s2+='<text x="'+inx+'" y="'+dy+'" font-family="DM Mono" '+fz('m',19,1,null)+' fill="'+(sc<=40?V[dm.ck]:INK)+'" opacity="'+(sc<=40?1:0.55)+'">'+dm.left.toUpperCase()+'</text>';
 s2+='<text x="'+(inx+iw)+'" y="'+(dy+dw2)+'" font-family="DM Mono" '+fz('m',19,1,null)+' text-anchor="end" fill="'+(sc>=60?V[dm.ck]:INK)+'" opacity="'+(sc>=60?1:0.55)+'">'+dm.right.toUpperCase()+'</text>';
-s2+=bdDimRuler(inx+24,dy+dw2+(PH?22:26),iw-48,dm,sc,1,PH?2:true)});
+s2+=bdDimRuler(inx+24,dy+dw2+(PH?20:26),iw-48,dm,sc,1,PH?2:true)});
 s2+='</g>'+pin(cx,y+7,V.p1,false);
 y+=dh+40;
 s2+='<text x="'+mx+'" y="'+y+'" font-family="Cormorant Garamond" '+fz('s',18,2.4,'500')+' fill="'+INK+'">HOW YOU DECIDE \u2014 IN WORDS</text>';
@@ -1206,7 +1206,7 @@ var idx=sc<=33?0:sc>=67?2:1;
 var label=sc<=40?dm.left:sc>=60?dm.right:dm.left+' / '+dm.right;
 return {dm:dm,label:label,lines:wrapText(ASSESS_NARR[dm.id][idx],colW-36,99,TB,0),head:nHead(dm,label)}});
 /* phone fix (1 Dec 2026): a heading wider than the card ("BROAD-RESPONSIBILITY / DEFINED-ROLE") breaks after the slash */
-function nHead(dm,label){var t=dm.icon+'  '+label.toUpperCase();return (t.length*(PH?9.4:10.8)>colW-36&&label.indexOf(' / ')>0)?[dm.icon+'  '+dm.left.toUpperCase()+' /',dm.right.toUpperCase()]:[t]}
+function nHead(dm,label){var t=dm.icon+'  '+label.toUpperCase();return (t.length*(PH?8.6:10.8)>colW-36&&label.indexOf(' / ')>0)?[dm.icon+'  '+dm.left.toUpperCase()+' /',dm.right.toUpperCase()]:[t]}
 function ncard(it,cxp,cyp,hh,rot){
 var o='<g transform="rotate('+rot+' '+(cxp+colW/2)+' '+(cyp+hh/2)+')"><g filter="url(#cardsh)">'+bdCardRect(cxp,cyp,colW,hh,V.white,false)+'</g>'+railBar(cxp,cyp,colW,V[it.dm.ck]);
 it.head.forEach(function(hl,hk){o+='<text x="'+(cxp+18)+'" y="'+(cyp+34+hk*24)+'" font-family="Cormorant Garamond" '+fz('s',18,1.4,'500')+' fill="'+V[it.dm.ck]+'">'+hl+'</text>'});var hx=(it.head.length-1)*24;
@@ -1220,13 +1220,13 @@ s2+=ncard(it,cxp,y,hh,(ci%2?0.35:-0.35))});
 y+=hh+16}
 y+=14;
 }else{
-nitems.forEach(function(it,i){var hh=60+it.lines.length*TBL+18+(it.head.length-1)*24;
+nitems.forEach(function(it,i){var hh=60+it.lines.length*TBL+(PH?4:18)+(it.head.length-1)*24; /* phone: smaller type left a tall empty foot */
 s2+=ncard(it,mx,y,hh,(i%2?0.3:-0.3));y+=hh+16});
 y+=14}
 var tips=assessGuidanceTips(scores);
 var tipsW=tips.map(function(t2){return wrapText(t2,cw-52,99,TB,0)});
 var tipH=0;tipsW.forEach(function(Ls,ti){tipH+=Ls.length*TTL;if(ti<tipsW.length-1)tipH+=16});
-var gH=76+tipH+26;
+var gH=76+tipH+(PH?6:26);
 s2+='<g transform="rotate(-0.3 '+cx+' '+(y+gH/2)+')"><g filter="url(#cardsh)">'+bdCardRect(mx,y,cw,gH,V.white,false)+'</g>'+railBar(mx,y,cw,V.goldT);
 s2+='<text x="'+(mx+22)+'" y="'+(y+42)+'" font-family="Cormorant Garamond" '+fz('s',18,2.4,'500')+' fill="'+V.goldT+'">WHAT THIS MEANS IN PRACTICE</text>';
 var ty2=y+76;
@@ -1234,7 +1234,7 @@ tipsW.forEach(function(Ls,ti){Ls.forEach(function(ln){s2+='<text x="'+inx+'" y="
 s2+='</g>'+pin(cx,y+7,V.goldT,false);
 y+=gH+28;
 if(hist.length>=2){
-var rows=hist.map(function(e,i){var isLatest=(i===hist.length-1);return {e:e,latest:isLatest,h:(!L.two&&isLatest)?84:56}});
+var rows=hist.map(function(e,i){var isLatest=(i===hist.length-1);return {e:e,latest:isLatest,h:(!L.two&&isLatest)?66:56}});
 var hH=80+rows.reduce(function(a,b){return a+b.h},0)+8;
 s2+='<g transform="rotate(0.3 '+cx+' '+(y+hH/2)+')"><g filter="url(#cardsh)">'+bdCardRect(mx,y,cw,hH,V.white,false)+'</g>'+railBar(mx,y,cw,V.slate);
 s2+='<text x="'+(mx+22)+'" y="'+(y+42)+'" font-family="Cormorant Garamond" '+fz('s',18,2.4,'500')+' fill="'+V.slate+'">PAST ASSESSMENTS</text>';
