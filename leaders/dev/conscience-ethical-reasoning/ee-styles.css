@@ -78,6 +78,8 @@ nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:18px 48px 18px 52px;
 .marquee-dot{width:4px;height:4px;border-radius:2px;background:var(--gold);flex-shrink:0}
 
 .value-band{border-top:1px solid var(--rule);background:var(--ink);padding:100px 0}
+/* Home "Start Here" section; padding shrinks with the value band on narrow screens */
+.home-start{padding:100px 0}
 .value-inner{max-width:1200px;margin:0 auto;padding:0 48px;display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
 .pullquote{font-family:var(--serif);font-size:clamp(22px,2vw,32px);font-weight:400;line-height:1.5;color:var(--paper);border-left:2px solid var(--gold);padding-left:32px}
 .pullquote cite{display:block;font-family:var(--mono);font-size:13px;letter-spacing:.15em;color:var(--stone);text-transform:uppercase;margin-top:16px;font-style:normal}
@@ -425,6 +427,8 @@ nav{padding:14px 20px;flex-wrap:wrap;gap:8px}.nav-tabs{overflow-x:auto;flex-shri
 .bias-grid{grid-template-columns:repeat(2,1fr)}
 .bias-rating-grid{grid-template-columns:repeat(2,1fr)}
 .value-inner{padding:0 24px;gap:48px}
+/* Two stacked 100px paddings left a 200px hole between the bands on a phone */
+.value-band{padding:56px 0 40px}.home-start{padding:24px 0 72px}
 }
 
 /* NEW FLOW STYLES */
