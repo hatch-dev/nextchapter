@@ -4001,7 +4001,11 @@ function termsBodyHtml(){ var h='<div class="terms-doc-title">Terms of Use for t
   return h; }
 function _termsAttr(x){ return (typeof escAttr==='function')?escAttr(x):esc(x); }
 function termsAcceptedBy(u){ return !!(u&&u.terms&&u.terms.v===TERMS_VERSION); }
-function termsPending(){ try{ if((typeof SAMPLE_MODE!=='undefined'&&SAMPLE_MODE)||(typeof isAppAdmin!=='undefined'&&isAppAdmin))return false; if(!currentOrgId||!currentUserId)return false; var u=getCurrentUser(); return !!u&&!termsAcceptedBy(u); }catch(e){return false} }
+/* The Terms of Use belong to the Enterprise programs only. A Leaders program (Judgment, Conscience) neither asks for
+   them nor offers them in the account menu; if the Leaders programs get terms of their own, they come later
+   (user's ruling, 1 Dec 2026). */
+function termsApplyHere(){ try{ return !(window.Modules&&Modules.activeRoleKey&&Modules.activeRoleKey()==='leader'); }catch(e){return true} }
+function termsPending(){ try{ if((typeof SAMPLE_MODE!=='undefined'&&SAMPLE_MODE)||(typeof isAppAdmin!=='undefined'&&isAppAdmin)||!termsApplyHere())return false; if(!currentOrgId||!currentUserId)return false; var u=getCurrentUser(); return !!u&&!termsAcceptedBy(u); }catch(e){return false} }
 function termsNeedsOrg(){ var u=getCurrentUser(); return !!(u&&u.admin===true&&!(data&&data.termsOrg&&data.termsOrg.v===TERMS_VERSION)); }
 function renderTermsScreen(){ var e=UI.termsErr||'', org=getOrg(currentOrgId), oname=(org&&org.name)||'your organization', needOrg=termsNeedsOrg();
   return '<div class="login-screen terms-screen"><div class="login-card terms-card">'

@@ -118,8 +118,8 @@ test.describe('creating an account', () => {
     await page.locator('[data-submit]').click();
 
     await expect(page).toHaveURL(/\/leaders\/judgment-critical-thinking/);
-    await expect(page.locator('#termsAgree')).toBeVisible({ timeout: 20_000 });
-    await acceptTermsIfShown(page);
-    await expect(page.locator('.nav-tab')).toHaveText(['Home', 'Learn', 'Assess', 'Practice', 'Dashboard', 'Insights']);
+    /* No Terms of Use in a Leaders program: only the Enterprise programs ask for them (1 Dec 2026). */
+    await expect(page.locator('.nav-tab')).toHaveText(['Home', 'Learn', 'Assess', 'Practice', 'Dashboard', 'Insights'], { timeout: 20_000 });
+    await expect(page.locator('#termsAgree')).toHaveCount(0);
   });
 });
