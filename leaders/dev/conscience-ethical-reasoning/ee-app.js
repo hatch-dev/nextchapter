@@ -2837,6 +2837,24 @@ debrief:'The pleasure of handing a friend a prize is a stake, though a soft one,
 // Drill records live in data.drills (keyed by drill id), never in data.decisions.
 // Chips POOL into breaker evidence (getBreakerLens); the survival stat stays real-situations-only.
 // ============================================================
+/* Phone and tablet cabinet (1 Dec 2026). The desktop cabinet is 1500 units wide with three columns of folders, which on a
+   phone shrank fourteen titles to unreadable text under the Full screen button. Same folders and click ids, one column at
+   the 440 tier and two at the mid tier, with phone-sized type. */
+function buildDrillsCabinetCompactSVG(t){
+var two=t==='mid',vb=two?900:440,mx=two?60:20,cw=two?780:400,cx=vb/2,y=34,s2='';
+var fo={w:two?375:380,tabH:32,bh:104,tabW:212,tag:12,title:18,status:15,id:11,lh:24};
+var sub=wrapText('Fourteen scenarios \u2014 exercise the muscle before the real thing arrives',cw-48,2,16,2),hh=92+sub.length*20+12;
+s2+='<g filter="url(#cardsh)">'+bdCardRect(mx,y,cw,hh,V.white,true)+'</g>'+railBar(mx,y,cw,FOREST);
+s2+='<text x="'+cx+'" y="'+(y+32)+'" font-family="DM Mono" font-size="11.5" letter-spacing="1.4" text-anchor="middle" fill="'+INK+'" opacity="0.7">CONSCIENCE \u00B7 LEADERSHIP EDGE \u00B7 MODULE IV</text>';
+s2+='<text x="'+cx+'" y="'+(y+66)+'" font-family="Cormorant Garamond" font-size="'+(two?30:26)+'" letter-spacing="'+(two?5:3)+'" text-anchor="middle" fill="'+INK+'">ETHICAL EXERCISES</text>';
+sub.forEach(function(ln,i){s2+='<text x="'+cx+'" y="'+(y+94+i*20)+'" font-family="Cormorant Garamond" font-style="italic" font-size="16" text-anchor="middle" fill="'+INK+'" opacity="0.75">'+esc(ln)+'</text>'});
+s2+=pin(cx,y+7,FOREST,false);
+var y0=y+hh+40,pitch=fo.tabH+fo.bh+34,cols=two?2:1,rows=Math.ceil(DRILLS.length/cols);
+for(var k=0;k<DRILLS.length;k++){var col=k%cols,row=Math.floor(k/cols);
+s2+=drillFolderSVG(DRILLS[k],two?(mx+col*(fo.w+30)):(mx+10),y0+row*pitch,fo);}
+var Ht=y0+rows*pitch+10;
+return '<svg viewBox="0 0 '+vb+' '+Ht+'" width="100%" preserveAspectRatio="xMidYMin meet" style="width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">'+boardDefs()+boardSurface(vb,Ht)+s2+'</svg>'}
+
 function getDrillDef(id){for(var i=0;i<DRILLS.length;i++){if(DRILLS[i].id===id)return DRILLS[i]}return null}
 function drillRec(id){
 if(!data.drills)data.drills={};
@@ -2887,6 +2905,52 @@ h+='</div>';
 h+='</div></div>';
 return h;
 }
+/* Phone and tablet exercise board (1 Dec 2026). The desktop board places the scenario and three answer cards side by side
+   across 1500 units, which on a phone was a thumbnail under the Full screen button. This stacks them in one column with
+   phone-sized type; every clickable piece keeps its id. */
+function buildDrillBoardCompactSVG(dr,rec,ready,t){
+var two=t==='mid',vb=two?900:440,mx=two?60:20,cw=two?780:400,cx=vb/2,ix=mx+18,iw=cw-36,y=34,s='';
+function mc(x,y0,w,h,head,col){return '<g><g filter="url(#cardsh)">'+bdCardRect(x,y0,w,h,V.white,false)+railBar(x,y0,w,col)+'</g><text x="'+(x+18)+'" y="'+(y0+32)+'" font-family="Cormorant Garamond" font-weight="500" font-size="16" letter-spacing="1.2" fill="'+col+'">'+head+'</text><line x1="'+(x+18)+'" y1="'+(y0+42)+'" x2="'+(x+w-18)+'" y2="'+(y0+42)+'" stroke="rgba(30,37,48,0.12)"/>'}
+function foot(txt,x,y0,anchor){return '<text x="'+x+'" y="'+y0+'" font-family="DM Mono" font-size="11" letter-spacing="1"'+(anchor?' text-anchor="'+anchor+'"':'')+' fill="'+INK+'" opacity="0.55">'+txt+'</text>'}
+var scL=wrapText(dr.scenario,iw-6,24,18,0),scH=66+scL.length*25+34;
+s+=mc(mx,y,cw,scH,'THE SCENARIO',P1);
+scL.forEach(function(ln,i){s+='<text x="'+ix+'" y="'+(y+70+i*25)+'" font-family="Helvetica Neue,Arial" font-size="18" fill="'+INK+'">'+esc(ln)+'</text>'});
+s+=foot('GIVEN \u00B7 READ FIRST',ix,y+scH-16)+'</g>'+pin(cx,y+8,P1,false);
+y+=scH+30;
+function ed(key,head,col,hint,italic){var v=rec[key],h,g='<g id="drill-ed-'+key+'" class="bd-click" style="cursor:pointer">';
+if(v){var lines=key==='verdict'?[drillVerdictLabel(v)]:wrapText(v,iw-6,6,17,italic?2:0);h=66+lines.length*24+34;
+g+=mc(mx,y,cw,h,head,col);
+lines.forEach(function(ln,i){g+='<text x="'+ix+'" y="'+(y+70+i*24)+'" font-family="'+(italic?'Cormorant Garamond':(key==='verdict'?'DM Mono':'Helvetica Neue,Arial'))+'"'+(italic?' font-style="italic"':'')+' font-size="'+(italic?18:17)+'"'+(key==='verdict'?' letter-spacing="1.2"':'')+' fill="'+(key==='verdict'?REDI:INK)+'">'+esc(ln)+'</text>'});
+g+=foot('TAP TO EDIT',mx+cw-18,y+h-16,'end')+'</g>'+pin(cx,y+8,col,false);
+}else{h=150;
+g+='<rect x="'+mx+'" y="'+y+'" width="'+cw+'" height="'+h+'" rx="'+V.cardRx+'" fill="rgba(255,255,255,0.4)" stroke="'+INK+'" stroke-width="1" stroke-dasharray="5 4" opacity="0.7"/>';
+g+='<text x="'+cx+'" y="'+(y+44)+'" font-family="Cormorant Garamond" font-weight="500" font-size="16" letter-spacing="1.2" text-anchor="middle" fill="'+col+'">'+head+'</text>';
+g+='<text x="'+cx+'" y="'+(y+74)+'" font-family="Cormorant Garamond" font-style="italic" font-size="17" text-anchor="middle" fill="'+INK+'" opacity="0.65">'+hint+'</text>';
+g+='<rect x="'+(cx-44)+'" y="'+(y+94)+'" width="88" height="32" rx="16" fill="'+GOLDT+'"/><text x="'+cx+'" y="'+(y+115)+'" font-family="DM Mono" font-size="12.5" letter-spacing="1.4" text-anchor="middle" fill="#FFFFFF">OPEN</text>'+pin(cx,y+8,'#8B95A3',false);}
+g+='</g>';y+=h+26;return g}
+s+=ed('instinct','YOUR INSTINCT',P1,'state it in plain words',true);
+s+=ed('caseAgainst','THE CASE AGAINST',REDI,'argue like you mean it',false);
+s+=ed('verdict','THE VERDICT',P3,'decide on the instinct',false);
+y+=14;
+if(rec.revealed){
+s+='<text x="'+cx+'" y="'+y+'" font-family="Cormorant Garamond" font-weight="500" font-size="19" letter-spacing="1.6" text-anchor="middle" fill="'+INK+'">FOR AND AGAINST</text><line x1="'+(cx-90)+'" y1="'+(y+10)+'" x2="'+(cx+90)+'" y2="'+(y+10)+'" stroke="'+FOREST+'" stroke-width="1.4" opacity="0.7"/>';
+var sub=wrapText('Sample positions \u2014 two strong versions of the argument, written in advance. They are not a response to what you wrote.',iw,4,15,2);
+sub.forEach(function(ln,i){s+='<text x="'+cx+'" y="'+(y+36+i*20)+'" font-family="Cormorant Garamond" font-style="italic" font-size="15" text-anchor="middle" fill="'+INK+'" opacity="0.65">'+esc(ln)+'</text>'});
+y+=36+sub.length*20+22;
+[['advocate','\u2726 THE ADVOCATE',GOLDT,dr.advocate],['skeptic','\u25C8 THE SKEPTIC',REDI,dr.skeptic]].forEach(function(c){var L=wrapText(c[3],iw-6,14,17,3),h=66+L.length*23+34;
+s+='<g id="drill-rv-'+c[0]+'" class="bd-click" style="cursor:pointer">'+mc(mx,y,cw,h,c[1],c[2]);
+L.forEach(function(ln,i){s+='<text x="'+ix+'" y="'+(y+70+i*23)+'" font-family="Cormorant Garamond" font-style="italic" font-size="17" fill="'+INK+'">'+esc(ln)+'</text>'});
+s+=foot('TAP TO READ',mx+cw-18,y+h-16,'end')+'</g>'+pin(cx,y+8,c[2],false)+'</g>';y+=h+26});
+y+=10;
+}else{s+='<g id="drillReveal" style="cursor:pointer"><g filter="url(#cardsh)"><rect x="'+(cx-130)+'" y="'+y+'" width="260" height="46" rx="23" fill="'+GOLDT+'"/></g><text x="'+cx+'" y="'+(y+29)+'" font-family="DM Mono" font-size="14" letter-spacing="2" text-anchor="middle" fill="#FFFFFF">FOR AND AGAINST</text></g>';y+=76}
+if(rec.completedAt)s+='<g><rect x="'+(cx-150)+'" y="'+y+'" width="300" height="46" rx="23" fill="'+FOREST+'" opacity="0.85"/><text x="'+cx+'" y="'+(y+29)+'" font-family="DM Mono" font-size="14" letter-spacing="1.8" text-anchor="middle" fill="#FFFFFF">\u2713 EXERCISE COMPLETE</text></g>';
+else if(ready)s+='<g id="drillComplete" style="cursor:pointer"><g filter="url(#cardsh)"><rect x="'+(cx-160)+'" y="'+y+'" width="320" height="46" rx="23" fill="'+FOREST+'"/></g><text x="'+cx+'" y="'+(y+29)+'" font-family="DM Mono" font-size="14" letter-spacing="1.8" text-anchor="middle" fill="#FFFFFF">MARK EXERCISE COMPLETE</text></g>';
+else{s+='<g><rect x="'+(cx-160)+'" y="'+y+'" width="320" height="46" rx="23" fill="rgba(255,255,255,0.45)" stroke="rgba(30,37,48,0.3)"/><text x="'+cx+'" y="'+(y+29)+'" font-family="DM Mono" font-size="14" letter-spacing="1.8" text-anchor="middle" fill="'+INK+'" opacity="0.5">MARK EXERCISE COMPLETE</text></g>';
+var nt=wrapText('Fill in your instinct, the case against, and the verdict first.',iw,3,16,2);nt.forEach(function(ln,i){s+='<text x="'+cx+'" y="'+(y+76+i*21)+'" font-family="Cormorant Garamond" font-style="italic" font-size="16" text-anchor="middle" fill="'+INK+'" opacity="0.6">'+esc(ln)+'</text>'});y+=(nt.length-1)*21}
+y+=(rec.completedAt||ready)?76:100;
+var Hd=y+20;
+return '<svg viewBox="0 0 '+vb+' '+Hd+'" width="100%" preserveAspectRatio="xMidYMin meet" style="width:100%;height:auto;display:block" xmlns="http://www.w3.org/2000/svg">'+boardDefs()+boardSurface(vb,Hd)+s+'</svg>'}
+
 function renderDrillPage(){
 var dr=getDrillDef(activeId);
 if(!dr){currentPage='lab';return renderLab()}
@@ -3971,24 +4035,24 @@ g+='</g>';
 g+=pin(x+w/2,y+5,FOREST,false);
 g+='</g>';g+='</g>';return g}
 function drillStatus(id){var r=(data.drills||{})[id];if(r&&r.completedAt)return 'done';if(r&&(r.instinct||r.caseAgainst||r.verdict))return 'open';return 'fresh'}
-function drillFolderSVG(dr,x,y){var w=380,tabH=26,bh=118;
+function drillFolderSVG(dr,x,y,o){o=o||{};var w=o.w||380,tabH=o.tabH||26,bh=o.bh||118,tw=o.tabW||150,fT=o.tag||9,fH=o.title||15.5,fS=o.status||13,fD=o.id||8.5,lh=o.lh||21; /* o: the phone/tablet cabinet's larger type (1 Dec 2026); desktop passes none */
 var st=drillStatus(dr.id);
 var pc=st==='done'?FOREST:(st==='open'?GOLDT:'#8B95A3');
 var g='<g id="dfolder-'+dr.id+'" class="bd-click" style="cursor:pointer">';
 g+='<rect x="'+(x-8)+'" y="'+(y-12)+'" width="'+(w+16)+'" height="'+(tabH+bh+20)+'" fill="none" pointer-events="all"/>';g+='<g class="bd-lift">';
 g+='<g transform="rotate('+(((x/500)%2?0.5:-0.4)*V.rotM)+' '+(x+w/2)+' '+(y+(tabH+bh)/2)+')"><g filter="url(#cardsh)">';
-g+='<path d="M '+x+','+(y+tabH)+' L '+x+','+(y+4)+' Q '+x+','+y+' '+(x+4)+','+y+' L '+(x+150)+','+y+' L '+(x+166)+','+(y+tabH-4)+' L '+(x+166)+','+(y+tabH)+' Z" fill="'+FOREST+'"/>';
+g+='<path d="M '+x+','+(y+tabH)+' L '+x+','+(y+4)+' Q '+x+','+y+' '+(x+4)+','+y+' L '+(x+tw)+','+y+' L '+(x+tw+16)+','+(y+tabH-4)+' L '+(x+tw+16)+','+(y+tabH)+' Z" fill="'+FOREST+'"/>';
 g+='<rect x="'+x+'" y="'+(y+tabH)+'" width="'+w+'" height="'+bh+'" rx="'+(V.rail?5:0)+'" fill="'+V.white+'" stroke="'+(V.rail?'rgba(30,37,48,0.2)':INK)+'" stroke-width="0.9"/>';
 g+='<rect x="'+x+'" y="'+(y+tabH)+'" width="'+w+'" height="'+bh+'" rx="'+(V.rail?5:0)+'" fill="'+FOREST+'" opacity="0.05"/>';
 g+='</g>';
-g+='<text x="'+(x+10)+'" y="'+(y+17)+'" font-family="DM Mono" font-size="9" letter-spacing="0.8" fill="#FFFFFF">'+esc(dr.domain.toUpperCase())+'</text>';
-var tl=wrapText(dr.title,w-32,2,15.5,0);
-for(var i=0;i<tl.length;i++)g+='<text x="'+(x+16)+'" y="'+(y+tabH+30+i*21)+'" font-family="Helvetica Neue,Arial" font-size="15.5" fill="'+INK+'">'+esc(tl[i])+'</text>';
+g+='<text x="'+(x+10)+'" y="'+(y+(o.tabH?Math.round(tabH/2+fT*0.38):17))+'" font-family="DM Mono" font-size="'+fT+'" letter-spacing="0.8" fill="#FFFFFF">'+esc(dr.domain.toUpperCase())+'</text>';
+var tl=wrapText(dr.title,w-32,2,fH,0);
+for(var i=0;i<tl.length;i++)g+='<text x="'+(x+16)+'" y="'+(y+tabH+(o.title?36:30)+i*lh)+'" font-family="Helvetica Neue,Arial" font-size="'+fH+'" fill="'+INK+'">'+esc(tl[i])+'</text>';
 if(st==='done'){
 g+='<g transform="rotate(-8 '+(x+52)+' '+(y+tabH+88)+')"><rect x="'+(x+16)+'" y="'+(y+tabH+76)+'" width="82" height="24" rx="4" fill="none" stroke="'+FOREST+'" stroke-width="1.6"/><text x="'+(x+57)+'" y="'+(y+tabH+92)+'" font-family="DM Mono" font-size="11" letter-spacing="1.5" text-anchor="middle" fill="'+FOREST+'">\u2713 RUN</text></g>';
 }else{
-g+='<text x="'+(x+16)+'" y="'+(y+tabH+94)+'" font-family="Cormorant Garamond" font-style="italic" font-size="13" fill="'+INK+'" opacity="0.6">'+(st==='open'?'in progress':'not yet run')+'</text>';}
-g+='<text x="'+(x+w-14)+'" y="'+(y+tabH+bh-12)+'" font-family="DM Mono" font-size="8.5" letter-spacing="0.6" text-anchor="end" fill="'+INK+'" opacity="0.55">DRILL '+dr.id.toUpperCase()+'</text>';
+g+='<text x="'+(x+16)+'" y="'+(y+tabH+(o.bh?bh-24:94))+'" font-family="Cormorant Garamond" font-style="italic" font-size="'+fS+'" fill="'+INK+'" opacity="0.6">'+(st==='open'?'in progress':'not yet run')+'</text>';}
+g+='<text x="'+(x+w-14)+'" y="'+(y+tabH+bh-12)+'" font-family="DM Mono" font-size="'+fD+'" letter-spacing="0.6" text-anchor="end" fill="'+INK+'" opacity="0.55">DRILL '+dr.id.toUpperCase()+'</text>';
 g+='</g>';
 g+=pin(x+w/2,y+tabH+6,pc,false);
 g+='</g>';g+='</g>';return g}
@@ -4016,7 +4080,7 @@ h+='</div></div>';
 setTimeout(bdRenderDrills,0);
 return h}
 function bdRenderDrills(){var shell=document.getElementById('boardShell');if(!shell)return;
-shell.innerHTML=buildDrillsCabinetSVG();
+var _cbt=boardTier();bdStageClasses();shell.innerHTML=_cbt==='wide'?buildDrillsCabinetSVG():buildDrillsCabinetCompactSVG(_cbt);
 shell.querySelectorAll('[id^="dfolder-"]').forEach(function(g){g.addEventListener('click',function(){go('drill',g.id.slice(8))})});}
 function drillVerdictLabel(v){return v==='stick'?'STICKING WITH IT':(v==='adjust'?'ADJUSTING IT':(v==='drop'?'DROPPING IT':'\u2014'))}
 function renderDrillBoard(){
@@ -4041,6 +4105,13 @@ function bdRenderDrillBoard(){var shell=document.getElementById('boardShell');if
 var dr=getDrillDef(activeId);if(!dr)return;
 var rec=drillRec(activeId);
 var ready=!!(rec.instinct&&rec.caseAgainst&&rec.verdict);
+var _dbt=boardTier();bdStageClasses(); /* phone/tablet: stacked board (1 Dec 2026) */
+if(_dbt!=='wide'){shell.innerHTML=buildDrillBoardCompactSVG(dr,rec,ready,_dbt);
+shell.querySelectorAll('[id^="drill-ed-"]').forEach(function(g){g.addEventListener('click',function(){openDrillEd(g.id.slice(9))})});
+shell.querySelectorAll('[id^="drill-rv-"]').forEach(function(g){g.addEventListener('click',function(){openDrillRead(g.id.slice(9))})});
+var rv0=shell.querySelector('#drillReveal');if(rv0)rv0.addEventListener('click',revealDrillB);
+var mc0=shell.querySelector('#drillComplete');if(mc0)mc0.addEventListener('click',completeDrillB);
+return}
 var y=44,parts=[];
 var qx=(W-540)/2;
 parts.push('<g transform="rotate('+(0.4*V.rotM)+' 750 '+(y+28)+')"><g filter="url(#cardsh)">'+bdCardRect(qx,y,540,56,V.white,false)+'</g>'+railBarV(qx,y,56,FOREST,4)+
