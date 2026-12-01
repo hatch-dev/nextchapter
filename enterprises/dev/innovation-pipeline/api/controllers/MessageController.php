@@ -55,8 +55,11 @@ class MessageController extends Controller
         $actor  = $this->requireOrgMember($_GET, (int) $org['id']);
         $module = $this->moduleFrom($_GET, $org, $actor);
         $secret = (string) env('CHAT_RELAY_SECRET', '');
+        /* No relay on this server is a normal state, not a fault: chat carries on with its 4-second poll
+           (js/features/chat.js). It used to answer 503, which put a red console error on every page load
+           wherever the relay was not set up (1 Dec 2026). No ticket means no socket. */
         if ($secret === '') {
-            Response::error('Live chat is not configured.', 503, ['reason' => 'chat-off']);
+            Response::success(['ticket' => null, 'reason' => 'chat-off']);
         }
         $room    = $org['public_id'] . '::' . $module;
         $b64     = static fn(string $s): string => rtrim(strtr(base64_encode($s), '+/', '-_'), '=');

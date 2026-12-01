@@ -75,6 +75,10 @@ var Store = (function () {
     if (!window.Modules || typeof accountType !== 'function') return id;
     var m = Modules.byId(id);
     if (!m || !m.role) return id;
+    /* Not in the registry yet (the moment after sign-in, before the organizations list is re-read): accountType()
+       would answer its 'enterprise' default, and a Leader signing in at /leaders/judgment-critical-thinking asked for
+       the Executive Readiness workspace and got a 403 on every sign-in (1 Dec 2026). Unknown is not a mismatch. */
+    try { if (typeof getOrg === 'function' && !getOrg(orgId)) return id; } catch (e) { return id; }
     var mine = accountType(orgId);
     if (m.role === mine) return id;
     /* The URL's module is in the other role space — the launchpad, the role hub

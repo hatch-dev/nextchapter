@@ -41,8 +41,14 @@ function gchatRecount() {
 }
 /* Listen from sign-in, not from the first open: read the room once (that is what has been seen), then the relay and the
    poll bring what is new. Never in the sample tab, which makes no request to any server. */
+/* Team Chat is for a team. A Leaders program is one person's own practice (the account is an organization of one, see
+   accountType in app.js), so there is nobody to talk to: no header button, no drawer row, and no requests, so no
+   ticket and no 4-second poll (1 Dec 2026). */
+function teamChatHere() {
+  try { return !(window.Modules && Modules.activeRoleKey && Modules.activeRoleKey() === 'leader'); } catch (e) { return true; }
+}
 function chatWatch() {
-  if (chatWatching || window.SAMPLE_MODE) return;
+  if (chatWatching || window.SAMPLE_MODE || !teamChatHere()) return;
   var id = chatIdentity(); if (!id.org || !id.actor) return;
   chatWatching = true;
   chatLoadHistory(function (read) { if (read) gchatRecount(); chatConnect(); chatStartPolling(); });   /* a room that could not be read is not a room with nothing in it */
@@ -149,6 +155,7 @@ function chatLoadHistory(cb) {
     .catch(function () { if (cb) cb(false); });
 }
 function chatConnect() {
+  if (!teamChatHere()) return;
   var id = chatIdentity(); if (!id.org) return;
   /* The relay rooms purely on the `org` parameter it is handed, so the room key
      carries the program too. Without it the live fan-out would deliver a

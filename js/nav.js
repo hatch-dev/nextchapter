@@ -201,7 +201,7 @@
     var demoHere = !!(window.sampleAppliesHere && sampleAppliesHere());
     var dmb = nr.querySelector('#sampleNavBtn'); if (dmb) dmb.style.display = (demoHere && !SAMPLE_MODE) ? '' : 'none';
     if (nb) nb.style.display = demoHere ? 'none' : '';
-    if (gb) gb.style.display = SAMPLE_MODE ? 'none' : '';
+    if (gb) gb.style.display = (SAMPLE_MODE || (window.teamChatHere && !teamChatHere())) ? 'none' : '';   /* no Team Chat in a Leaders program (chat.js) */
     var mwr = nr.querySelector('.nav-module-wrap'); if (mwr) mwr.style.display = SAMPLE_MODE ? 'none' : '';
     var nc = nr.querySelector('#notesCount'); if (nc) { nc.textContent = notesData.length; nc.style.display = notesData.length ? '' : 'none'; }
 
@@ -406,7 +406,7 @@
     var actions =
       drawerRow('help', '?', 'Help') +
       drawerRow('theme', '&#9680;', UI.theme === 'dark' ? 'Light Mode' : 'Dark Mode') +
-      (SAMPLE_MODE ? '' : drawerRow('gchat', '&#8801;', 'Team Chat', drawerCount(gchatUnreadCount), gchatOpen)) +
+      ((SAMPLE_MODE || (window.teamChatHere && !teamChatHere())) ? '' : drawerRow('gchat', '&#8801;', 'Team Chat', drawerCount(gchatUnreadCount), gchatOpen)) +
       (SAMPLE_MODE ? '' : drawerRow('notes', '&#9998;', 'Notes', drawerCount(notesData.length), notesOpen));
 
     var tools =
