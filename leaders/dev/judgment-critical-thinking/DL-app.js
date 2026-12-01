@@ -1859,7 +1859,7 @@ var tipH=0;tipsW.forEach(function(L,ti){tipH+=L.length*30;if(ti<tipsW.length-1)t
 var guideH=76+tipH+26;
 var histH=(hist.length>=2)?(80+hist.length*56+20):0;
 var stackH=guideH+(histH?26+histH:0);
-var ry=viewing?170:140,cardH=560,rowStep=242;
+var ry=viewing?170:140,_gN=assessGhosts(viewing?viewing.completedAt:((data.assessment||{}).completedAt)).length,cardH=560+(_gN?30:0),rowStep=242; /* +30 when there is something to compare: the legend takes its own label row (1 Dec 2026) */
 var ny=ry+cardH+56,gy=ny+22+2*rowStep+30,fy=gy+stackH+34;
 var Ht=fy+(viewing?20:56)+70;
 var s='<svg viewBox="0 0 1500 '+Ht+'" xmlns="http://www.w3.org/2000/svg">'+boardDefs()+boardSurface(1500,Ht);
@@ -1873,9 +1873,9 @@ assessGhostOffer=assessGhosts(shownAt).map(function(g){return g.completedAt});
 var selGhosts=assessGhosts(shownAt).filter(function(g){return assessGhostSel[g.completedAt]}).map(function(g){return {scores:g.scores,completedAt:g.completedAt,gcol:V.gthreads[assessGhostOffer.indexOf(g.completedAt)]||INK}});
 s+=bdSignature(410,ry+274,568,428,scores,selGhosts,V.goldT,1.6); /* ruled July 29: the slab spans the full card width; ghosts are opt-in below */
 if(assessGhostOffer.length){var cbY=ry+cardH-46;
-s+='<text x="126" y="'+(cbY+16)+'" font-family="DM Mono" font-size="18" letter-spacing="1.5" fill="'+INK+'" opacity="0.6">COMPARE:</text>';
-assessGhostOffer.forEach(function(at,k){var bx=236+k*154,on=!!assessGhostSel[at],gcol=V.gthreads[k]||INK;
-s+='<g id="aghost-'+k+'" class="bd-click bd-flat"><rect x="'+bx+'" y="'+cbY+'" width="22" height="22" rx="4" fill="'+(on?gcol:V.white)+'" stroke="'+(on?gcol:'rgba(30,37,48,0.45)')+'" stroke-width="1.4"/>'+(on?'<text x="'+(bx+11)+'" y="'+(cbY+17)+'" text-anchor="middle" font-family="DM Mono" font-size="18" fill="#FFFFFF">\u2713</text>':'')+'<text x="'+(bx+32)+'" y="'+(cbY+17)+'" font-family="DM Mono" font-size="18" letter-spacing="0.2" fill="'+(on?gcol:INK)+'" opacity="'+(on?'1':'0.7')+'">'+escS(fmt(at).toUpperCase().replace(',',''))+'</text></g>'});
+s+='<line x1="126" y1="'+(cbY-42)+'" x2="694" y2="'+(cbY-42)+'" stroke="rgba(30,37,48,0.12)"/><text x="126" y="'+(cbY-12)+'" font-family="DM Mono" font-size="18" letter-spacing="1.5" fill="'+INK+'" opacity="0.6">COMPARE:</text>'; /* label row above the dates: three dates beside the label overran each other (1 Dec 2026) */
+assessGhostOffer.forEach(function(at,k){var bx=126+k*190,on=!!assessGhostSel[at],gcol=V.gthreads[k]||INK;
+s+='<g id="aghost-'+k+'" class="bd-click bd-flat"><rect x="'+bx+'" y="'+(cbY-6)+'" width="176" height="34" fill="#000" fill-opacity="0"/><rect x="'+bx+'" y="'+cbY+'" width="22" height="22" rx="4" fill="'+(on?gcol:V.white)+'" stroke="'+(on?gcol:'rgba(30,37,48,0.45)')+'" stroke-width="1.4"/>'+(on?'<text x="'+(bx+11)+'" y="'+(cbY+17)+'" text-anchor="middle" font-family="DM Mono" font-size="18" fill="#FFFFFF">\u2713</text>':'')+'<text x="'+(bx+32)+'" y="'+(cbY+17)+'" font-family="DM Mono" font-size="18" letter-spacing="0.2" fill="'+(on?gcol:INK)+'" opacity="'+(on?'1':'0.7')+'">'+escS(fmt(at).toUpperCase().replace(',',''))+'</text></g>'});
 }
 s+='</g>'+pin(410,ry+7,V.goldT,false);
 s+='<g transform="rotate('+(0.4*V.rotM)+' 1060 '+(ry+cardH/2)+')" >'+'<g filter="url(#cardsh)">'+bdCardRect(780,ry,620,cardH,V.white,false)+'</g>'+railBar(780,ry,620,V.p1);
@@ -1914,8 +1914,8 @@ if(!isLatest)s+='<g id="adel-'+i+'" class="bd-click bd-flat"><rect x="878" y="'+
 if(i<hist.length-1)s+='<line x1="466" y1="'+(ey+16)+'" x2="1034" y2="'+(ey+16)+'" stroke="rgba(30,37,48,0.1)"/>'});
 s+='</g>'+pin(750,hy+6,V.slate,false);}
 if(!viewing){
-s+=bdPageTab('assessRetake',100,fy,'\u21BB  RETAKE ASSESSMENT',280,46,18);
-s+='<text x="410" y="'+(fy+29)+'" font-family="DM Mono" font-size="18" letter-spacing="1.5" fill="'+INK+'" opacity="0.6">COMPLETED '+escS(st.dateStr||'')+'</text>';}
+s+=bdPageTab('assessRetake',466,fy,'\u21BB  RETAKE ASSESSMENT',280,46,18);
+s+='<text x="776" y="'+(fy+29)+'" font-family="DM Mono" font-size="18" letter-spacing="1.5" fill="'+INK+'" opacity="0.6">COMPLETED '+escS(st.dateStr||'')+'</text>';}
 return s+'</svg>'}
 function bdSideCard(x,y,head,body,col,fs){fs=fs||1;
 var s='<g transform="rotate('+(0.8*V.rotM)+' '+(x+130)+' '+(y+70)+')" >'+'<g filter="url(#cardsh)">'+bdCardRect(x,y,260,150,V.white,false)+'</g>'+railBar(x,y,260,col);
