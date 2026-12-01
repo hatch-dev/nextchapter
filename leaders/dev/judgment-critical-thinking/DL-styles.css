@@ -5992,3 +5992,29 @@ select.field-input option {
       color: var(--gold)
   }
 }
+
+/* The page scrolls below the header on phones and tablets (1 Dec 2026), as in the main
+   app's module stylesheet: <body> is the scroll area from the header's bottom edge to the
+   bottom of the screen, and #app moves up by the same amount so nothing shifts. Here
+   --nav-h is the header height + 16px (see syncNavHeight), hence the 16px. The app script
+   points window.scrollTo at the body while this is on. Desktop keeps window scrolling. */
+@media (max-width:1080px) {
+  html {
+      height: 100%;
+      overflow: hidden
+  }
+  body {
+      position: fixed;
+      top: calc(var(--nav-h, 116px) - 16px);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch
+  }
+  #app {
+      margin-top: calc(16px - var(--nav-h, 116px))
+  }
+}

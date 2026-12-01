@@ -33,6 +33,26 @@
    this module's markup needs is hung off the single global `DL`.
    ───────────────────────────────────────────────────────────── */
 (function () {
+
+  /* Phones and tablets scroll inside <body>, which starts under the header (see "scrolls
+     below the header" in the module stylesheet), so the window itself no longer scrolls.
+     The shell's resets (go(), goBack(), every new page) call window.scrollTo; while that
+     layout is on, send them, and scrollBy, to the body. Off it, the originals run.
+     Shared by both Leaders modules; whichever loads first installs it. (1 Dec 2026) */
+  (function () {
+    if (typeof window === 'undefined' || window.__leadersBodyScroll) return;
+    window.__leadersBodyScroll = true;
+    function bodyScrolls() { try { return getComputedStyle(document.body).position === 'fixed'; } catch (e) { return false; } }
+    var to = window.scrollTo, by = window.scrollBy;
+    window.scrollTo = function (a, b) {
+      if (!bodyScrolls()) return to.apply(window, arguments);
+      if (a && typeof a === 'object') document.body.scrollTo(a); else document.body.scrollTo(+a || 0, +b || 0);
+    };
+    window.scrollBy = function (a, b) {
+      if (!bodyScrolls()) return by.apply(window, arguments);
+      if (a && typeof a === 'object') document.body.scrollBy(a); else document.body.scrollBy(+a || 0, +b || 0);
+    };
+  })();
   'use strict';
   if (!window.Modules) return;
 

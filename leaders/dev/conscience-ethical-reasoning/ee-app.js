@@ -1,3 +1,11 @@
+/* Phones and tablets scroll inside <body>, which starts under the header (see the end of the
+   stylesheet), so the window no longer scrolls; send window.scrollTo/scrollBy to the body while
+   that layout is on (1 Dec 2026). */
+(function(){if(window.__leadersBodyScroll)return;window.__leadersBodyScroll=true;
+function bodyScrolls(){try{return getComputedStyle(document.body).position==='fixed'}catch(e){return false}}
+var to=window.scrollTo,by=window.scrollBy;
+window.scrollTo=function(a,b){if(!bodyScrolls())return to.apply(window,arguments);if(a&&typeof a==='object')document.body.scrollTo(a);else document.body.scrollTo(+a||0,+b||0)};
+window.scrollBy=function(a,b){if(!bodyScrolls())return by.apply(window,arguments);if(a&&typeof a==='object')document.body.scrollBy(a);else document.body.scrollBy(+a||0,+b||0)};})();
 
 function getTheme(){return document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light'}
 function themeNavBtn(){return '<button class="btn-ghost pad-chip-md nav-action" onclick="toggleTheme()" title="Switch theme">\u25d0 '+(getTheme()==='dark'?'Light Mode':'Dark Mode')+'</button>'}

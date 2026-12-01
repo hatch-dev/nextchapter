@@ -3666,3 +3666,32 @@ select.field-input option {
       color: var(--gold)
   }
 }
+
+/* Leaders: the page scrolls below the header on phones and tablets (1 Dec 2026). The
+   header is fixed, so the page used to scroll the whole window and slide under it, with
+   the scroll bar running behind the header. Here <body> is the scroll area: it starts at
+   the header's bottom edge (--nav-h-exact, kept current by the shell) and runs to the
+   bottom of the screen. #app moves up by the same amount, so every page sits exactly where
+   it did. The header and the fixed panels (menu, sheets, AI Guide) are positioned against
+   the screen, not the body, so they do not move. module.js points window.scrollTo at the
+   body while this is on. Desktop keeps window scrolling. */
+@media (max-width:1080px) {
+  html[data-app="decision-lab"] {
+      height: 100%;
+      overflow: hidden
+  }
+  html[data-app="decision-lab"] body {
+      position: fixed;
+      top: var(--nav-h-exact, 95px);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+      -webkit-overflow-scrolling: touch
+  }
+  html[data-app="decision-lab"] #app {
+      margin-top: calc(-1 * var(--nav-h-exact, 95px))
+  }
+}
