@@ -783,7 +783,7 @@ s+='</svg>';return s}
 
 function toggleStage(){var st=document.getElementById('boardStage'),b=document.getElementById('stageBtn');
 var on=st.classList.toggle('stage-full');
-if(b)b.innerHTML=on?'\u2715\u00A0 Exit full screen':'\u26F6\u00A0 Full screen';}
+if(b)b.innerHTML=on?'\u2715\u00A0 Exit full screen':'<svg class="stage-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M1 5.5V1h4.5M10.5 1H15v4.5M15 10.5V15h-4.5M5.5 15H1v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>\u00A0 Full screen';}
 document.addEventListener('keydown',function(e){if(e.key==='Escape'){var st=document.getElementById('boardStage');if(st&&st.classList.contains('stage-full'))toggleStage()}});
 
 function bdRenderFiles(){
@@ -2227,7 +2227,7 @@ h+='<button class="dutil" onclick="toggleStage();toggleCoach()"><span class="dut
 h+='<button class="dutil" onclick="toggleStage();openModal(\'help\')"><span class="dutil-ic">?</span>Help</button>';
 h+='<button class="dutil" onclick="toggleStage();toggleNotes()"><span class="dutil-ic">\u270E</span>Notes</button>';
 h+='</div></aside>';
-h+='<div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="toggleStage()">\u26F6\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div><div class="chart-hint" id="hintRow"></div></div>';
+h+='<div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="toggleStage()"><svg class="stage-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M1 5.5V1h4.5M10.5 1H15v4.5M15 10.5V15h-4.5M5.5 15H1v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div><div class="chart-hint" id="hintRow"></div></div>';
 h+='</div></div>';
 h+='</div></div>';
 setTimeout(function(){bdRenderHint();renderBoard()},0);
@@ -2247,7 +2247,7 @@ function bdChoice(v){bdD.flow.verdict=v;if(!bdD.flow.verdictAt)bdD.flow.verdictA
 
 function renderLab(){
 var h='<div class="page-top"><div class="wrap" style="padding-top:48px;padding-bottom:100px"><div class="section-label reveal">Practice</div><details class="video-collapse reveal"'+(vidCollapsed.lab?'':' open')+' ontoggle="vidToggle(\'lab\',this.open)"><summary><span>Watch: Introduction to the Practice</span><span class="vc-chevron">\u25BE</span></summary><div class="vc-body"><div class="overview-video-card"><video class="overview-video" controls preload="auto" playsinline poster="Ethics Engine - PRACTICE INTRO TO THE FLOW.jpg"><source src="Ethics Engine - PRACTICE INTRO TO THE FLOW.mp4" type="video/mp4">Your browser does not support embedded video.</video></div></div></details>';
-h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="toggleStage()">\u26F6\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
+h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="toggleStage()"><svg class="stage-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M1 5.5V1h4.5M10.5 1H15v4.5M15 10.5V15h-4.5M5.5 15H1v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
 h+='</div></div>';
 setTimeout(bdRenderFiles,0);
 return h;
@@ -3457,7 +3457,7 @@ return h;
 function renderAssess(){
 var h='<div class="page-top"><div class="wrap" style="padding-top:48px;padding-bottom:100px"><div class="section-label reveal">Assess</div><div class="section-title reveal" style="margin-bottom:40px">Your Ethical <em>Style</em></div>';
 h+='<details class="video-collapse reveal"'+(vidCollapsed.assess?'':' open')+' ontoggle="vidToggle(\'assess\',this.open)"><summary><span>Watch: How to approach your assessment</span><span class="vc-chevron">\u25BE</span></summary><div class="vc-body"><div class="overview-video-card"><video class="overview-video" controls preload="auto" playsinline poster="Ethics Engine - ASSESS.jpg"><source src="Ethics Engine - ASSESS.mp4" type="video/mp4">Your browser does not support embedded video.</video></div></div></details>';
-h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="toggleStage()">\u26F6\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
+h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="toggleStage()"><svg class="stage-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M1 5.5V1h4.5M10.5 1H15v4.5M15 10.5V15h-4.5M5.5 15H1v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
 h+='</div></div>';
 setTimeout(bdRenderAssess,0);
 return h;
@@ -3549,7 +3549,7 @@ if(!assess.completedAt||!assess.scores){
 h+='<div class="reveal" style="margin-bottom:48px"><div class="card" style="padding:24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;border-left:3px solid var(--gold)"><div style="flex:1;min-width:200px"><div style="font-size:14px;color:var(--paper);margin-bottom:4px">Discover your ethical style</div><div style="font-size:14px;color:var(--stone);line-height:1.6">Take the assessment to map your style and identify the question that will help you most in real situations.</div></div><button class="btn-gold" onclick="go(\'assess\')" style="font-size:12px;padding:10px 20px">Take the Assessment</button></div></div>';
 }
 
-h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="toggleStage()">\u26F6\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
+h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="toggleStage()"><svg class="stage-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M1 5.5V1h4.5M10.5 1H15v4.5M15 10.5V15h-4.5M5.5 15H1v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
 
 // === WRITTEN PROFILE — action strip (HTML so generateProfile()\'s #profileBtn contract holds) ===
 var prof=data.profile||{};
@@ -4075,7 +4075,7 @@ function renderDrillsCabinet(){
 var h='<div class="page-top"><div class="wrap" style="padding-top:48px;padding-bottom:100px">';
 h+='<button class="btn-ghost" onclick="go(\'lab\')" style="margin-bottom:20px;font-size:12px;padding:8px 18px">\u2190 Ethics Files</button>';
 h+='<div class="section-label reveal">Practice \u00B7 Exercises</div>';
-h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="toggleStage()">\u26F6\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
+h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="toggleStage()"><svg class="stage-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M1 5.5V1h4.5M10.5 1H15v4.5M15 10.5V15h-4.5M5.5 15H1v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
 h+='</div></div>';
 setTimeout(bdRenderDrills,0);
 return h}
@@ -4091,7 +4091,7 @@ var h='<div class="page-top"><div class="wrap" style="padding-top:48px;padding-b
 h+='<button class="btn-ghost" onclick="go(\'drills\')" style="margin-bottom:20px;font-size:12px;padding:8px 18px">\u2190 Ethical Exercises</button>';
 h+='<div class="dec-meta" style="margin-bottom:10px"><span class="offer-tag" style="color:'+FOREST+'">Drill</span><span class="offer-tag">'+esc(dr.domain)+'</span>'+(rec.completedAt?'<span class="offer-tag" style="color:'+FOREST+'">\u2713 Run</span>':'')+'</div>';
 h+='<h2 class="det-title" style="text-align:left;max-width:none;margin-bottom:8px">'+esc(dr.title)+'</h2>';
-h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="toggleStage()">\u26F6\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
+h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="toggleStage()"><svg class="stage-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M1 5.5V1h4.5M10.5 1H15v4.5M15 10.5V15h-4.5M5.5 15H1v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
 h+='</div></div>';
 setTimeout(bdRenderDrillBoard,0);
 return h}

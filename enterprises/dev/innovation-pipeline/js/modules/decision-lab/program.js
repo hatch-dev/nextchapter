@@ -298,7 +298,7 @@ linkedin:{label:'LinkedIn'}
 
   function renderLab(){
   var h='<div class="page-top"><div class="wrap" style="padding-top:48px;padding-bottom:100px"><div class="section-label reveal">Practice</div><details class="video-collapse reveal"'+(vidCollapsed.lab?'':' open')+' ontoggle="DL.vidToggle(\'lab\',this.open)"><summary><span>Watch: Introduction to the Practice</span><span class="vc-chevron">\u25BE</span></summary><div class="vc-body"><div class="overview-video-card"><video class="overview-video" controls preload="auto" playsinline poster="assets/media/decision-lab/The Decision Lab - INTRO TO THE FLOW.jpg"><source src="assets/media/decision-lab/The Decision Lab - INTRO TO THE FLOW.mp4" type="video/mp4">Your browser does not support embedded video.</video></div></div></details>';
-  h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="DL.toggleStage()">\u26F6\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
+  h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="DL.toggleStage()"><svg class="stage-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M1 5.5V1h4.5M10.5 1H15v4.5M15 10.5V15h-4.5M5.5 15H1v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
   h+='</div></div>';
   setTimeout(bdRenderFiles,0);
   return h;
@@ -330,7 +330,7 @@ linkedin:{label:'LinkedIn'}
   h+='<button class="dutil" onclick="DL.toggleStage();DL.openModal(\'help\')"><span class="dutil-ic">?</span>Help</button>';
   h+='<button class="dutil" onclick="DL.toggleStage();toggleNotes()"><span class="dutil-ic">\u270E</span>Notes</button>';
   h+='</div></aside>';
-  h+='<div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="DL.toggleStage()">\u26F6\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div><div class="chart-hint" id="hintRow"></div></div>';
+  h+='<div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="DL.toggleStage()"><svg class="stage-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M1 5.5V1h4.5M10.5 1H15v4.5M15 10.5V15h-4.5M5.5 15H1v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div><div class="chart-hint" id="hintRow"></div></div>';
   h+='</div></div>';
   h+='</div></div>';
   setTimeout(function(){bdRenderHint();renderBoard()},0);
@@ -340,7 +340,7 @@ linkedin:{label:'LinkedIn'}
   function renderAssess(){
   var h='<div class="page-top"><div class="wrap" style="padding-top:48px;padding-bottom:100px"><div class="section-label reveal">Assess</div><div class="section-title reveal" style="margin-bottom:40px">Know <em>Yourself</em></div>';
   h+='<details class="video-collapse reveal"'+(vidCollapsed.assess?'':' open')+' ontoggle="DL.vidToggle(\'assess\',this.open)"><summary><span>Watch: How to approach your assessment</span><span class="vc-chevron">\u25BE</span></summary><div class="vc-body"><div class="overview-video-card"><video class="overview-video" controls preload="auto" playsinline poster="assets/media/decision-lab/The Decision Lab - Assess.jpg"><source src="assets/media/decision-lab/The Decision Lab - Assess.mp4" type="video/mp4">Your browser does not support embedded video.</video></div></div></details>';
-  h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="DL.toggleStage()">\u26F6\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
+  h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="DL.toggleStage()"><svg class="stage-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M1 5.5V1h4.5M10.5 1H15v4.5M15 10.5V15h-4.5M5.5 15H1v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
   h+='</div></div>';
   setTimeout(bdRenderAssess,0);
   return h;
@@ -361,7 +361,7 @@ linkedin:{label:'LinkedIn'}
   h+='<div class="reveal" style="margin-bottom:48px"><div class="card" style="padding:24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;border-left:3px solid var(--gold)"><div style="flex:1;min-width:200px"><div style="font-size:14px;color:var(--paper);margin-bottom:4px">Discover your decision-making style</div><div style="font-size:14px;color:var(--stone);line-height:1.6">Take the self-assessment to see how you naturally decide \u2014 and how it compares to your actual patterns.</div></div><button class="btn-gold" onclick="go(\'assess\')" style="font-size:12px;padding:10px 20px">Take the Assessment</button></div></div>';
   }
 
-  h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="DL.toggleStage()">\u26F6\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
+  h+='<div class="board-stage view-files" id="boardStage"><div class="board-layout"><div class="board-pane" style="flex:1;min-width:0;position:relative"><div class="stage-wrap"><button class="stage-btn" id="stageBtn" onclick="DL.toggleStage()"><svg class="stage-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M1 5.5V1h4.5M10.5 1H15v4.5M15 10.5V15h-4.5M5.5 15H1v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>\u00A0 Full screen</button><div class="board-shell" id="boardShell"></div></div></div></div></div>';
 
   var nudges=buildNudges();
   /* Browser-notification layer removed whole (Paul's ruling, July 28). */
@@ -607,7 +607,7 @@ linkedin:{label:'LinkedIn'}
 
   function toggleStage(){var st=document.getElementById('boardStage'),b=document.getElementById('stageBtn');
   var on=st.classList.toggle('stage-full');
-  if(b)b.innerHTML=on?'\u2715\u00A0 Exit full screen':'\u26F6\u00A0 Full screen';}
+  if(b)b.innerHTML=on?'\u2715\u00A0 Exit full screen':'<svg class="stage-ic" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M1 5.5V1h4.5M10.5 1H15v4.5M15 10.5V15h-4.5M5.5 15H1v-4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>\u00A0 Full screen';}
 
   function bdRenderFiles(){
   var shell=document.getElementById('boardShell');if(!shell)return;
