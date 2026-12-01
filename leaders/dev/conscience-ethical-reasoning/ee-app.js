@@ -841,9 +841,9 @@ return {step:step,answers:(a.answers||{}),scores:a.scores||null,dateStr:a.comple
    same-tier neighbours never collide at any tier width), and the signature
    thread walking across the five bar ends. Ghosts: previous assessments,
    most recent first, capped at three, stepped opacity, beneath the bars. */
-function bdSignature(cx,cyC,trackW,areaH,scores,ghosts,color,fs){
+function bdSignature(cx,cyC,trackW,areaH,scores,ghosts,color,fs,calO){ /* calO: the phone tier sets its own label size (1 Dec 2026) */
 fs=fs||1;var dims=ASSESS_DIMS,n=dims.length;
-var cal=Math.max(18,Math.round(11.5*fs*10)/10); /* calibration + date tags: floor-clamped */
+var cal=calO||Math.max(18,Math.round(11.5*fs*10)/10); /* calibration + date tags: floor-clamped */
 var x0=cx-trackW/2,y0=cyC-areaH/2,W=trackW,H=areaH,bw=W/n;
 /* Pole names (phone fix, 1 Dec 2026): each name is centred on its slice but kept inside the card (at most 14u past the slab),
    and when two names in one band row would touch, the letter-spacing tightens and then the bands go from two staggered rows
@@ -855,7 +855,7 @@ if(l<lo){a='start';x=lo;l=lo;r=lo+w}else if(r>hi){a='end';x=hi;r=hi;l=hi-w}
 return {t:t,x:x,a:a,l:l,r:r,row:i%rows,ls:ls}}
 function lay(rows,ls){var top=[],bot=[];for(var i=0;i<n;i++){top.push(place((dims[i].slabLeft||dims[i].left).toUpperCase(),i,rows,ls));bot.push(place(dims[i].right.toUpperCase(),i,rows,ls))}return {rows:rows,top:top,bot:bot}}
 function clash(Lb){return [Lb.top,Lb.bot].some(function(b){for(var i=0;i<b.length;i++)for(var j=i+1;j<b.length;j++)if(b[i].row===b[j].row&&b[i].l<b[j].r+12&&b[j].l<b[i].r+12)return true;return false})}
-var tries=[[2,1.4],[2,0.6],[3,1.4],[3,0.6]];for(var k=0;k<tries.length-1;k++){var Lk=lay(tries[k][0],tries[k][1]);if(!clash(Lk))return Lk}return lay(3,0.6)})();
+var tries=calO?[[2,0.6],[3,0.6]]:[[2,1.4],[2,0.6],[3,1.4],[3,0.6]];for(var k=0;k<tries.length-1;k++){var Lk=lay(tries[k][0],tries[k][1]);if(!clash(Lk))return Lk}return lay(3,0.6)})();
 var lbBand=PL.rows*(cal+6)+10;y0=y0+lbBand;H=H-2*lbBand; /* v4 (ruled July 29): the envelope keeps its box; the slab shrinks to make room for the external pole-label bands */
 var pad=7*fs+16; /* inset: full-lean nodes sit wholly inside the colour (Paul's ruling) */
 var mid=y0+H/2;
@@ -912,7 +912,7 @@ return out;}
    the value printed at its end; balanced dimensions show a hollow zero. */
 function bdDimRuler(x,ty,w,dm,sc,fs,cmp){ /* cmp (phone fix, 1 Dec 2026): the compact tiers draw one 0 under the centre tick, put BALANCED on the number row (it collided with the pole names above), and knock the value out of the ticks */
 fs=fs||1;var mid=x+w/2,unit=(w/2)/5,units=Math.abs(sc-50)/10,sign=sc>=50?1:-1;
-var num=Math.max(18,Math.round(11.5*fs*10)/10);
+var num=cmp===2?14:Math.max(18,Math.round(11.5*fs*10)/10); /* cmp 2: phone tier */
 var s='<line x1="'+x+'" y1="'+ty+'" x2="'+(x+w)+'" y2="'+ty+'" stroke="'+INK+'" stroke-width="1" opacity="0.3"/>';
 for(var u=-5;u<=5;u++){var tx=mid+u*unit,major=(u===0);
 s+='<line x1="'+tx+'" y1="'+(ty-(major?9:5))+'" x2="'+tx+'" y2="'+(ty+(major?9:5))+'" stroke="'+INK+'" stroke-width="'+(major?2:1)+'" opacity="'+(major?0.6:0.35)+'"/>';}
@@ -925,10 +925,10 @@ if(units>0.05){
 var bx=sign>0?mid:mid+sign*units*unit;
 s+='<rect x="'+bx+'" y="'+(ty-6.5)+'" width="'+(units*unit)+'" height="13" fill="'+V[dm.ck]+'"/>';
 var vx=mid+sign*units*unit+sign*(cmp?10:14);
-s+='<text x="'+vx+'" y="'+(ty+6)+'"'+(cmp?' stroke="'+V.white+'" stroke-width="6" stroke-linejoin="round" paint-order="stroke"':'')+' text-anchor="'+(sign>0?'start':'end')+'" font-family="DM Mono" font-size="19" font-weight="bold" fill="'+V[dm.ck]+'">'+(Math.round(units*10)/10)+'</text>';
+s+='<text x="'+vx+'" y="'+(ty+6)+'"'+(cmp?' stroke="'+V.white+'" stroke-width="6" stroke-linejoin="round" paint-order="stroke"':'')+' text-anchor="'+(sign>0?'start':'end')+'" font-family="DM Mono" font-size="'+(cmp===2?16:19)+'" font-weight="bold" fill="'+V[dm.ck]+'">'+(Math.round(units*10)/10)+'</text>';
 }else{
 s+='<circle cx="'+mid+'" cy="'+ty+'" r="5.5" fill="none" stroke="'+V[dm.ck]+'" stroke-width="2.4"/>';
-s+='<text x="'+mid+'" y="'+(cmp?(ty+num+12):(ty-15))+'" text-anchor="middle" font-family="DM Mono" font-size="18" letter-spacing="1.5" fill="'+INK+'" opacity="'+(cmp?0.6:0.45)+'">BALANCED</text>'; /* above the zero, below the pole labels, faded (July 28 ruling); 18 is the Part VII floor */}
+s+='<text x="'+mid+'" y="'+(cmp?(ty+num+12):(ty-15))+'" text-anchor="middle" font-family="DM Mono" font-size="'+(cmp===2?13.5:18)+'" letter-spacing="'+(cmp===2?0.8:1.5)+'" fill="'+INK+'" opacity="'+(cmp?0.6:0.45)+'">BALANCED</text>'; /* above the zero, below the pole labels, faded (July 28 ruling); 18 is the Part VII floor */}
 return s;}
 function bdOptBlock(x,y,w,qi,val,key,text,sel,maxL){
 var lines=wrapText(text,w-124,maxL||3,18,0),bh=Math.max(64,28+lines.length*24); /* -124 (ruled 29 Jul, UAT): the old 18px right margin left ~7px of slack on the longest lines \u2014 real-browser Helvetica runs wider than the width table and the text broke the box edge at the wide tier; sized so the worst line clears the edge by >20u even at +4% glyph width */
@@ -1149,7 +1149,11 @@ s+=pin(cx+cw/2,cy-18,V.goldT,false);
 return s+'</svg>'}
 function buildAssessResultsCompactSVG(st,t){
 var L=t==='mid'?{vb:900,mx:60,cw:780,title:30,tls:4,two:true,rr:170,rfs:1.4,lift:false}
-:{vb:440,mx:20,cw:400,title:24,tls:2,two:false,rr:110,rfs:1.25,lift:true};
+:{vb:440,mx:20,cw:400,title:22,tls:1.5,two:false,rr:110,rfs:1.25,lift:true};
+/* Phone type (1 Dec 2026): the 440 tier sets smaller, lighter text: mono labels 15 at 0.5 spacing, serif headings 16.5,
+   body 17, chart and scale 14-14.5. fz() rewrites a literal size/spacing on the phone tier and returns it unchanged on the mid tier. */
+var PH=!L.two;function fz(fam,sz,ls,fw){if(PH){if(fam==='m'){sz=15;if(ls!=null)ls=0.5}else if(fam==='s'){sz=16.5;if(ls!=null)ls=Math.round(ls*0.58*10)/10}else{sz=17}}return 'font-size="'+sz+'"'+(fw?' font-weight="'+fw+'"':'')+(ls==null?'':' letter-spacing="'+ls+'"')}
+var TB=PH?17:18,TBL=PH?24:26,TTL=PH?26:30,TM=PH?15:18;
 var hist=st.history||[];var viewing=(st.histIdx!==null&&st.histIdx!==undefined&&hist[st.histIdx])?hist[st.histIdx]:null;
 var view=viewing||st;var scores=view.scores;
 var mx=L.mx,cw=L.cw,inx=mx+26,iw=cw-52,cx=L.vb/2;
@@ -1159,98 +1163,98 @@ y+=52;
 if(viewing){
 var bh2=L.two?48:74;
 s2+='<g transform="rotate(-0.3 '+cx+' '+(y+bh2/2)+')"><rect x="'+mx+'" y="'+y+'" width="'+cw+'" height="'+bh2+'" rx="6" fill="#E4F0E7" stroke="rgba(30,37,48,0.2)"/>';
-if(L.two)s2+='<text x="'+(mx+22)+'" y="'+(y+31)+'" font-family="DM Mono" font-size="18" letter-spacing="1" fill="#236238">VIEWING PAST ASSESSMENT \u00B7 '+escS(viewing.dateStr||'')+'</text></g>';
-else s2+='<text x="'+(mx+22)+'" y="'+(y+30)+'" font-family="DM Mono" font-size="18" letter-spacing="1" fill="#236238">VIEWING PAST ASSESSMENT</text><text x="'+(mx+22)+'" y="'+(y+58)+'" font-family="DM Mono" font-size="18" letter-spacing="1" fill="#236238">\u00B7 '+escS(viewing.dateStr||'')+'</text></g>';
+if(L.two)s2+='<text x="'+(mx+22)+'" y="'+(y+31)+'" font-family="DM Mono" '+fz('m',18,1,null)+' fill="#236238">VIEWING PAST ASSESSMENT \u00B7 '+escS(viewing.dateStr||'')+'</text></g>';
+else s2+='<text x="'+(mx+22)+'" y="'+(y+30)+'" font-family="DM Mono" '+fz('m',18,1,null)+' fill="#236238">VIEWING PAST ASSESSMENT</text><text x="'+(mx+22)+'" y="'+(y+58)+'" font-family="DM Mono" '+fz('m',18,1,null)+' fill="#236238">\u00B7 '+escS(viewing.dateStr||'')+'</text></g>';
 y+=bh2+14;
-s2+=bdPageTab('assessBackLatest',inx,y,'\u25C2  BACK TO LATEST',240,44,18);y+=60;
+s2+=bdPageTab('assessBackLatest',inx,y,'\u25C2  BACK TO LATEST',240,44,TM);y+=60;
 }
 var shownAt2=viewing?viewing.completedAt:((data.assessment||{}).completedAt);
 assessGhostOffer=assessGhosts(shownAt2).map(function(g){return g.completedAt});
 var legH=assessGhostOffer.length?(L.two?52:(assessGhostOffer.length*36+16)):0;
 var rh=52+2*(L.rr+34)+96+26+legH; /* +96: the v4 external label bands live inside the envelope; legH: the compare legend (ruled July 29) */
 s2+='<g transform="rotate(-0.3 '+cx+' '+(y+rh/2)+')"><g filter="url(#cardsh)">'+bdCardRect(mx,y,cw,rh,V.white,false)+'</g>'+railBar(mx,y,cw,V.goldT);
-s2+='<text x="'+(mx+22)+'" y="'+(y+42)+'" font-family="Cormorant Garamond" font-size="18" font-weight="500" letter-spacing="2.4" fill="'+V.goldT+'">SELF-PERCEIVED STYLE</text>';
+s2+='<text x="'+(mx+22)+'" y="'+(y+42)+'" font-family="Cormorant Garamond" '+fz('s',18,2.4,'500')+' fill="'+V.goldT+'">SELF-PERCEIVED STYLE</text>';
 var selG2=assessGhosts(shownAt2).filter(function(g){return assessGhostSel[g.completedAt]}).map(function(g){return {scores:g.scores,completedAt:g.completedAt,gcol:V.gthreads[assessGhostOffer.indexOf(g.completedAt)]||INK}});
-s2+=bdSignature(cx,y+52+(rh-52-legH)/2+6,cw-44,2*(L.rr+34)+96,scores,selG2,V.goldT,L.rfs); /* ruled July 29: full card width; opt-in ghosts */
+s2+=bdSignature(cx,y+52+(rh-52-legH)/2+6,cw-44,2*(L.rr+34)+96,scores,selG2,V.goldT,L.rfs,PH?14.5:0); /* ruled July 29: full card width; opt-in ghosts */
 if(assessGhostOffer.length){var cbY2=y+rh-legH+(L.two?8:10);
-if(L.two){s2+='<text x="'+(mx+22)+'" y="'+(cbY2+16)+'" font-family="DM Mono" font-size="18" letter-spacing="1.2" fill="'+INK+'" opacity="0.6">COMPARE:</text>';
+if(L.two){s2+='<text x="'+(mx+22)+'" y="'+(cbY2+16)+'" font-family="DM Mono" '+fz('m',18,1.2,null)+' fill="'+INK+'" opacity="0.6">COMPARE:</text>';
 assessGhostOffer.forEach(function(at,k){var bx=mx+140+k*((cw-160)/3),on=!!assessGhostSel[at],gcol=V.gthreads[k]||INK;
-s2+='<g id="aghost-'+k+'" class="bd-click bd-flat"><rect x="'+bx+'" y="'+cbY2+'" width="22" height="22" rx="4" fill="'+(on?gcol:V.white)+'" stroke="'+(on?gcol:'rgba(30,37,48,0.45)')+'" stroke-width="1.4"/>'+(on?'<text x="'+(bx+11)+'" y="'+(cbY2+17)+'" text-anchor="middle" font-family="DM Mono" font-size="18" fill="#FFFFFF">\u2713</text>':'')+'<text x="'+(bx+30)+'" y="'+(cbY2+17)+'" font-family="DM Mono" font-size="18" letter-spacing="0.2" fill="'+(on?gcol:INK)+'" opacity="'+(on?'1':'0.7')+'">'+escS(fmt(at).toUpperCase().replace(',',''))+'</text></g>'});
-}else{s2+='<text x="'+(mx+22)+'" y="'+(cbY2+16)+'" font-family="DM Mono" font-size="18" letter-spacing="1.2" fill="'+INK+'" opacity="0.6">COMPARE:</text>';
+s2+='<g id="aghost-'+k+'" class="bd-click bd-flat"><rect x="'+bx+'" y="'+cbY2+'" width="22" height="22" rx="4" fill="'+(on?gcol:V.white)+'" stroke="'+(on?gcol:'rgba(30,37,48,0.45)')+'" stroke-width="1.4"/>'+(on?'<text x="'+(bx+11)+'" y="'+(cbY2+17)+'" text-anchor="middle" font-family="DM Mono" '+fz('m',18,null,null)+' fill="#FFFFFF">\u2713</text>':'')+'<text x="'+(bx+30)+'" y="'+(cbY2+17)+'" font-family="DM Mono" '+fz('m',18,0.2,null)+' fill="'+(on?gcol:INK)+'" opacity="'+(on?'1':'0.7')+'">'+escS(fmt(at).toUpperCase().replace(',',''))+'</text></g>'});
+}else{s2+='<text x="'+(mx+22)+'" y="'+(cbY2+16)+'" font-family="DM Mono" '+fz('m',18,1.2,null)+' fill="'+INK+'" opacity="0.6">COMPARE:</text>';
 assessGhostOffer.forEach(function(at,k){var ry2=cbY2+30+k*36,on=!!assessGhostSel[at],gcol=V.gthreads[k]||INK;
-s2+='<g id="aghost-'+k+'" class="bd-click bd-flat"><rect x="'+(mx+22)+'" y="'+ry2+'" width="22" height="22" rx="4" fill="'+(on?gcol:V.white)+'" stroke="'+(on?gcol:'rgba(30,37,48,0.45)')+'" stroke-width="1.4"/>'+(on?'<text x="'+(mx+33)+'" y="'+(ry2+17)+'" text-anchor="middle" font-family="DM Mono" font-size="18" fill="#FFFFFF">\u2713</text>':'')+'<text x="'+(mx+54)+'" y="'+(ry2+17)+'" font-family="DM Mono" font-size="18" letter-spacing="0.2" fill="'+(on?gcol:INK)+'" opacity="'+(on?'1':'0.7')+'">'+escS(fmt(at).toUpperCase().replace(',',''))+'</text></g>'});
+s2+='<g id="aghost-'+k+'" class="bd-click bd-flat"><rect x="'+(mx+22)+'" y="'+ry2+'" width="22" height="22" rx="4" fill="'+(on?gcol:V.white)+'" stroke="'+(on?gcol:'rgba(30,37,48,0.45)')+'" stroke-width="1.4"/>'+(on?'<text x="'+(mx+33)+'" y="'+(ry2+17)+'" text-anchor="middle" font-family="DM Mono" '+fz('m',18,null,null)+' fill="#FFFFFF">\u2713</text>':'')+'<text x="'+(mx+54)+'" y="'+(ry2+17)+'" font-family="DM Mono" '+fz('m',18,0.2,null)+' fill="'+(on?gcol:INK)+'" opacity="'+(on?'1':'0.7')+'">'+escS(fmt(at).toUpperCase().replace(',',''))+'</text></g>'});
 }
 }
 s2+='</g>'+pin(cx,y+7,V.goldT,false);
 y+=rh+28;
 var dHead=L.two?['WHERE YOU SIT ON EACH DIMENSION']:['WHERE YOU SIT','ON EACH DIMENSION'];
 var dhz=42+(dHead.length-1)*26;
-var rowP=84,dWide=function(dm){return (dm.left.length+dm.right.length)*(19*0.6+1)+16>iw},dh=dhz+34+ASSESS_DIMS.reduce(function(a,dm){return a+rowP+(dWide(dm)?24:0)},0)+2; /* phone fix (1 Dec 2026): a pole pair too wide for one line puts the right pole on a line of its own */
+var rowP=PH?74:84,dWide=function(dm){return (dm.left.length+dm.right.length)*(PH?15*0.6+0.5:19*0.6+1)+16>iw},dh=dhz+34+ASSESS_DIMS.reduce(function(a,dm){return a+rowP+(dWide(dm)?(PH?20:24):0)},0)+2; /* phone fix (1 Dec 2026): a pole pair too wide for one line puts the right pole on a line of its own */
 s2+='<g transform="rotate(0.3 '+cx+' '+(y+dh/2)+')"><g filter="url(#cardsh)">'+bdCardRect(mx,y,cw,dh,V.white,false)+'</g>'+railBar(mx,y,cw,V.p1);
-dHead.forEach(function(hln,hi){s2+='<text x="'+(mx+22)+'" y="'+(y+42+hi*26)+'" font-family="Cormorant Garamond" font-size="18" font-weight="500" letter-spacing="2.4" fill="'+INK+'">'+hln+'</text>'});
-var dOff=0;ASSESS_DIMS.forEach(function(dm,i){var dy=y+dhz+50+i*rowP+dOff,sc=scores[dm.id],dw2=dWide(dm)?24:0;dOff+=dw2;
-s2+='<text x="'+inx+'" y="'+dy+'" font-family="DM Mono" font-size="19" letter-spacing="1" fill="'+(sc<=40?V[dm.ck]:INK)+'" opacity="'+(sc<=40?1:0.55)+'">'+dm.left.toUpperCase()+'</text>';
-s2+='<text x="'+(inx+iw)+'" y="'+(dy+dw2)+'" font-family="DM Mono" font-size="19" letter-spacing="1" text-anchor="end" fill="'+(sc>=60?V[dm.ck]:INK)+'" opacity="'+(sc>=60?1:0.55)+'">'+dm.right.toUpperCase()+'</text>';
-s2+=bdDimRuler(inx+24,dy+dw2+26,iw-48,dm,sc,1,true)});
+dHead.forEach(function(hln,hi){s2+='<text x="'+(mx+22)+'" y="'+(y+42+hi*26)+'" font-family="Cormorant Garamond" '+fz('s',18,2.4,'500')+' fill="'+INK+'">'+hln+'</text>'});
+var dOff=0;ASSESS_DIMS.forEach(function(dm,i){var dy=y+dhz+50+i*rowP+dOff,sc=scores[dm.id],dw2=dWide(dm)?(PH?20:24):0;dOff+=dw2;
+s2+='<text x="'+inx+'" y="'+dy+'" font-family="DM Mono" '+fz('m',19,1,null)+' fill="'+(sc<=40?V[dm.ck]:INK)+'" opacity="'+(sc<=40?1:0.55)+'">'+dm.left.toUpperCase()+'</text>';
+s2+='<text x="'+(inx+iw)+'" y="'+(dy+dw2)+'" font-family="DM Mono" '+fz('m',19,1,null)+' text-anchor="end" fill="'+(sc>=60?V[dm.ck]:INK)+'" opacity="'+(sc>=60?1:0.55)+'">'+dm.right.toUpperCase()+'</text>';
+s2+=bdDimRuler(inx+24,dy+dw2+(PH?22:26),iw-48,dm,sc,1,PH?2:true)});
 s2+='</g>'+pin(cx,y+7,V.p1,false);
 y+=dh+40;
-s2+='<text x="'+mx+'" y="'+y+'" font-family="Cormorant Garamond" font-size="18" font-weight="500" letter-spacing="2.4" fill="'+INK+'">HOW YOU DECIDE \u2014 IN WORDS</text>';
+s2+='<text x="'+mx+'" y="'+y+'" font-family="Cormorant Garamond" '+fz('s',18,2.4,'500')+' fill="'+INK+'">HOW YOU DECIDE \u2014 IN WORDS</text>';
 y+=34;
 var colW=L.two?(cw-20)/2:cw;
 var nitems=ASSESS_DIMS.map(function(dm){var sc=scores[dm.id];
 var idx=sc<=33?0:sc>=67?2:1;
 var label=sc<=40?dm.left:sc>=60?dm.right:dm.left+' / '+dm.right;
-return {dm:dm,label:label,lines:wrapText(ASSESS_NARR[dm.id][idx],colW-36,99,18,0),head:nHead(dm,label)}});
+return {dm:dm,label:label,lines:wrapText(ASSESS_NARR[dm.id][idx],colW-36,99,TB,0),head:nHead(dm,label)}});
 /* phone fix (1 Dec 2026): a heading wider than the card ("BROAD-RESPONSIBILITY / DEFINED-ROLE") breaks after the slash */
-function nHead(dm,label){var t=dm.icon+'  '+label.toUpperCase();return (t.length*10.8>colW-36&&label.indexOf(' / ')>0)?[dm.icon+'  '+dm.left.toUpperCase()+' /',dm.right.toUpperCase()]:[t]}
+function nHead(dm,label){var t=dm.icon+'  '+label.toUpperCase();return (t.length*(PH?9.4:10.8)>colW-36&&label.indexOf(' / ')>0)?[dm.icon+'  '+dm.left.toUpperCase()+' /',dm.right.toUpperCase()]:[t]}
 function ncard(it,cxp,cyp,hh,rot){
 var o='<g transform="rotate('+rot+' '+(cxp+colW/2)+' '+(cyp+hh/2)+')"><g filter="url(#cardsh)">'+bdCardRect(cxp,cyp,colW,hh,V.white,false)+'</g>'+railBar(cxp,cyp,colW,V[it.dm.ck]);
-it.head.forEach(function(hl,hk){o+='<text x="'+(cxp+18)+'" y="'+(cyp+34+hk*24)+'" font-family="Cormorant Garamond" font-size="18" font-weight="500" letter-spacing="1.4" fill="'+V[it.dm.ck]+'">'+hl+'</text>'});var hx=(it.head.length-1)*24;
-it.lines.forEach(function(ln,li){o+='<text x="'+(cxp+18)+'" y="'+(cyp+60+hx+li*26)+'" font-family="Helvetica Neue,Arial" font-size="18" fill="'+INK+'" opacity="0.88">'+escS(ln)+'</text>'});
+it.head.forEach(function(hl,hk){o+='<text x="'+(cxp+18)+'" y="'+(cyp+34+hk*24)+'" font-family="Cormorant Garamond" '+fz('s',18,1.4,'500')+' fill="'+V[it.dm.ck]+'">'+hl+'</text>'});var hx=(it.head.length-1)*24;
+it.lines.forEach(function(ln,li){o+='<text x="'+(cxp+18)+'" y="'+(cyp+60+hx+li*TBL)+'" font-family="Helvetica Neue,Arial" '+fz('b',18,null,null)+' fill="'+INK+'" opacity="0.88">'+escS(ln)+'</text>'});
 return o+'</g>'+pin(cxp+colW/2,cyp+6,V[it.dm.ck],false)}
 if(L.two){
 for(var r0=0;r0<3;r0++){var ri=nitems.slice(r0*2,r0*2+2);if(!ri.length)break;
-var hh=0;ri.forEach(function(it){hh=Math.max(hh,60+it.lines.length*26+18+(it.head.length-1)*24)});
+var hh=0;ri.forEach(function(it){hh=Math.max(hh,60+it.lines.length*TBL+18+(it.head.length-1)*24)});
 ri.forEach(function(it,ci){var cxp=(ri.length===1)?mx+(cw-colW)/2:mx+ci*(colW+20);
 s2+=ncard(it,cxp,y,hh,(ci%2?0.35:-0.35))});
 y+=hh+16}
 y+=14;
 }else{
-nitems.forEach(function(it,i){var hh=60+it.lines.length*26+18+(it.head.length-1)*24;
+nitems.forEach(function(it,i){var hh=60+it.lines.length*TBL+18+(it.head.length-1)*24;
 s2+=ncard(it,mx,y,hh,(i%2?0.3:-0.3));y+=hh+16});
 y+=14}
 var tips=assessGuidanceTips(scores);
-var tipsW=tips.map(function(t2){return wrapText(t2,cw-52,99,18,0)});
-var tipH=0;tipsW.forEach(function(Ls,ti){tipH+=Ls.length*30;if(ti<tipsW.length-1)tipH+=16});
+var tipsW=tips.map(function(t2){return wrapText(t2,cw-52,99,TB,0)});
+var tipH=0;tipsW.forEach(function(Ls,ti){tipH+=Ls.length*TTL;if(ti<tipsW.length-1)tipH+=16});
 var gH=76+tipH+26;
 s2+='<g transform="rotate(-0.3 '+cx+' '+(y+gH/2)+')"><g filter="url(#cardsh)">'+bdCardRect(mx,y,cw,gH,V.white,false)+'</g>'+railBar(mx,y,cw,V.goldT);
-s2+='<text x="'+(mx+22)+'" y="'+(y+42)+'" font-family="Cormorant Garamond" font-size="18" font-weight="500" letter-spacing="2.4" fill="'+V.goldT+'">WHAT THIS MEANS IN PRACTICE</text>';
+s2+='<text x="'+(mx+22)+'" y="'+(y+42)+'" font-family="Cormorant Garamond" '+fz('s',18,2.4,'500')+' fill="'+V.goldT+'">WHAT THIS MEANS IN PRACTICE</text>';
 var ty2=y+76;
-tipsW.forEach(function(Ls,ti){Ls.forEach(function(ln){s2+='<text x="'+inx+'" y="'+ty2+'" font-family="Helvetica Neue,Arial" font-size="18" fill="'+INK+'" opacity="0.9">'+escS(ln)+'</text>';ty2+=30});if(ti<tipsW.length-1)ty2+=16});
+tipsW.forEach(function(Ls,ti){Ls.forEach(function(ln){s2+='<text x="'+inx+'" y="'+ty2+'" font-family="Helvetica Neue,Arial" '+fz('b',18,null,null)+' fill="'+INK+'" opacity="0.9">'+escS(ln)+'</text>';ty2+=TTL});if(ti<tipsW.length-1)ty2+=16});
 s2+='</g>'+pin(cx,y+7,V.goldT,false);
 y+=gH+28;
 if(hist.length>=2){
 var rows=hist.map(function(e,i){var isLatest=(i===hist.length-1);return {e:e,latest:isLatest,h:(!L.two&&isLatest)?84:56}});
 var hH=80+rows.reduce(function(a,b){return a+b.h},0)+8;
 s2+='<g transform="rotate(0.3 '+cx+' '+(y+hH/2)+')"><g filter="url(#cardsh)">'+bdCardRect(mx,y,cw,hH,V.white,false)+'</g>'+railBar(mx,y,cw,V.slate);
-s2+='<text x="'+(mx+22)+'" y="'+(y+42)+'" font-family="Cormorant Garamond" font-size="18" font-weight="500" letter-spacing="2.4" fill="'+V.slate+'">PAST ASSESSMENTS</text>';
+s2+='<text x="'+(mx+22)+'" y="'+(y+42)+'" font-family="Cormorant Garamond" '+fz('s',18,2.4,'500')+' fill="'+V.slate+'">PAST ASSESSMENTS</text>';
 var ey=y+86;
 var shownI2=rows.length-1;if(viewing)rows.forEach(function(r2,i2){if(r2.e._at===viewing._at)shownI2=i2});
 rows.forEach(function(r,i){var isShown=(i===shownI2),vw=L.two?110:84,dw=L.two?130:96;
-s2+='<text x="'+inx+'" y="'+ey+'" font-family="DM Mono" font-size="18" fill="'+INK+'">'+escS(r.e.dateStr)+(r.latest?'  \u00B7 LATEST':'')+'</text>';
-if(isShown){if(L.two)s2+='<text x="'+(inx+iw)+'" y="'+ey+'" font-family="DM Mono" font-size="18" letter-spacing="1" text-anchor="end" fill="'+INK+'" opacity="0.5">SHOWING NOW</text>';
-else s2+='<text x="'+inx+'" y="'+(ey+28)+'" font-family="DM Mono" font-size="18" letter-spacing="1" fill="'+INK+'" opacity="0.5">SHOWING NOW</text>'} /* ruled July 29: tags the row actually on screen */
-else s2+='<g id="ahist-'+(r.latest?'latest':i)+'" class="bd-click bd-flat"><rect x="'+(inx+iw-(r.latest?vw:vw+dw+10))+'" y="'+(ey-24)+'" width="'+vw+'" height="38" rx="19" fill="'+V.white+'" stroke="rgba(30,37,48,0.3)"/><text x="'+(inx+iw-(r.latest?vw:vw+dw+10)+vw/2)+'" y="'+(ey+1)+'" font-family="DM Mono" font-size="18" letter-spacing="1.5" text-anchor="middle" fill="'+INK+'">VIEW</text></g>';
-if(!r.latest)s2+='<g id="adel-'+i+'" class="bd-click bd-flat"><rect x="'+(inx+iw-dw)+'" y="'+(ey-24)+'" width="'+dw+'" height="38" rx="19" fill="'+V.white+'" stroke="'+V.red+'" stroke-opacity="0.6"/><text x="'+(inx+iw-dw/2)+'" y="'+(ey+1)+'" font-family="DM Mono" font-size="18" letter-spacing="1.5" text-anchor="middle" fill="'+V.red+'">DELETE</text></g>'; /* ruled July 29 */
+s2+='<text x="'+inx+'" y="'+ey+'" font-family="DM Mono" '+fz('m',18,null,null)+' fill="'+INK+'">'+escS(r.e.dateStr)+(r.latest?'  \u00B7 LATEST':'')+'</text>';
+if(isShown){if(L.two)s2+='<text x="'+(inx+iw)+'" y="'+ey+'" font-family="DM Mono" '+fz('m',18,1,null)+' text-anchor="end" fill="'+INK+'" opacity="0.5">SHOWING NOW</text>';
+else s2+='<text x="'+inx+'" y="'+(ey+28)+'" font-family="DM Mono" '+fz('m',18,1,null)+' fill="'+INK+'" opacity="0.5">SHOWING NOW</text>'} /* ruled July 29: tags the row actually on screen */
+else s2+='<g id="ahist-'+(r.latest?'latest':i)+'" class="bd-click bd-flat"><rect x="'+(inx+iw-(r.latest?vw:vw+dw+10))+'" y="'+(ey-24)+'" width="'+vw+'" height="38" rx="19" fill="'+V.white+'" stroke="rgba(30,37,48,0.3)"/><text x="'+(inx+iw-(r.latest?vw:vw+dw+10)+vw/2)+'" y="'+(ey+1)+'" font-family="DM Mono" '+fz('m',18,1.5,null)+' text-anchor="middle" fill="'+INK+'">VIEW</text></g>';
+if(!r.latest)s2+='<g id="adel-'+i+'" class="bd-click bd-flat"><rect x="'+(inx+iw-dw)+'" y="'+(ey-24)+'" width="'+dw+'" height="38" rx="19" fill="'+V.white+'" stroke="'+V.red+'" stroke-opacity="0.6"/><text x="'+(inx+iw-dw/2)+'" y="'+(ey+1)+'" font-family="DM Mono" '+fz('m',18,1.5,null)+' text-anchor="middle" fill="'+V.red+'">DELETE</text></g>'; /* ruled July 29 */
 if(i<rows.length-1)s2+='<line x1="'+inx+'" y1="'+(ey+r.h-40)+'" x2="'+(inx+iw)+'" y2="'+(ey+r.h-40)+'" stroke="rgba(30,37,48,0.1)"/>';
 ey+=r.h});
 s2+='</g>'+pin(cx,y+7,V.slate,false);
 y+=hH+30;
 }
 if(!viewing){
-s2+=bdPageTab('assessRetake',mx,y,'\u21BB  RETAKE ASSESSMENT',280,46,18);
-if(L.two)s2+='<text x="'+(mx+310)+'" y="'+(y+29)+'" font-family="DM Mono" font-size="18" letter-spacing="1.5" fill="'+INK+'" opacity="0.6">COMPLETED '+escS(st.dateStr||'')+'</text>';
-else{y+=66;s2+='<text x="'+mx+'" y="'+(y+12)+'" font-family="DM Mono" font-size="18" letter-spacing="1.5" fill="'+INK+'" opacity="0.6">COMPLETED '+escS(st.dateStr||'')+'</text>';y+=12}
+s2+=bdPageTab('assessRetake',mx,y,'\u21BB  RETAKE ASSESSMENT',280,46,TM);
+if(L.two)s2+='<text x="'+(mx+310)+'" y="'+(y+29)+'" font-family="DM Mono" '+fz('m',18,1.5,null)+' fill="'+INK+'" opacity="0.6">COMPLETED '+escS(st.dateStr||'')+'</text>';
+else{y+=66;s2+='<text x="'+mx+'" y="'+(y+12)+'" font-family="DM Mono" '+fz('m',18,1.5,null)+' fill="'+INK+'" opacity="0.6">COMPLETED '+escS(st.dateStr||'')+'</text>';y+=12}
 y+=50;
 }
 var Ht=y+30;
