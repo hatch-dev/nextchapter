@@ -2520,7 +2520,7 @@ debrief:{title:'Expert <em>Debrief</em>',colorK:'FOREST',sub:'How this one is bu
   document.getElementById('focusInner').innerHTML=h;
   var ta=document.getElementById('focusTa');
   if(ta){ta.addEventListener('input',function(){setField(q,ta.value);ta.closest('.flow-q').classList.toggle('answered',!!ta.value.trim());refreshFocusChrome()});
-  setTimeout(function(){ta.focus()},60);}
+  if(window.matchMedia&&matchMedia('(max-width:600px)').matches){var _fb=document.getElementById('focusBg');if(_fb&&!_fb.classList.contains('open'))document.getElementById('focusCard').scrollTop=0}else setTimeout(function(){ta.focus()},60); /* phones (1 Dec 2026): open at the top. Focusing the answer box scrolled the sheet down to it and raised the keyboard over the content; the reader taps the box when ready. */}
   }
 
   function cardRect(key){var g=document.getElementById('card-'+key);if(!g||!g.getBoundingClientRect)return null;var r=g.getBoundingClientRect();return(r&&r.width>4)?r:null}

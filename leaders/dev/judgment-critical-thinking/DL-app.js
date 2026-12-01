@@ -2621,7 +2621,7 @@ if(!ready)h+='<p class="flow-done-helper">Answer each question to file this sect
 document.getElementById('focusInner').innerHTML=h;
 var ta=document.getElementById('focusTa');
 ta.addEventListener('input',function(){setField(q,ta.value);ta.closest('.flow-q').classList.toggle('answered',!!ta.value.trim());refreshFocusChrome()});
-setTimeout(function(){ta.focus()},60);
+if(window.matchMedia&&matchMedia('(max-width:600px)').matches){var _fb=document.getElementById('focusBg');if(_fb&&!_fb.classList.contains('open'))document.getElementById('focusCard').scrollTop=0}else setTimeout(function(){ta.focus()},60); /* phones (1 Dec 2026): open at the top. Focusing the answer box scrolled the sheet down to it and raised the keyboard over the content; the reader taps the box when ready. */
 }
 function refreshFocusChrome(){var s=SECTIONS[focusSec];var dots=document.querySelectorAll('.flow-progress-dot');s.qs.forEach(function(qq,i){if(dots[i])dots[i].classList.toggle('filled',!!fieldVal(qq))});
 var btn=document.getElementById('focusDone');if(btn)btn.disabled=!bdSectionDone(focusSec);
