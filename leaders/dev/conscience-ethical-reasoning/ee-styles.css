@@ -841,3 +841,32 @@ nav{padding:10px 12px;gap:6px 8px}
 .nav-user-chip{gap:5px}
 .nav-user-name{font-size:10px}
 }
+
+/* Tab row on a phone. The <=960 block above sizes .nav-tab with
+   clamp(9px, 2vw, 14px), which is 9px on every phone. Six tabs get 12px
+   (11px below 400px) with tighter spacing; same rule as the main app's
+   module stylesheet (assets/css/modules/, commit 52b1bc3). */
+@media (max-width:600px) {
+  nav {
+      padding: 10px 12px
+  }
+  /* Wrap rather than scroll: this header scrolls the row, so a tab that did
+     not fit was cut off with no sign it was there. */
+  nav .nav-tabs {
+      flex-wrap: wrap;
+      row-gap: 2px;
+      overflow-x: visible
+  }
+  nav .nav-tabs .nav-tab {
+      font-size: 12px;
+      letter-spacing: .02em;
+      padding: 5px 4px
+  }
+}
+/* 399, not 374: the first tab here is OVERVIEW, not HOME, about 25px wider. */
+@media (max-width:399px) {
+  nav .nav-tabs .nav-tab {
+      font-size: 11px;
+      padding: 5px 3px
+  }
+}
