@@ -1061,3 +1061,46 @@ nav{padding:10px 12px;gap:6px 8px}
       margin: -16px -10px 0 0
   }
 }
+
+/* Leaders: the board's part list on phones and tablets (1 Dec 2026). Below 1080px
+   the board hid its sidebar (.no-drawers, ruling R10), so a phone had no way to see
+   the parts, their progress or jump to a section. It now sits above the board: the
+   parts two to a row, and the one that is open spans the row to list its sections. */
+@media (max-width:1080px) {
+  #boardStage.no-drawers:not(.view-files) .board-layout {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px
+  }
+  #boardStage.no-drawers:not(.view-files) .drawers {
+      display: block !important;
+      width: 100%;
+      position: static;
+      top: auto
+  }
+  #boardStage.no-drawers:not(.view-files) #drawerList {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px
+  }
+  #boardStage.no-drawers:not(.view-files) .drawer {
+      margin: 0;
+      min-width: 0
+  }
+  #boardStage.no-drawers:not(.view-files) .drawer.open {
+      grid-column: 1 / -1
+  }
+  #boardStage.no-drawers:not(.view-files) .drawer.open .drawer-front {
+      transform: none
+  }
+}
+/* Two to a row the names wrapped onto three lines; tighter caps and no pull bar
+   (the n/m count stays) keep them to one or two. */
+@media (max-width:1080px) {
+  #boardStage.no-drawers:not(.view-files) #drawerList .drawer-plate {
+      letter-spacing: .04em
+  }
+  #boardStage.no-drawers:not(.view-files) #drawerList .drawer:not(.open) .drawer-pull {
+      display: none
+  }
+}
