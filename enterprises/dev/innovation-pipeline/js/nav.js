@@ -128,8 +128,13 @@
        list of doors you can walk through; one that opens onto a 403 is worse
        than one that is not there. The launchpad still lists the rest, greyed,
        because that is the screen where "not in your plan" can be explained. */
+    /* Leaders (1 Dec 2026): the switcher lists only the programs a Leaders account can
+       use now; the planned ones ("Soon") stay on the launchpad. Enterprise lists keep them. */
+    var leaderSpace = (function () { try { return !!(Modules.activeRoleKey && Modules.activeRoleKey() === 'leader'); } catch (e) { return false; } })();
     return Modules.list().filter(function (m) {
       return typeof canOpenModule !== 'function' || Modules.isActive(m.id) || canOpenModule(m.id);
+    }).filter(function (m) {
+      return !(leaderSpace && m.status === 'planned' && !Modules.isActive(m.id));
     }).map(function (m, i) {
       var isCur = Modules.isActive(m.id);
       var soon = !isCur && m.status === 'planned';   // catalogued but not built yet
