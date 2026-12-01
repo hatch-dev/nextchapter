@@ -2541,7 +2541,9 @@ debrief:{title:'Expert <em>Debrief</em>',colorK:'FOREST',sub:'How this one is bu
   var histH=(hist.length>=2)?(80+hist.length*56+20):0;
   var stackH=guideH+(histH?26+histH:0);
   var nitemsW=ASSESS_DIMS.map(function(dm){var sc=scores[dm.id];var idx=sc<=33?0:sc>=67?2:1;return wrapText(ASSESS_NARR[dm.id][idx],384,99,18,0)});
-  var nhW=nitemsW.map(function(Lw){return Math.max(218,58+Lw.length*26+16)});
+  /* desktop (1 Dec 2026): a heading wider than its 420u card ("BROAD-RESPONSIBILITY / DEFINED-ROLE") ran into the next card; it breaks after the slash and the card grows a line */
+var nHeadW=ASSESS_DIMS.map(function(dm){var sc=scores[dm.id],label=sc<=40?dm.left:sc>=60?dm.right:dm.left+' / '+dm.right,t=dm.icon+'  '+label.toUpperCase();return (t.length*12>384&&label.indexOf(' / ')>0)?[dm.icon+'  '+dm.left.toUpperCase()+' /',dm.right.toUpperCase()]:[t]});
+var nhW=nitemsW.map(function(Lw,ni){return Math.max(218,58+Lw.length*26+16+(nHeadW[ni].length-1)*26)});
   var nRow1=Math.max(nhW[0],nhW[1],nhW[2]),nRow2=Math.max(nhW[3],nhW[4]);
   var ry=viewing?170:140,_gN=assessGhosts(viewing?viewing.completedAt:((data.assessment||{}).completedAt)).length,cardH=560+(_gN?30:0); /* +30 when there is something to compare: the legend takes its own label row (1 Dec 2026) */
   var ny=ry+cardH+56,gy=ny+22+nRow1+24+nRow2+30,fy=gy+stackH+34;
@@ -2567,7 +2569,7 @@ debrief:{title:'Expert <em>Debrief</em>',colorK:'FOREST',sub:'How this one is bu
   ASSESS_DIMS.forEach(function(dm,i){var dy=ry+108+i*92,sc=scores[dm.id];
   s+='<text x="806" y="'+dy+'" font-family="DM Mono" font-size="19" letter-spacing="1" fill="'+(sc<=40?V[dm.ck]:INK)+'" opacity="'+(sc<=40?1:0.55)+'">'+dm.left.toUpperCase()+'</text>';
   s+='<text x="1374" y="'+dy+'" font-family="DM Mono" font-size="19" letter-spacing="1" text-anchor="end" fill="'+(sc>=60?V[dm.ck]:INK)+'" opacity="'+(sc>=60?1:0.55)+'">'+dm.right.toUpperCase()+'</text>';
-  s+=bdDimRuler(806,dy+28,568,dm,sc,1);
+  s+=bdDimRuler(806,dy+28,568,dm,sc,1,ASSESS_DIMS.some(function(d2){return Math.max(d2.left.length,d2.right.length)*(19*0.6+1)>568/2-60})||undefined); /* desktop (1 Dec 2026): a pole name long enough to reach the centre (BROAD-RESPONSIBILITY) collided with BALANCED; such a program puts BALANCED on the number row */
   });
   s+='</g>'+pin(1060,ry+7,V.p1,false);
   s+='<text x="100" y="'+(ny)+'" font-family="Cormorant Garamond" font-size="21" font-weight="500" letter-spacing="2.4" fill="'+INK+'">HOW YOU DECIDE \u2014 IN WORDS</text>';
@@ -2578,8 +2580,8 @@ debrief:{title:'Expert <em>Debrief</em>',colorK:'FOREST',sub:'How this one is bu
   var nH=(i<3)?nRow1:nRow2;
   var lines=nitemsW[i];
   s+='<g transform="rotate('+(((i%2)?0.4:-0.4)*V.rotM)+' '+(nx+210)+' '+(nvy+nH/2)+')" >'+'<g filter="url(#cardsh)">'+bdCardRect(nx,nvy,420,nH,V.white,false)+'</g>'+railBar(nx,nvy,420,V[dm.ck]);
-  s+='<text x="'+(nx+18)+'" y="'+(nvy+34)+'" font-family="Cormorant Garamond" font-size="20" font-weight="500" letter-spacing="1.4" fill="'+V[dm.ck]+'">'+dm.icon+'  '+label.toUpperCase()+'</text>';
-  lines.forEach(function(ln,li){s+='<text x="'+(nx+18)+'" y="'+(nvy+58+li*26)+'" font-family="Helvetica Neue,Arial" font-size="18" fill="'+INK+'" opacity="0.88">'+escS(ln)+'</text>'});
+  nHeadW[i].forEach(function(hl,hk){s+='<text x="'+(nx+18)+'" y="'+(nvy+34+hk*26)+'" font-family="Cormorant Garamond" font-size="20" font-weight="500" letter-spacing="1.4" fill="'+V[dm.ck]+'">'+hl+'</text>'});var nhx=(nHeadW[i].length-1)*26;
+  lines.forEach(function(ln,li){s+='<text x="'+(nx+18)+'" y="'+(nvy+58+nhx+li*26)+'" font-family="Helvetica Neue,Arial" font-size="18" fill="'+INK+'" opacity="0.88">'+escS(ln)+'</text>'});
   s+='</g>'+pin(nx+210,nvy+6,V[dm.ck],false)});
   s+='<g transform="rotate('+(-0.3*V.rotM)+' 750 '+(gy+guideH/2)+')" >'+'<g filter="url(#cardsh)">'+bdCardRect(430,gy,640,guideH,V.white,false)+'</g>'+railBar(430,gy,640,V.goldT);
   s+='<text x="456" y="'+(gy+42)+'" font-family="Cormorant Garamond" font-size="20" font-weight="500" letter-spacing="2.4" fill="'+V.goldT+'">WHAT THIS MEANS IN PRACTICE</text>';
