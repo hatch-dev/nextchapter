@@ -1521,8 +1521,8 @@ y+=26;
 [['SELF-PERCEIVED',m.self,V.goldT,'rgba(201,154,46,0.14)'],['REVEALED IN PRACTICE',m.revealed,V.green,'rgba(27,107,90,0.12)']].forEach(function(cfg){
 s2+='<g filter="url(#cardsh)">'+bdCardRect(L.mx,y,L.cw,L.rh+96,V.white,false)+'</g>'+railBar(L.mx,y,L.cw,cfg[2]);
 s2+='<text x="'+cx+'" y="'+(y+34)+'" font-family="Cormorant Garamond" font-size="'+L.meta+'" font-weight="500" letter-spacing="2" text-anchor="middle" fill="'+cfg[2]+'">'+cfg[0]+'</text>';
-if(cfg[1])s2+=bdSignature(cx-60,y+(L.rh+96)/2+26,Math.min(L.cw-230,480),2*(L.rr+34)+96,cfg[1],[],cfg[2],L.rfs); /* ruled July 29: dashboard slabs run clean */
-else s2+='<text x="'+cx+'" y="'+(y+(L.rh+96)/2+20)+'" font-family="Cormorant Garamond" font-style="italic" font-size="18" text-anchor="middle" fill="'+INK+'" opacity="0.6">Your AI guide will generate results based on your answers when it is next connected.</text>';
+if(cfg[1])s2+=bdSignature(t==='mid'?cx-60:cx,y+(L.rh+96)/2+26,t==='mid'?Math.min(L.cw-230,480):L.cw-44,2*(L.rr+34)+96,cfg[1],[],cfg[2],L.rfs,t==='mid'?0:13); /* phone (1 Dec 2026): the slab was 170u wide, offset left, and its pole names collided; it now spans the card like the Assess results chart */ /* ruled July 29: dashboard slabs run clean */
+else{var phL=wrapText('Your AI guide will generate results based on your answers when it is next connected.',L.cw-60,4,18,0),phY=y+(L.rh+96)/2+20-(phL.length-1)*12;phL.forEach(function(ln,li){s2+='<text x="'+cx+'" y="'+(phY+li*24)+'" font-family="Cormorant Garamond" font-style="italic" font-size="18" text-anchor="middle" fill="'+INK+'" opacity="0.6">'+escS(ln)+'</text>'})} /* phone (1 Dec 2026): one line ran past the card; wrapped and centred */
 s2+=pin(cx,y+7,cfg[2],false);
 y+=L.rh+96+26});
 y+=24;}

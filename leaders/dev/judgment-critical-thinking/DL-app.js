@@ -2298,7 +2298,7 @@ y+=26;
 [['SELF-PERCEIVED',m.self,V.goldT,'rgba(232,98,26,0.14)'],['REVEALED BY DECISIONS',m.revealed,V.green,'rgba(27,107,90,0.12)']].forEach(function(cfg){
 s2+='<g filter="url(#cardsh)">'+bdCardRect(L.mx,y,L.cw,L.rh+96,V.white,false)+'</g>'+railBar(L.mx,y,L.cw,cfg[2]);
 s2+='<text x="'+cx+'" y="'+(y+34)+'" font-family="Cormorant Garamond" font-size="'+L.meta+'" font-weight="500" letter-spacing="2" text-anchor="middle" fill="'+cfg[2]+'">'+cfg[0]+'</text>';
-s2+=bdSignature(cx-60,y+(L.rh+96)/2+26,Math.min(L.cw-230,480),2*(L.rr+34)+96,cfg[1],[],cfg[2],L.rfs); /* ruled July 29: dashboard slabs run clean */
+s2+=bdSignature(t==='mid'?cx-60:cx,y+(L.rh+96)/2+26,t==='mid'?Math.min(L.cw-230,480):L.cw-44,2*(L.rr+34)+96,cfg[1],[],cfg[2],L.rfs,t==='mid'?0:13); /* phone (1 Dec 2026): the slab was 170u wide, offset left, and its pole names collided; it now spans the card like the Assess results chart */ /* ruled July 29: dashboard slabs run clean */
 s2+=pin(cx,y+7,cfg[2],false);
 y+=L.rh+96+26});
 y+=24;}
