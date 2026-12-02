@@ -8666,6 +8666,28 @@ select:focus {
   color: var(--paper)
 }
 
+/* "Forgot password?" (2 Dec 2026): under the password field, at its right
+   edge, where people look for it. The button is .entry-link; this only places it. */
+.entry-forgot {
+  display: flex;
+  justify-content: flex-end;
+  margin: -4px 0 14px
+}
+
+.entry-forgot .entry-link:hover,
+.entry-sent-again:hover {
+  color: var(--gold-text)
+}
+
+.entry-sent-help {
+  font-size: 13px
+}
+
+.entry-sent-again {
+  display: block;
+  margin: 14px auto 0
+}
+
 /* `input.` and not just `.entry-text-input`: the app-wide form rule near the
    top of this file (`textarea, input[type=text], input[type=number], select`)
    has an attribute selector, so it outweighs a bare class and was winning —

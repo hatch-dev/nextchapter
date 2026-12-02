@@ -131,6 +131,152 @@ class AuthController extends Controller
         Response::success(['ok' => true]);
     }
 
+    /* ── "Forgot password?" (2 Dec 2026) ─────────────────────────────────────────────────────────────────
+       A member gives the email address on their account and is sent a one-time link (Models\PasswordReset,
+       Core\PasswordResetMail) that opens "Choose a new password" on the program they asked from.
+
+       The answer says plainly when the address cannot be used HERE (user's ruling, 2 Dec 2026), so a person
+       is not left waiting for mail that will never come:
+         no-account     no account uses this address (sample people, is_seed, count as none)
+         no-access      the account cannot open the program whose door this is (Access::forUser, or the
+                        other role space); the program is named
+         no-credential  the account has no password yet, which stays the administrator's to set
+       That does tell a visitor which addresses have accounts, unlike sign-in (A.5.3). The per-address limit
+       is what slows anyone trying addresses: 10 requests per internet address per 15 minutes, refusals
+       included. An account is sent at most 3 links per 15 minutes; past that the reply is still "sent", and
+       nothing more is. The reply goes out before the mail is sent, so the screen never waits on the mail server. */
+
+    private const RESET_ASKED = 'password reset asked';
+    private const RESET_PER_IP = 10;
+
+    /** POST /password/forgot {email, module} */
+    public function forgotPassword(): void
+    {
+        $in     = $this->input();
+        $email  = trim((string) ($in['email'] ?? ''));
+        $module = trim((string) ($in['module'] ?? ''));
+        if ($email === '' || mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            Response::error('Enter a valid email address.', 422, ['reason' => 'bad-email']);
+        }
+        if (SignInGuard::recentFromIp(self::RESET_ASKED) >= self::RESET_PER_IP) {
+            Response::error('Too many requests. Try again in 15 minutes.', 429, ['reason' => 'locked', 'retryAfterMinutes' => SignInGuard::MINUTES]);
+        }
+
+        $matches = (new User())->findAllByEmail($email);
+        $user = count($matches) === 1 ? $matches[0] : null;
+        $org  = $user !== null ? (new Organization())->findById((int) $user['organization_id']) : null;
+        if ($org === null) $user = null;
+        /* Logged before any refusal: the per-address limit counts every attempt, not only the ones that matched. */
+        SignInGuard::log(self::RESET_ASKED, $user !== null ? (string) $user['username'] : '');
+
+        if ($user === null) {
+            Response::error('No account uses this email address.', 422, ['reason' => 'no-account']);
+        }
+        $door = \Core\Catalogue::module($module);
+        if ($door !== null && !$this->canOpen($user, $org, $module, $door)) {
+            Response::error('This email address does not have access to ' . ($door['name'] ?? 'this program') . '.', 422, ['reason' => 'no-access']);
+        }
+        if ((string) ($user['pin_hash'] ?? '') === '') {
+            Response::error('This account has no sign-in yet. Ask your administrator to set a password.', 422, ['reason' => 'no-credential']);
+        }
+
+        $this->respondThenContinue(['ok' => true]);
+
+        try {
+            $resets = new \Models\PasswordReset();
+            if ($resets->recentFor((string) $user['public_id']) >= \Models\PasswordReset::PER_ACCOUNT) {
+                SignInGuard::log('password reset not sent: limit', (string) $user['username']);
+                return;
+            }
+            $moduleId = $this->resetModule($module, (string) ($org['account_type'] ?? 'enterprise'));
+            $token  = $resets->issue((string) $user['public_id'], $moduleId, SignInGuard::ip());
+            $url    = rtrim(\Core\Catalogue::moduleUrl((string) $moduleId), '/') . '/reset?token=' . $token;
+            $status = \Core\PasswordResetMail::send($user, $org, $url);
+            SignInGuard::log($status === 'sent' ? 'password reset sent' : 'password reset ' . $status, (string) $user['username']);
+        } catch (\Throwable $e) {
+            error_log('password reset could not be sent: ' . $e->getMessage());
+        }
+    }
+
+    /** POST /password/reset/check {token} — whether a link still works, so the screen can say so before anything is typed. */
+    public function checkReset(): void
+    {
+        $in = $this->input();
+        $row = (new \Models\PasswordReset())->usable((string) ($in['token'] ?? ''));
+        Response::success(['ok' => true, 'valid' => $row !== null]);
+    }
+
+    /** POST /password/reset {token, password} — choose a new password with a link from the email. */
+    public function resetPassword(): void
+    {
+        $in     = $this->input();
+        $token  = (string) ($in['token'] ?? '');
+        $next   = (string) ($in['password'] ?? '');
+        $resets = new \Models\PasswordReset();
+        $row    = $resets->usable($token);
+        if ($row === null) {
+            Response::error('This link has expired or has already been used. Ask for a new one.', 410, ['reason' => 'expired']);
+        }
+        $problem = Password::problem($next);
+        if ($problem !== '') {
+            Response::error($problem === 'common' ? 'That password is too common. Choose another.' : 'That password does not meet the rule.', 422, ['reason' => $problem]);
+        }
+        $users = new User();
+        $user  = $users->findByPublicId((string) $row['user_public_id']);
+        if ($user === null || !$resets->claim($token)) {
+            Response::error('This link has expired or has already been used. Ask for a new one.', 410, ['reason' => 'expired']);
+        }
+        $pid = (string) $user['public_id'];
+        $users->setPassword($pid, Password::hash($next), false);
+        $resets->spendAllFor($pid);                          /* any other link they were sent stops working */
+        Session::endAllFor($pid);                            /* 6.1.3: a new password ends every session */
+        SignInGuard::succeeded((string) $user['username']);  /* a lockout from the forgotten password is over */
+        SignInGuard::log('password reset', (string) $user['username']);
+        Response::success(['ok' => true, 'username' => (string) $user['username']]);
+    }
+
+    /** Whether this member may open the program whose door they asked from: its role space, then their access. */
+    private function canOpen(array $user, array $org, string $moduleId, array $door): bool
+    {
+        if (($door['role_key'] ?? '') !== (string) ($org['account_type'] ?? 'enterprise')) return false;
+        $mine = (new \Models\Access())->forUser((string) $user['public_id'], (int) $user['organization_id']);
+        return in_array($moduleId, $mine, true);
+    }
+
+    /**
+     * The program the link should open: the one asked from, when it belongs to this person's role space;
+     * otherwise the first live program of that space. A Leaders door must never send an Enterprise member's
+     * link to itself, or the other way round.
+     */
+    private function resetModule(string $asked, string $role): ?string
+    {
+        $m = \Core\Catalogue::module($asked);
+        if ($m !== null && ($m['role_key'] ?? '') === $role) return $asked;
+        $entries = \Core\Catalogue::modules(\Core\Catalogue::modulesForRole($role));
+        foreach ($entries as $e) {
+            if (($e['status'] ?? '') === 'live') return (string) $e['id'];
+        }
+        return $entries !== [] ? (string) $entries[0]['id'] : null;
+    }
+
+    /**
+     * Send the reply now and keep working after it: the link is made and the mail sent AFTER "sent" reaches the
+     * screen, so the person never waits on the mail server.
+     */
+    private function respondThenContinue(array $data): void
+    {
+        ignore_user_abort(true);
+        $body = (string) json_encode(['success' => true, 'data' => $data], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        http_response_code(200);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Content-Length: ' . strlen($body));
+        header('Connection: close');
+        echo $body;
+        if (function_exists('fastcgi_finish_request')) { fastcgi_finish_request(); return; }
+        while (ob_get_level() > 0) ob_end_flush();
+        flush();
+    }
+
     private function refuse(string $username, string $reason): void
     {
         if (SignInGuard::failed($username)) {

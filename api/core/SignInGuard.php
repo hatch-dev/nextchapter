@@ -16,7 +16,7 @@ final class SignInGuard
     public const MINUTES = 15;
 
     private static function db(): \PDO { return Database::connection(); }
-    private static function ip(): string { return substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45); }
+    public static function ip(): string { return substr((string) ($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45); }
     private static function norm(string $u): string { return mb_strtolower((string) preg_replace('/\s+/u', '', $u), 'UTF-8'); }   /* Sweep 4R item 1: the lock counts one username however its spaces are typed */
 
     /** Minutes still to wait, or 0 when the username may try. */
@@ -44,6 +44,14 @@ final class SignInGuard
     public static function succeeded(string $username): void
     {
         self::db()->prepare('DELETE FROM login_attempts WHERE username = ?')->execute([self::norm($username)]);
+    }
+
+    /** How many times this internet address recorded $event in the last 15 minutes ("Forgot password?" limit). */
+    public static function recentFromIp(string $event): int
+    {
+        $stmt = self::db()->prepare('SELECT COUNT(*) FROM auth_events WHERE event = ? AND ip = ? AND at > (NOW() - INTERVAL ' . self::MINUTES . ' MINUTE)');
+        $stmt->execute([$event, self::ip()]);
+        return (int) $stmt->fetchColumn();
     }
 
     public static function log(string $event, string $username): void

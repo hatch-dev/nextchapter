@@ -138,7 +138,9 @@ $boot = [
    /apps/admin is the third root address: the app-administrator's console
    across every organization, which belongs to no program either. */
 $ROOT_AUTH   = ['admin' => 'admin-login', 'signup' => 'setup'];
-$MODULE_AUTH = ['login' => 'login'];
+/* "Forgot password?" (2 Dec 2026) sits beside each program's sign-in: /forgot asks for the email address,
+   and /reset?token=… is where the emailed link lands. Neither may ever be a page id. */
+$MODULE_AUTH = ['login' => 'login', 'forgot' => 'forgot-password', 'reset' => 'reset-password'];
 
 /* ── Addresses a program used to answer at ────────────────────
    A module's `slug` is its URL and may be renamed; its `id` is storage and

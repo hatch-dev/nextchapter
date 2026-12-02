@@ -45,7 +45,8 @@
      Entry.mount(step, container)   render + hydrate the given step
                                     ('login' | 'setup' | 'admin-login'
                                      | 'admin'→admin sign-in when not yet admin
-                                     | 'choose-password')
+                                     | 'choose-password'
+                                     | 'forgot-password' | 'reset-password')
      Entry.startChoosePassword(kind, data, current)
                                     a temporary password, the administrator's
                                     first sign-in, or an old PIN (Part 5.5)
@@ -73,7 +74,7 @@
 (function () {
   'use strict';
 
-  var SCREENS = ['login', 'setup', 'admin-login', 'choose-password'];
+  var SCREENS = ['login', 'setup', 'admin-login', 'choose-password', 'forgot-password', 'reset-password'];
   var TPL = {};   // name → markup (seeded sync from the bundle, refreshed from .html over http)
 
   /* ── Templates ────────────────────────────────────────────
@@ -95,6 +96,8 @@
     if (step === 'setup') return 'setup';
     if (step === 'admin-login' || step === 'admin') return 'admin-login';
     if (step === 'choose-password') return 'choose-password';
+    if (step === 'forgot-password') return 'forgot-password';
+    if (step === 'reset-password') return 'reset-password';
     return 'login';
   }
   function isActive(name) {
@@ -244,7 +247,7 @@
      .authUrl supplies the program half for /login and roots the other two. The
      in-place path below is the unserved case (file://, the harness), where
      these URLs do not exist. */
-  var AUTH_URL = { login: 'login', setup: 'signup', 'admin-login': 'admin' };
+  var AUTH_URL = { login: 'login', setup: 'signup', 'admin-login': 'admin', 'forgot-password': 'forgot', 'reset-password': 'reset' };
   function gotoStep(step) {
     /* Not an entry screen: the launchpad is the way OUT of the admin console's
        passcode screen, which is the one door that belongs to no program and so
@@ -265,8 +268,8 @@
       window.render();
       return;
     }
-    if (step === 'admin-login') {
-      UI.entry = { step: 'admin-login', errors: {}, err: '', busy: false };
+    if (step === 'admin-login' || step === 'forgot-password' || step === 'reset-password') {
+      UI.entry = { step: step, errors: {}, err: '', busy: false };
       window.render();
       return;
     }
@@ -297,6 +300,8 @@
     if (name === 'login') hydrateLogin(container, form);
     else if (name === 'setup') hydrateSetup(container, form);
     else if (name === 'choose-password') hydrateChoose(container, form);
+    else if (name === 'forgot-password') hydrateForgot(container, form);
+    else if (name === 'reset-password') hydrateReset(container, form);
     else hydrateAdmin(container, form);
     paintErrors(container);
     if (!(UI.entry && UI.entry.busy)) focusFirst(container);
@@ -329,6 +334,8 @@
        program had its own sign-up; it now leads to the one shared form, where
        Enterprise or Leaders is the first question, and promising one of them on
        the way in would be a promise the next screen re-opens. */
+    /* Back from "Forgot password?": the reset screen left the username for this one sign-in. */
+    if (!e.user) { try { var ru = sessionStorage.getItem('nc-reset-user'); if (ru) { e.user = ru; sessionStorage.removeItem('nc-reset-user'); } } catch (x) { } }
     setVal(c, '#loginUser', e.user);            // a password is never restored (never held in state)
     var rem = c.querySelector('#loginRemember');
     if (rem) { rem.checked = !!e.remember; rem.addEventListener('change', function () { E().remember = rem.checked; }); }
@@ -468,6 +475,125 @@
     try { Auth.serverSignOut(); } catch (x) { }
     Auth.clearSession();
     gotoStep('login');
+  }
+
+  /* ── Forgot password? (2 Dec 2026) ────────────────────────────
+     Two screens beside each program's sign-in:
+       /forgot          the email address on the account → a one-time link
+       /reset?token=…   where that link lands: choose a new password
+     /forgot refuses an address that cannot be used at this door — no account,
+     no access to this program, or no password yet — and the refusal shows
+     under the email field. See AuthController::forgotPassword. Calls back like Auth's own requests:
+     the server's data plus ok, or {ok:false, status, reason, message}. */
+  function authPost(path, body, cb) {
+    try {
+      fetch(API_BASE + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(body) })
+        .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j || {} }; }, function () { return { status: r.status, body: {} }; }); })
+        .then(function (res) {
+          var b = res.body || {};
+          if (res.status >= 200 && res.status < 300 && b.success) {
+            var d = b.data || {}, out = { ok: true };
+            for (var k in d) { if (d.hasOwnProperty(k)) out[k] = d[k]; }
+            cb(out); return;
+          }
+          cb({ ok: false, status: res.status, reason: b.reason || 'error', message: b.message || '' });
+        }, function () { cb({ ok: false, reason: 'network' }); });
+    } catch (x) { cb({ ok: false, reason: 'network' }); }
+  }
+  var EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  function hydrateForgot(c, form) {
+    var e = E();
+    setVal(c, '#forgotEmail', e.email);
+    showSlot(c, 'ask', !e.sent);
+    showSlot(c, 'sent', !!e.sent);
+    var shown = c.querySelector('[data-slot="sent-email"]');
+    if (shown) shown.textContent = e.email || '';
+    var again = c.querySelector('[data-again]');
+    if (again) again.addEventListener('click', function () { var s = E(); s.sent = false; s.email = ''; s.errors = {}; s.err = ''; window.render(); });
+    applyBusy(c, e.busy, 'Sending…', 'Send link &rarr;');
+    if (form) form.addEventListener('submit', function (ev) { ev.preventDefault(); submitForgot(c); });
+  }
+  function submitForgot(c) {
+    var e = E(); if (e.step !== 'forgot-password' || e.busy) return;
+    var email = val(c, '#forgotEmail');
+    e.email = email;
+    if (!email) { e.errors = { email: 'Enter your email address.' }; e.err = ''; window.render(); return; }
+    if (!EMAIL_SHAPE.test(email)) { e.errors = { email: 'Enter a valid email address.' }; e.err = ''; window.render(); return; }
+    e.errors = {}; e.err = ''; e.busy = true; window.render();
+    var m = doorModule();
+    authPost('/password/forgot', { email: email, module: (m && m.id) || '' }, function (res) {
+      if (!UI.entry || UI.entry.step !== 'forgot-password') return;
+      UI.entry.busy = false;
+      if (res.ok) { UI.entry.sent = true; window.render(); return; }
+      if (res.reason === 'bad-email') UI.entry.errors = { email: 'Enter a valid email address.' };
+      /* The address cannot be used at this door: no account, no access to this program, or no password yet. */
+      else if (res.reason === 'no-account' || res.reason === 'no-access' || res.reason === 'no-credential') UI.entry.errors = { email: res.message };
+      else if (res.reason === 'network') UI.entry.err = 'Could not reach the server. Check your connection and try again.';
+      else UI.entry.err = res.message || 'Could not send the link. Try again.';
+      window.render();
+    });
+  }
+
+  /* The token is a credential, so it leaves the address bar (and the browser's
+     history) as soon as it is read. sessionStorage keeps it for this tab only,
+     so a refresh before saving still works; it is dropped once spent. */
+  var RESET_KEY = 'nc-reset-token';
+  function readResetToken() {
+    var t = '';
+    try { t = (new URLSearchParams(location.search)).get('token') || ''; } catch (x) { }
+    if (t) {
+      try { sessionStorage.setItem(RESET_KEY, t); } catch (x) { }
+      try { if (history.replaceState) history.replaceState(history.state, '', location.pathname + location.hash); } catch (x) { }
+      return t;
+    }
+    try { return sessionStorage.getItem(RESET_KEY) || ''; } catch (x) { return ''; }
+  }
+  function hydrateReset(c, form) {
+    var e = E();
+    if (e.token === undefined) e.token = readResetToken();
+    if (!e.phase) {
+      /* Checked before anything is typed, so an expired link says so at once. */
+      e.phase = /^[0-9a-f]{64}$/i.test(e.token) ? 'checking' : 'invalid';
+      if (e.phase === 'checking') {
+        authPost('/password/reset/check', { token: e.token }, function (res) {
+          if (!UI.entry || UI.entry.step !== 'reset-password' || UI.entry.phase !== 'checking') return;
+          /* Unreachable is not "expired": show the form, and saving says what went wrong. */
+          UI.entry.phase = res.ok ? (res.valid ? 'form' : 'invalid') : (res.reason === 'network' ? 'form' : 'invalid');
+          window.render();
+        });
+      }
+    }
+    ['checking', 'form', 'invalid', 'done'].forEach(function (p) { showSlot(c, p, e.phase === p); });
+    var title = c.querySelector('[data-slot="title"]');
+    if (title && e.phase === 'invalid') title.innerHTML = 'Link <em>expired</em>';
+    if (title && e.phase === 'done') title.innerHTML = 'Password <em>changed</em>';
+    applyBusy(c, e.busy, 'Saving…', 'Save password');
+    if (form) form.addEventListener('submit', function (ev) { ev.preventDefault(); submitReset(c); });
+  }
+  function submitReset(c) {
+    var e = E(); if (e.step !== 'reset-password' || e.phase !== 'form' || e.busy) return;
+    var a = c.querySelector('#resetPassword'), b = c.querySelector('#resetConfirm');
+    var p1 = a ? a.value : '', p2 = b ? b.value : '';
+    var prob = passwordProblem(p1);
+    if (prob) { e.errors = { password: prob }; e.err = ''; window.render(); return; }
+    if (p1 !== p2) { e.errors = { confirm: 'The two passwords do not match.' }; e.err = ''; window.render(); return; }
+    e.errors = {}; e.err = ''; e.busy = true; window.render();
+    authPost('/password/reset', { token: e.token, password: p1 }, function (res) {
+      if (!UI.entry || UI.entry.step !== 'reset-password') return;
+      UI.entry.busy = false;
+      if (res.ok) {
+        try { sessionStorage.removeItem(RESET_KEY); } catch (x) { }
+        /* Sign-in opens with the username filled in (hydrateLogin). */
+        try { if (res.username) sessionStorage.setItem('nc-reset-user', res.username); } catch (x) { }
+        UI.entry.phase = 'done'; window.render(); return;
+      }
+      if (res.reason === 'expired') { try { sessionStorage.removeItem(RESET_KEY); } catch (x) { } UI.entry.phase = 'invalid'; window.render(); return; }
+      if (res.reason === 'weak' || res.reason === 'common') UI.entry.errors = { password: authRefusal(res, p1) };
+      else if (res.reason === 'network') UI.entry.err = 'Could not reach the server. Check your connection and try again.';
+      else UI.entry.err = res.message || 'Could not save your password. Try again.';
+      window.render();
+    });
   }
 
   /* ── Sign up ──────────────────────────────────────────────── */

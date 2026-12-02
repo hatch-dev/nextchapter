@@ -32,6 +32,10 @@ $router->post('/session',  [AuthController::class, 'login']);
 $router->get('/session',   [AuthController::class, 'current']);
 $router->post('/sign-out', [AuthController::class, 'signOut']);
 $router->post('/password', [AuthController::class, 'changePassword']);
+// "Forgot password?": a one-time link by email, then a new password with it (2 Dec 2026).
+$router->post('/password/forgot',       [AuthController::class, 'forgotPassword']);
+$router->post('/password/reset/check',  [AuthController::class, 'checkReset']);
+$router->post('/password/reset',        [AuthController::class, 'resetPassword']);
 
 // The app administrator: sign-in, password, username; and a member's temporary password (6.2).
 $router->get('/admin-session',               [AdminController::class, 'status']);

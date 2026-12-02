@@ -40,6 +40,12 @@
            autocomplete="current-password" placeholder="Password" data-field="password" aria-label="Password"/>
     <div class="entry-field-err" data-err="password" role="alert"></div>
 
+    <!-- "Forgot password?" (2 Dec 2026): this program's own /forgot, where the
+         email address on the account gets a one-time link to choose a new one. -->
+    <div class="entry-forgot">
+      <button type="button" class="entry-link" data-go="forgot-password">Forgot password?</button>
+    </div>
+
     <div class="entry-err" data-err="_general" role="alert" hidden></div>
 
     <label class="entry-remember">

@@ -87,6 +87,28 @@ class User extends Model
     }
 
     /**
+     * Every account using this email address: the "Forgot password?" lookup.
+     *
+     * A list, for the same reason as findAllByUsername: uq_user_email allows
+     * at most one, and the caller refuses anything else rather than choose.
+     * The comparison ignores capitals (the column's collation does that) and
+     * the spaces around the address. Sample people (is_seed) are never matched:
+     * their addresses are made up.
+     *
+     * @return list<array<string,mixed>>
+     */
+    public function findAllByEmail(string $email): array
+    {
+        $email = trim($email);
+        if ($email === '') return [];
+        return $this->select(
+            'SELECT id, public_id, organization_id, name, username, email, pin_hash
+               FROM users WHERE email = :e AND is_seed = 0',
+            [':e' => $email]
+        );
+    }
+
+    /**
      * Every account holding this username — the sign-in lookup.
      *
      * Returns a LIST, not a row, although uq_user_username guarantees at most
