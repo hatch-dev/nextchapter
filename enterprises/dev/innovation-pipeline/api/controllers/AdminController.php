@@ -6,6 +6,8 @@ use Core\Password;
 use Core\Response;
 use Core\Session;
 use Core\SignInGuard;
+use Core\TemporaryPasswordMail;
+use Models\Access;
 use Models\AdminCredential;
 use Models\Organization;
 use Models\User;
@@ -101,6 +103,9 @@ class AdminController extends Controller
     /**
      * POST /admin/temporary-password {orgId, userId, temporary} (6.2): set a member's temporary password,
      * marked must_change. An administrator of that organization, or the app administrator (6.1.13).
+     * Only "Reset password" in the member editors calls this (a new member's goes with the add), so the
+     * member is emailed the new password (2 Dec 2026, Core\TemporaryPasswordMail). `mail` says what became
+     * of that email; the password is set whatever it says.
      */
     public function temporaryPassword(): void
     {
@@ -109,6 +114,7 @@ class AdminController extends Controller
         if ($org === null) {
             Response::error('Organization not found.', 404, ['reason' => 'no-org']);
         }
+        $me = null;
         if (!$this->isAppAdmin()) {
             $me = $this->sessionUser();
             if ($me === null || (int) $me['is_admin'] !== 1 || (int) $me['organization_id'] !== (int) $org['id']) {
@@ -128,6 +134,9 @@ class AdminController extends Controller
         $users->setPassword((string) $target['public_id'], Password::hash($temporary), true);
         Session::endAllFor((string) $target['public_id']);
         SignInGuard::log('temporary password set', (string) $target['username']);
-        Response::success(['ok' => true]);
+        $mail = TemporaryPasswordMail::send($target, $org,
+            (new Access())->forUser((string) $target['public_id'], (int) $org['id']),
+            $temporary, (string) ($me['name'] ?? ''));
+        Response::success(['ok' => true, 'mail' => $mail]);
     }
 }

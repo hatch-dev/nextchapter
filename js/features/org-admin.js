@@ -443,6 +443,7 @@ function tempPwBoxHtml(id, val, isNew, emailed) {
     + '<button type="button" class="org-btn-cancel tp-btn" onclick="tempPwNew(\'' + id + '\')" title="Generate another">New</button></div>'
     + (isNew ? '' : '<button type="button" class="adm-link tp-keep" onclick="tempPwKeep(\'' + id + '\')">Keep their current password</button>')
     + '<div class="pw-note">' + (isNew && emailed ? 'Sent in their invite email. Copy it if you would rather pass it on yourself.'
+      : !isNew ? 'Emailed to them when you save. Copy it if you would rather pass it on yourself.'   /* Reset password (2 Dec 2026) */
       : 'Copy it and give it to them.') + ' They choose their own password the first time they sign in with it.</div>';
 }
 function tempPwResetHtml(id) {
@@ -501,13 +502,25 @@ function memberAdminTickHtml(u) {
   return adminTickHtml(id, on, u.admin === true);
 }
 
-/** Send it; cb(null) on success, cb(message) otherwise. */
+/** Send it; cb(null, mail) on success, cb(message) otherwise. The server emails it to the member
+    (2 Dec 2026): `mail` is what became of that email (sent | no-address | no-transport | send-failed | queue-failed). */
 function sendTemporaryPassword(orgPublicId, userPublicId, temp, cb) {
   if (!temp) { cb(null); return; }
   if (!orgPublicId || !userPublicId) { cb('The temporary password could not be set: this member is not in the database yet.'); return; }
   Auth.setTemporaryPassword(orgPublicId, userPublicId, temp, function (res) {
-    cb(res && res.ok ? null : 'Saved, but the temporary password was not set: ' + authRefusal(res, temp));
+    cb(res && res.ok ? null : 'Saved, but the temporary password was not set: ' + authRefusal(res, temp), res && res.mail);
   });
+}
+/* What became of the reset email, in the administrator's words. The password is set either way; when the email did
+   not go, the one on screen is gone once the editor closes, so it is shown here for them to pass on. */
+function resetMailMessage(mail, who, email, temp) {
+  var by = ' Give them this temporary password yourself: ' + temp;
+  switch (mail) {
+    case 'sent': return 'Password reset. The new temporary password was emailed to ' + (email || who) + '.';
+    case 'no-address': return 'Password reset. ' + who + ' has no email address on file, so nothing was sent.' + by;
+    case 'no-transport': return 'Password reset, but no mail server is configured, so nothing was sent.' + by;
+    default: return 'Password reset, but the email to ' + (email || who) + ' could not be sent.' + by;
+  }
 }
 
 /* ── Admin: users (within any org) — all persisted to MySQL ─────────── */
@@ -625,9 +638,10 @@ function adminSaveUser(orgPublicId, userPublicId) { if (!isAppAdmin) return;   /
       var inv = res && res.data && res.data.invite;
       /* The account exists; an edited member's new temporary password follows on its own (5.7) — a new
          member's already went with the add — then report. */
-      sendTemporaryPassword(orgPublicId, savedId, isNew ? '' : v.temporary, function (problem) {
+      sendTemporaryPassword(orgPublicId, savedId, isNew ? '' : v.temporary, function (problem, mail) {
         UI.adminUserBusy = false; UI.adminUserEdit = null; UI.adminUserErr = {}; fetchAdminData();
         if (problem) { alert(problem); return; }
+        if (!isNew && v.temporary) { var rm = resetMailMessage(mail, v.name || 'This member', v.email, v.temporary); if (mail === 'sent') showToast(rm); else alert(rm); }
         // Adding a user from the console sends the same invite as adding one from
         // the Team screen; say what became of it either way.
         if (inv) showToast(inviteMessage(inv, { name: v.name, email: v.email }, !!v.temporary));
@@ -1932,10 +1946,12 @@ function saveProfile(id) {
       if (USERS.indexOf(u) < 0) USERS.push(u);   /* another editor was opened while it was being saved */
       persistRoster();
       /* Then an edited member's new temporary password, if one was typed (5.7). A new member's went with the add. */
-      sendTemporaryPassword(orgServerId(), u.serverId, (result.localOnly || isNew) ? '' : vals.temporary, function (problem) {
+      var resetPw = (result.localOnly || isNew) ? '' : vals.temporary;
+      sendTemporaryPassword(orgServerId(), u.serverId, resetPw, function (problem, mail) {
         UI.orgEditBusy = false;
         UI.orgEdit = null; UI.orgEditErrors = {}; render(); renderOrgModal();
         if (problem) { alert(problem); return; }
+        if (resetPw) { var rm = resetMailMessage(mail, u.name || 'This member', u.email, resetPw); if (mail === 'sent') showToast(rm); else alert(rm); }
         if (result.invite) showToast(inviteMessage(result.invite, u, !!vals.temporary));
       });
       return;

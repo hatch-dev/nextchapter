@@ -54,6 +54,55 @@ test('a new member gets a generated temporary password that signs them in', asyn
   } finally { await api.dispose(); }
 });
 
+/* Reset password emails the member their new temporary password (2 Dec 2026). The address is @example.test, so
+   whatever the mail server does, the admin is told what became of it: a toast when sent, otherwise an alert that
+   carries the password itself. Either way the new password signs them in and the old one no longer does. */
+test('Reset password sets a new temporary password and tells the admin about the email', async ({ page, account, playwright, baseURL }) => {
+  test.setTimeout(120_000);
+  await signIn(page, GOVERNANCE, account);
+  await page.evaluate(() => { openOrg(); addProfile(); });
+  const temp = page.locator('input[id^="ru_"][id$="_temporary"]');
+  const draftId = (await temp.getAttribute('id') || '').replace(/^ru_/, '').replace(/_temporary$/, '');
+  const first = await temp.inputValue();
+  const uname = 'pwr_' + Date.now().toString(36);
+  const f = (k) => page.locator('#ru_' + draftId + '_' + k);
+  await f('name').fill('Reset Member');
+  await f('username').fill(uname);
+  await f('role').fill('Tester');
+  await f('scope').fill('All');
+  await f('email').fill(uname + '@example.test');
+  await f('dept').fill('QA');
+  await page.locator(`input[type="checkbox"][id^="rm_${draftId}_"]:not(:disabled)`).first().check();
+  await page.locator('.org-btn-save').first().click();
+  await expect(page.locator('#ru_' + draftId + '_temporary')).toHaveCount(0, { timeout: 20_000 });
+
+  await page.evaluate((id) => editProfile(id), draftId);
+  await page.locator('#ru_' + draftId + '_temporary_wrap .tp-reset').click();
+  await expect(page.locator('#ru_' + draftId + '_temporary_wrap .pw-note')).toContainText('Emailed to them when you save');
+  const pw = await page.locator('#ru_' + draftId + '_temporary').inputValue();
+  expect(RULE(pw), pw).toBe(true);
+
+  let dialog = '';
+  page.once('dialog', async (d) => { dialog = d.message(); await d.accept(); });
+  await page.locator('.org-btn-save').first().click();
+  await expect(page.locator('#ru_' + draftId + '_temporary')).toHaveCount(0, { timeout: 20_000 });
+  await expect.poll(async () => dialog || (await page.locator('#appToast').textContent().catch(() => '')) || '', { timeout: 20_000 })
+    .toMatch(/Password reset/);
+  const said = dialog || (await page.locator('#appToast').textContent()) || '';
+  if (/emailed to/.test(said)) expect(said).toContain(uname + '@example.test');
+  else expect(said).toContain(pw);   // not sent: the admin is handed the password instead
+
+  const api = await playwright.request.newContext({ baseURL });
+  try {
+    const old = await api.post('api/session', { data: { username: uname, password: first } });
+    expect(old.ok()).toBe(false);
+    const res = await api.post('api/session', { data: { username: uname, password: pw } });
+    const body = await res.json();
+    expect(res.ok(), JSON.stringify(body)).toBe(true);
+    expect(body.data && body.data.mustChange).toBe(true);
+  } finally { await api.dispose(); }
+});
+
 test('editing a member keeps their password unless Reset password is pressed', async ({ page, account }) => {
   test.setTimeout(60_000);
   await signIn(page, GOVERNANCE, account);
