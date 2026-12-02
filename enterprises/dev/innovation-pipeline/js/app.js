@@ -3241,6 +3241,9 @@ function _lockStillWanted(rk) {
   var a = document.activeElement;
   if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName || '') && idToRecordKey(a.id) === rk) return true;
   try { var hs = document.querySelectorAll('[data-lock-hold]'); for (var i = 0; i < hs.length; i++) { if (lockScope(hs[i].getAttribute('data-lock-hold')) === rk) return true; } } catch (e) { }
+  /* A program whose open form or new card is not one element on the page says so itself (AI-Ready Architecture's
+     inline adds, 2 Dec 2026). */
+  try { var w = window.Modules && Modules.hook && Modules.hook('lockStillWanted'); if (w && w(rk)) return true; } catch (e) { }
   return false;
 }
 var _releaseTimer = null;

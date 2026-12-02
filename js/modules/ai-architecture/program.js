@@ -1215,7 +1215,54 @@
     return out;
   }
 
-  function idToRecordKey(id){ if(!id) return null; if(id==='set_aiGuide'||id==='set_voice') return 'settings'; /* 2 Oct 2026: the AI switches lock the organization's settings */   if(id==='jurHomeSel') return 'enterprise'; /* QA Sweep 3: the home jurisdiction belongs to the organization record */   if(/^cc_.+_name$/.test(id)){var _pn=idToRecordKey(id.slice(0,-5));if(_pn)return _pn} /* QA Sweep 3: a provider-name box locks its component */   if(/^(dg_(name|owner|quality|standards)|dpf_)/.test(id)||/^[a-z]+_new/i.test(id)||/^vn_/.test(id)||/^mcr_(?!e_)/.test(id)) return null; /* 5 Oct 2026 (Sweep 4R item 15): the vendor and criterion add-form drafts take no lock either */ /* QA Sweep 3: an add-form draft takes no lock */   if(/^ccrun_/.test(id)){var _cc=id.slice(6).split('_')[0];return (typeof compById==='function'&&compById(_cc))?compLockKey(_cc):null} /* QA Sweep 3: the compute rider locks its component */   if(/^sdt_/.test(id)){var _sd=id.slice(4).split('_')[0];return _sd?'aiDependencies::'+_sd:null} /* QA Sweep 3: a dependency's component tick locks the dependency it changes */   if(/^sov_nar_/.test(id)) return 'sovProgram'; /* QA Sweep 3: the no-action reason belongs to the program */
+  /* ── A list you add to locks as one (2 Dec 2026, the user's ruling) ─────────────────
+     The registers and lists below were locked one entry at a time, and their Add forms took no lock at all, so two
+     people could be in one list at once and save over each other. Each now locks as ONE section wherever it appears:
+     the shell's lockScope() turns an entry's lock ('vendors::vn12') into the list's ('vendors'). The fixed catalogues
+     (the risk scenarios, the commitment checks, one alignment review per deployment) keep their per-entry locks. */
+  var LIST_LOCKS={shadowRemediation:1,apiCatalog:1,integrationRetirement:1,dataGovernance:1,identityPlan:1,modelGovernance:1,
+    assessments:1,vendors:1,judgmentCatalog:1,judgmentPractices:1,deployments:1,aiDependencies:1,securityTestsX:1,cascadeTestsX:1,
+    flows:1,reportDefs:1};
+  function regOf(layer){try{var L=LAYER_SCHEMAS[layer];return L?L.registerPath:null}catch(e){return null}}
+  function isRegister(c){try{for(var k in LAYER_SCHEMAS){if(LAYER_SCHEMAS.hasOwnProperty(k)&&LAYER_SCHEMAS[k].registerPath===c)return true}}catch(e){}return false}
+  function lockScope(rk){var i=rk.indexOf('::');if(i<=0)return rk;var c=rk.slice(0,i);return (LIST_LOCKS[c]||isRegister(c))?c:rk}
+  /* The list a draft box adds to. undefined: not a draft box, the map below decides. */
+  function draftLockKey(id){
+    if(/^dg_(name|owner|quality|standards|new)/.test(id))return 'dataGovernance';
+    if(/^dpf_/.test(id))return 'deployments';
+    if(/^vn_/.test(id))return 'vendors';
+    if(/^mcr_(?!e_)/.test(id))return 'modelGovernance';
+    var N=[['secx_new','securityTestsX'],['casx_new','cascadeTestsX'],['rb_newAct','rbRaci'],['rb_newAgenda','reviewBoard'],['skill_new','skillsInventory'],['ob_newPrinciple','observability'],['cp_newGoal','computePlan'],['ag_newPrinciple','agGovernance'],['ac_newKeySystem','assessments']];
+    for(var i=0;i<N.length;i++){if(id.indexOf(N[i][0])===0)return N[i][1]}
+    var m=/^ccadd_([A-Za-z]+)$/.exec(id);if(m)return regOf(m[1]);
+    if(id==='trace_new'){var t=UI.trace,hp=t&&FLOW_HOPS[t.hop];return (hp&&hp.registers&&regOf(hp.registers[0]))||null}
+    if(/^[a-z]+_new/i.test(id))return null;
+    return undefined;
+  }
+  /* A new card that is open (an inline add, a deployment's inline add) or the Add Vendor form keeps its list's lock
+     while it is on the page, not only while the cursor is in one of its boxes: the shell asks this before letting go. */
+  function lockStillWanted(rk){try{
+    var a=[UI.inlineAdd,UI.dpInline];for(var i=0;i<a.length;i++){var x=a[i];if(x&&x.layer&&regOf(x.layer)===rk&&x.id&&document.querySelector('#app [id*="'+x.id+'"]'))return true}
+    if(rk==='vendors'&&UI.addVendorForm&&document.getElementById('vn_name'))return true;
+    if(rk==='vendors'&&UI.vrOpen&&document.querySelector('#app [id^="vr_"]'))return true; /* a vendor card that is open, new or not */
+  }catch(e){}return false}
+  /* The list a button adds to or removes from, read from what it does: marked data-lock after every paint, so while a
+     colleague is in that list the shell greys it out under "Locked · <name> is editing", and a click takes the lock. */
+  function listButtonLock(o){o=String(o||'');var k;
+    var arg=function(fn,n){var i=o.indexOf(fn+'(');if(i<0)return null;var x=o.slice(i+fn.length+1).split(')')[0].split(',')[n];return x==null?null:(x.split("'").join('').split('"').join('').trim()||null)};
+    if((k=arg('addComponent',0))||(k=arg('ARC.audAdd',0)))return regOf(k);
+    if((k=arg('ARC.genInlineAdd',2)))return regOf(k);
+    if(o.indexOf('ARC.wfInlineAdd(')>=0)return regOf('agentRegistry');
+    if((k=arg('ARC.dpInlineAdd',1))){var L=k==='__app'?'aiApplications':((STAGE_LAYERS.filter(function(x){return x.k===k})[0]||{}).reg);return L?regOf(L):null}
+    if(o.indexOf('ARC.vendorAdd(')>=0||o.indexOf('ARC.saveVendor(')>=0)return 'vendors';
+    if(o.indexOf('ARC.secAddCustom(')>=0)return 'securityTestsX';
+    if(o.indexOf('ARC.casAddCustom(')>=0)return 'cascadeTestsX';
+    if(o.indexOf('ARC.rcNew(')>=0||o.indexOf('ARC.rcDuplicate(')>=0)return 'reportDefs';
+    if((k=arg('ARC.addListItem',0))||(k=arg('ARC.removeListItem',0)))return listLockKey(k);
+    return null}
+  function markListButtons(){try{['app','modalRoot'].forEach(function(r){var root=document.getElementById(r);if(!root)return;var bs=root.querySelectorAll('button[onclick]');for(var i=0;i<bs.length;i++){if(bs[i].getAttribute('data-lock'))continue;var k=listButtonLock(bs[i].getAttribute('onclick'));if(k)bs[i].setAttribute('data-lock',k)}})}catch(e){}}
+
+  function idToRecordKey(id){ if(!id) return null; if(id==='set_aiGuide'||id==='set_voice') return 'settings'; /* 2 Oct 2026: the AI switches lock the organization's settings */   if(id==='jurHomeSel') return 'enterprise'; /* QA Sweep 3: the home jurisdiction belongs to the organization record */   if(/^cc_.+_name$/.test(id)){var _pn=idToRecordKey(id.slice(0,-5));if(_pn)return _pn} /* QA Sweep 3: a provider-name box locks its component */   {var _dk=draftLockKey(id);if(_dk!==undefined)return _dk;} /* 2 Dec 2026: an add-form draft locks the list it adds to (it took no lock, so two people added into one list at once) */ /* 5 Oct 2026 (Sweep 4R item 15): the vendor and criterion add-form drafts take no lock either */ /* QA Sweep 3: an add-form draft takes no lock */   if(/^ccrun_/.test(id)){var _cc=id.slice(6).split('_')[0];return (typeof compById==='function'&&compById(_cc))?compLockKey(_cc):null} /* QA Sweep 3: the compute rider locks its component */   if(/^sdt_/.test(id)){var _sd=id.slice(4).split('_')[0];return _sd?'aiDependencies::'+_sd:null} /* QA Sweep 3: a dependency's component tick locks the dependency it changes */   if(/^sov_nar_/.test(id)) return 'sovProgram'; /* QA Sweep 3: the no-action reason belongs to the program */
     var i=id.indexOf('_'); if(i<0) return null;
     var pre=id.slice(0,i), rest=id.slice(i+1);
     function rowKey(coll){ var j=rest.lastIndexOf('_'); var rid=(j>=0)?rest.slice(j+1):''; return rid!==''?(coll+'::'+rid):coll; }
@@ -1971,7 +2018,7 @@
       h+='<h3 style="font-size:15px;font-weight:700;margin:0 0 12px">API Catalog ('+_apiRows.length+' registered)</h3>';
       h+=gloss('Document every API your organization exposes or consumes. AI agents will need well-documented, reliable APIs to interact with your systems.'); /* 7 Sep 2026 (Paul's ruling): the register sentence cut */
       _apiRows.forEach(function(c){h+=audRow('integrations',c)});
-      h+='<div style="margin-top:12px;margin-bottom:32px">'+btn('+ Add an API','(function(){ARC.sweepBlankInline(true);var c=ARC.addComponent(\'integrations\',{name:\'\',type:\'API\',_inlineDraft:true});UI.expandEdit=\'aud_\'+c.id;UI.inlineAdd={hostLayer:null,host:null,layer:\'integrations\',field:\'__aud\',id:c.id,_ctx:ARC.inlineCtx()};render()})()','bs')+'</div>'; /* 7 Sep 2026 (Paul's ruling): room before the policy */
+      h+='<div style="margin-top:12px;margin-bottom:32px">'+btn('+ Add an API','(function(){ARC.sweepBlankInline(true);var c=ARC.addComponent(\'integrations\',{name:\'\',type:\'API\',_inlineDraft:true});if(!c)return;UI.expandEdit=\'aud_\'+c.id;UI.inlineAdd={hostLayer:null,host:null,layer:\'integrations\',field:\'__aud\',id:c.id,_ctx:ARC.inlineCtx()};render()})()','bs')+'</div>'; /* 7 Sep 2026 (Paul's ruling): room before the policy */
       if(!data.apiPolicy)data.apiPolicy={};var apf=data.apiPolicy;
       h+=igStandardsBody();
       h+=tabDoneBtn('2.3_apis','ARC.saveApfData()','circuit','UI.step23Part'); /* 7 Sep 2026: the tabs run apis, circuit, retire */
@@ -2625,13 +2672,13 @@
     h+='</div></div>';
     return h+'</div>'}
 
-  function rcNew(){var d={id:'rpt-'+Math.random().toString(36).slice(2,9),name:'New report',subtitle:'',intro:'',units:[],createdAt:Date.now()};rcDefs().push(d);UI.rcEdit=d.id;Store.commit('reportDefs',d.id) /* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9): the save names the record it changed */;render()}
+  function rcNew(){if(lockBlocked('reportDefs'))return;var d={id:'rpt-'+Math.random().toString(36).slice(2,9),name:'New report',subtitle:'',intro:'',units:[],createdAt:Date.now()};rcDefs().push(d);UI.rcEdit=d.id;Store.commit('reportDefs',d.id) /* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9): the save names the record it changed */;render()}
 
   function rcPreview(id){var d=rcFind(id);if(!d)return;printDocumentPreview(d.name||'Report',rcCompile(id),{preview:true})}
 
   function rcPrint(id){var d=rcFind(id);if(!d)return;var doc=rcCompile(id);printDocumentPreview(d.name||'Report',doc)}
 
-  function rcDuplicate(id){var d=rcFind(id);if(!d)return;var c=JSON.parse(JSON.stringify(d));c.id='rpt-'+Math.random().toString(36).slice(2,9);c.name=d.name+' (copy)';c.createdAt=Date.now();rcDefs().push(c);UI.rcEdit=c.id;Store.commit('reportDefs',c.id) /* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9): the save names the record it changed */;render()}
+  function rcDuplicate(id){var d=rcFind(id);if(!d)return;if(lockBlocked('reportDefs'))return;var c=JSON.parse(JSON.stringify(d));c.id='rpt-'+Math.random().toString(36).slice(2,9);c.name=d.name+' (copy)';c.createdAt=Date.now();rcDefs().push(c);UI.rcEdit=c.id;Store.commit('reportDefs',c.id) /* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9): the save names the record it changed */;render()}
 
   function rcDelete(id){if(rcLocked(id))return;if(!confirm('Delete this report definition? The record it prints is untouched.'))return;data.reportDefs=rcDefs().filter(function(d){return d.id!==id});if(UI.rcEdit===id)UI.rcEdit=null;Store.commit('reportDefs',id) /* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9): the save names the record it changed */;render()}
 
@@ -3020,7 +3067,7 @@
     else{var _dc={d:0,p:0};_sh.forEach(function(m){if(m.shadowDecision)_dc.d++;else _dc.p++});
       h+='<div style="display:flex;gap:14px;flex-wrap:wrap;margin:0 0 12px;font-size:13px"><span style="color:#3D6B6E;font-weight:600">Decided '+_dc.d+'</span><span style="color:#6E4A5A;font-weight:600">Pending '+_dc.p+'</span></div>';
       _sh.forEach(function(m){var _sd=m.shadowDecision?[m.shadowDecision.toUpperCase(),m.shadowDecision==='Prohibit'?'#6E4A5A':m.shadowDecision==='Monitor'?'#7A6B4A':'#3D6B6E']:['NO VERDICT','#8A8278'];h+=audRow('aiModels',m,ctx==='dashboard'?'dashboard':'2.4',null,'<span style="font-size:10px;padding:2px 7px;background:'+_sd[1]+';color:#fff;font-weight:600">'+_sd[0]+'</span>','gov24s')})}
-    h+='<div style="margin-top:12px">'+btn('+ Record a shadow tool','(function(){ARC.sweepBlankInline(true);var c=ARC.addComponent(\'aiModels\',{name:\'\',modelType:\'Unknown\',usage:\'Shadow\',governance:\'Ungoverned\',_inlineDraft:true});UI.expandEdit=\'aud_\'+c.id;UI.inlineAdd={hostLayer:null,host:null,layer:\'aiModels\',field:\'__aud\',id:c.id,_ctx:ARC.inlineCtx()};render()})()','bs')+'</div>';
+    h+='<div style="margin-top:12px">'+btn('+ Record a shadow tool','(function(){ARC.sweepBlankInline(true);var c=ARC.addComponent(\'aiModels\',{name:\'\',modelType:\'Unknown\',usage:\'Shadow\',governance:\'Ungoverned\',_inlineDraft:true});if(!c)return;UI.expandEdit=\'aud_\'+c.id;UI.inlineAdd={hostLayer:null,host:null,layer:\'aiModels\',field:\'__aud\',id:c.id,_ctx:ARC.inlineCtx()};render()})()','bs')+'</div>';
     return h;
   }
 
@@ -4133,7 +4180,8 @@
   function sweepBlankInline(force){var ctx=inlineCtx();[['inlineAdd',function(ia){return ia.layer}],['dpInline',function(ia){return LAYER_SCHEMAS[ia.layer].registerPath}]].forEach(function(p){var ia=UI[p[0]];if(!ia)return;if(!force&&ia._ctx===ctx)return;var c=compById(ia.id);if(c&&(c.name||'').trim()&&c._inlineDraft)delete c._inlineDraft; /* named: no longer a draft */if(c&&!(c.name||'').trim()){blankInlineRemove(ia.id,p[1](ia),false)}UI[p[0]]=null})}
 
   function addComponent(layerKey,draft){
-    var reg=schemaRegister(LAYER_SCHEMAS[layerKey].registerPath);
+    var _rp=LAYER_SCHEMAS[layerKey].registerPath;if(lockBlocked(_rp))return null;takeLock(_rp); /* 2 Dec 2026: the register is the adder's until the new card closes */
+    var reg=schemaRegister(_rp);
     var c=draft||{};if(!c.id)c.id=newUserCid();if(layerKey==='dataEstate'&&!c.tier)c.tier='Base system';if(layerKey==='integrations'){if(c.endpointLinks===undefined)c.endpointLinks=[];if(c.modelLinks===undefined)c.modelLinks=[]}if(layerKey==='aiModels'){if(c.dataSources===undefined)c.dataSources=[];if(c.computeLinks===undefined)c.computeLinks=[];if(c.dataDir===undefined)c.dataDir={}}if(layerKey==='agentRegistry'){if(c.modelLinks===undefined)c.modelLinks=[];if(c.apiLinks===undefined)c.apiLinks=[]}if(layerKey==='aiApplications'&&c.models===undefined)c.models=[]; /* 30 Sep 2026 (Paul): the defaults the load pass used to fill in, set where a component is created */ /* 28 Sep 2026: the seed and the migrations pass their counter id; everything else is a person's creation */if(!c.createdAt)c.createdAt=Date.now();reg.push(c);Store.commit(LAYER_SCHEMAS[layerKey].registerPath,c.id);/* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9) */return c; /* 6 Sep 2026 (Paul's ruling): stamped, so a review can count what was added since the last one */
   }
 
@@ -7229,9 +7277,9 @@
 
   function removeVendor(ref){var i=(function(){var L=data.vendors||[];for(var q=0;q<L.length;q++){if(L[q]&&L[q].id===ref)return q}return -1})();if(i<0)return; /* by id */if(lockBlocked('vendors::'+ref))return; /* 28 Sep 2026: the vendor's own lock (a guard on the whole list could never meet a lock, since vendor fields lock by id) */try{[].slice.call(document.querySelectorAll('[id^=vr_]')).forEach(function(e){if(e.type!=='checkbox')e.value=''})}catch(e){}data.vendors=(data.vendors||[]).filter(function(_,j){return j!==i});if(UI.vrOpen===ref)UI.vrOpen=null;Store.commit('vendors',ref); /* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9): the save names the record it changed */render()}
 
-  function saveVendor(){var v={vendorName:val('vn_name'),products:val('vn_products'),aiIntegrating:val('vn_ai'),reviewed:val('vn_reviewed'),roadmapLink:val('vn_link'),implications:val('vn_implications')}; /* AO5 */if(!v.vendorName)return;v.id='vn'+uid(); /* 28 Sep 2026: a new vendor gets its id at creation (Spec 23.2) */if(!data.vendors)data.vendors=[];data.vendors.push(v);UI.addVendorForm=false;UI.vnDraft=null;Store.commit('vendors',v.id); /* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9): the save names the record it changed */render()}
+  function saveVendor(){if(lockBlocked('vendors'))return;var v={vendorName:val('vn_name'),products:val('vn_products'),aiIntegrating:val('vn_ai'),reviewed:val('vn_reviewed'),roadmapLink:val('vn_link'),implications:val('vn_implications')}; /* AO5 */if(!v.vendorName)return;v.id='vn'+uid(); /* 28 Sep 2026: a new vendor gets its id at creation (Spec 23.2) */if(!data.vendors)data.vendors=[];data.vendors.push(v);UI.addVendorForm=false;UI.vnDraft=null;Store.commit('vendors',v.id); /* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9): the save names the record it changed */render()}
 
-  function vendorAdd(){if(!data.vendors)data.vendors=[];data.vendors.push({id:'vn'+uid(),vendorName:'', /* 23 Sep 2026 (stable identity R1): every vendor has its own id */products:[],reviewedProducts:[],aiProducts:[],aiIntegrating:'',reviewed:'',roadmapLink:'',implications:''});UI.vrOpen=data.vendors[data.vendors.length-1].id; /* by id */Store.commit('vendors',UI.vrOpen);render()}
+  function vendorAdd(){if(lockBlocked('vendors'))return;takeLock('vendors');if(!data.vendors)data.vendors=[];data.vendors.push({id:'vn'+uid(),vendorName:'', /* 23 Sep 2026 (stable identity R1): every vendor has its own id */products:[],reviewedProducts:[],aiProducts:[],aiIntegrating:'',reviewed:'',roadmapLink:'',implications:''});UI.vrOpen=data.vendors[data.vendors.length-1].id; /* by id */Store.commit('vendors',UI.vrOpen);render()}
 
   function sovChecklistOpen(){currentModal='sovchk';renderSovChecklist()}
 
@@ -7728,7 +7776,7 @@
   function dpInlineAdd(ref,stageKey){var di=dpIndexById(ref);if(isNaN(di))return; /* 23 Sep 2026 (stable identity R2): addressed by the deployment's id */ /* Rev E: the real add — born quiet, full card open, Done banks it (the module's inline-add law) */
     var dp=(data.deployments||[])[di];if(!dp)return;
     var layer=stageKey==='__app'?'aiApplications':(STAGE_LAYERS.filter(function(x){return x.k===stageKey})[0]||{}).reg;if(!layer)return;
-    var own=stageKey==='agentIds';   if(own&&!dp.appId)return;   sweepBlankInline(true);var c=addComponent(layer,own?{name:'',appId:dp.appId,_inlineDraft:true}:{name:'',_inlineDraft:true});
+    var own=stageKey==='agentIds';   if(own&&!dp.appId)return;   sweepBlankInline(true);var c=addComponent(layer,own?{name:'',appId:dp.appId,_inlineDraft:true}:{name:'',_inlineDraft:true});if(!c)return;
     UI.dpInline={_org:currentOrgId,_gen:SESSION_GEN,di:di,dpId:dp.id,stageKey:stageKey,layer:layer,id:c.id,hostApp:dp.appId,_ctx:inlineCtx()};
     render();
   }
@@ -8926,7 +8974,7 @@
   function diagAddComp(layerKey){
     /* L2 (Paul, 27 Aug 2026): the lane's + Add \u2014 a blank card of the right layer opens
        right below the diagram, on whichever surface the diagram lives. */
-    var c=addComponent(layerKey,{name:''});
+    var c=addComponent(layerKey,{name:''});if(!c)return;
     UI.diagSel=c.id;UI.diagFocus=false;render();
     setTimeout(function(){var el=document.querySelector('[data-ent="cc_'+c.id+'"]');if(el)scrollToCardTop(el)},60); /* 5 Sep 2026 (Paul's browser pass): the card opens at its first field, under the fixed header */
   }
@@ -9168,7 +9216,7 @@
     /* S5\u2192U3\u2192AA2\u2192AC (Paul's rulings, 28 Aug 2026): create QUIETLY \u2014 no tick, no checkbox,
        no expandEdit hijack (that collapsed the host card Paul was working in). The link and the
        checklist row appear when Done banks a NAMED card; a nameless card discards on Done. */
-    var c=addComponent(srcLayer,{name:'',_inlineDraft:true});   UI.inlineAdd={hostLayer:hostLayer,host:hostId,layer:srcLayer,field:fieldId,id:c.id,_ctx:inlineCtx()};
+    var c=addComponent(srcLayer,{name:'',_inlineDraft:true});if(!c)return;   UI.inlineAdd={hostLayer:hostLayer,host:hostId,layer:srcLayer,field:fieldId,id:c.id,_ctx:inlineCtx()};
     render();
   }
 
@@ -9192,7 +9240,7 @@
   function wfInlineAdd(appId){sweepBlankInline(true);
     /* AF2 (Paul's ruling, 28 Aug 2026): a workflow belongs to its application from birth \u2014
        the appId is the link, set at creation; Done keeps it if named. */
-    var c=addComponent('agentRegistry',{name:'',appId:appId,_inlineDraft:true});   UI.inlineAdd={hostLayer:'aiApplications',host:appId,layer:'agentRegistry',field:'__wf',id:c.id,_ctx:inlineCtx()};
+    var c=addComponent('agentRegistry',{name:'',appId:appId,_inlineDraft:true});if(!c)return;   UI.inlineAdd={hostLayer:'aiApplications',host:appId,layer:'agentRegistry',field:'__wf',id:c.id,_ctx:inlineCtx()};
     render();
   }
 
@@ -9283,7 +9331,7 @@
 
   function audAdd(layerKey){
     var nm=String(val('ccadd_'+layerKey)||'').trim();if(!nm)return; /* F-28 */
-    var c=addComponent(layerKey,{name:nm});
+    var c=addComponent(layerKey,{name:nm});if(!c)return;
     if(UI.ccAddDraft)delete UI.ccAddDraft[layerKey];
     var _el=document.getElementById('ccadd_'+layerKey);if(_el)_el.value=''; /* P4: the field clears on add */
     setTimeout(function(){if(UI.ccAddDraft)delete UI.ccAddDraft[layerKey]},0); /* and the draft again, past any blur-order gremlin */
@@ -9341,13 +9389,13 @@
 
   function customTestRemove(coll,ref,msg){if(lockBlocked(coll)||lockBlocked(coll+'::'+ref))return; /* 23 Sep 2026 (the Phase 3 re-audit, round 3): the test's own lock as well */var k=customTestIndex(coll,ref);if(isNaN(k))return;if(!confirm(msg))return;data[coll].splice(k,1);if(UI.expandEdit===(coll==='securityTestsX'?'secx_':'casx_')+ref)UI.expandEdit=null;Store.commit(coll,ref); /* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9) */render()}
 
-  function secAddCustom(){var nm=String(val('secx_new_name')||'').trim();if(!nm)return; /* F-28 */data.securityTestsX=data.securityTestsX||[];var _nt={id:'sx'+uid(),name:nm,desc:val('secx_new_desc')||'',status:'',method:'',findings:'',remediation:''};data.securityTestsX.push(_nt);var _e1=document.getElementById('secx_new_name');if(_e1)_e1.value='';var _e2=document.getElementById('secx_new_desc');if(_e2)_e2.value='';UI.expandEdit='secx_'+_nt.id; /* 23 Sep 2026 (the Phase 3 re-audit): the new test opens, by its id */Store.commit('securityTestsX',_nt.id); /* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9) */render()}
+  function secAddCustom(){if(lockBlocked('securityTestsX'))return;var nm=String(val('secx_new_name')||'').trim();if(!nm)return; /* F-28 */data.securityTestsX=data.securityTestsX||[];var _nt={id:'sx'+uid(),name:nm,desc:val('secx_new_desc')||'',status:'',method:'',findings:'',remediation:''};data.securityTestsX.push(_nt);var _e1=document.getElementById('secx_new_name');if(_e1)_e1.value='';var _e2=document.getElementById('secx_new_desc');if(_e2)_e2.value='';UI.expandEdit='secx_'+_nt.id; /* 23 Sep 2026 (the Phase 3 re-audit): the new test opens, by its id */Store.commit('securityTestsX',_nt.id); /* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9) */render()}
 
   function casGradeCol(g){var f=null;CAS_GRADES.forEach(function(x){if(x.v===g)f=x.c});return f||'#4A4540'}
 
   function saveCascadeTest(i){if(lockBlocked('cascadeTests'))return;var _stb=recSig(data.cascadeTests[i]),_stl=data.cascadeTests.length; /* F-42 */ /* 28 Sep 2026 (Paul: lock coverage, Rollout items 10 and 53) */if(!data.cascadeTests[i])data.cascadeTests[i]={};var t=data.cascadeTests[i];var _oldg=t.grade;if($('cas_method_'+i))t.method=val('cas_method_'+i);if($('cas_systems_'+i))t.systems=val('cas_systems_'+i);if($('cas_breaker_'+i))t.breaker=val('cas_breaker_'+i);if($('cas_findings_'+i))t.findings=val('cas_findings_'+i);if($('cas_remediation_'+i))t.remediation=val('cas_remediation_'+i);if($('cas_grade_'+i))t.grade=val('cas_grade_'+i);retestReopen(t,_oldg,t.grade,'cas');var _sv=document.getElementById('cas_severity_'+i);if(_sv)t.severity=_sv.value;var _ow=document.getElementById('cas_owner_'+i);if(_ow)t.owner=_ow.value.trim();var _dt=document.getElementById('cas_date_'+i);if(_dt)t.date=_dt.value.trim();UI.expandEdit=null;if(_stb==='null'&&isEmptyRec(data.cascadeTests[i])){delete data.cascadeTests[i];data.cascadeTests.length=_stl}else if(recSig(data.cascadeTests[i])!==_stb)Store.commit('cascadeTests'); /* F-42 */ /* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9): the fixed scenarios are a list without ids, named whole */render()}
 
-  function casAddCustom(){var nm=String(val('casx_new_name')||'').trim();if(!nm)return; /* F-28 */data.cascadeTestsX=data.cascadeTestsX||[];var _nc={id:'cx'+uid(),name:nm,desc:val('casx_new_desc')||'',grade:'',method:'',systems:'',breaker:'',findings:'',remediation:''};data.cascadeTestsX.push(_nc);var _e1=document.getElementById('casx_new_name');if(_e1)_e1.value='';var _e2=document.getElementById('casx_new_desc');if(_e2)_e2.value='';UI.expandEdit='casx_'+_nc.id; /* 23 Sep 2026 (the Phase 3 re-audit): the new scenario opens, by its id */Store.commit('cascadeTestsX',_nc.id); /* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9) */render()}
+  function casAddCustom(){if(lockBlocked('cascadeTestsX'))return;var nm=String(val('casx_new_name')||'').trim();if(!nm)return; /* F-28 */data.cascadeTestsX=data.cascadeTestsX||[];var _nc={id:'cx'+uid(),name:nm,desc:val('casx_new_desc')||'',grade:'',method:'',systems:'',breaker:'',findings:'',remediation:''};data.cascadeTestsX.push(_nc);var _e1=document.getElementById('casx_new_name');if(_e1)_e1.value='';var _e2=document.getElementById('casx_new_desc');if(_e2)_e2.value='';UI.expandEdit='casx_'+_nc.id; /* 23 Sep 2026 (the Phase 3 re-audit): the new scenario opens, by its id */Store.commit('cascadeTestsX',_nc.id); /* 28 Sep 2026 (Paul: conform to the family standard, Rollout item 9) */render()}
 
   function archMapViewButtons(view){return '<div class="architecture-view-tabs" role="group" aria-label="Architecture view" style="display:inline-flex;gap:2px;background:rgba(var(--fg-rgb),.04);border:1px solid rgba(var(--fg-rgb),.1);padding:3px;margin:0 0 16px">'+[{v:'flow',l:'System Flow',i:'\u29EB'},{v:'mindmap',l:'Mind Map',i:'\u25CE'},{v:'stack',l:'Stack',i:'\u2B1B'}].map(function(v){var on=view===v.v;return '<button type="button" aria-pressed="'+on+'" onclick="ARC.archMapSelect(\''+v.v+'\')" style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;padding:6px 16px;border:none;cursor:pointer;transition:all .15s;background:'+(on?'var(--gold)':'transparent')+';color:'+(on?'var(--ink)':'var(--stone)')+'">'+v.i+' '+v.l+'</button>'}).join('')+'</div>'}
 
@@ -9943,14 +9991,14 @@
   }
 
   function traceAddNew(){var t=UI.trace,hp=t&&FLOW_HOPS[t.hop];if(!hp||t.pendingBackfill)return;var nm=val('trace_new').trim();if(!nm)return;
-    var c=addComponent(hp.registers[0],hp.own?{name:nm,appId:t.appId}:{name:nm});t.addNew=null;t.picks[hp.layer].push(c.id);t.emptyDismissed[hp.layer]=true;traceSyncClaims();render();
+    var c=addComponent(hp.registers[0],hp.own?{name:nm,appId:t.appId}:{name:nm});if(!c)return;t.addNew=null;t.picks[hp.layer].push(c.id);t.emptyDismissed[hp.layer]=true;traceSyncClaims();render();
   }
 
   function tracePrevious(){var t=UI.trace;if(!t||t.pendingBackfill||t.hop<=(t._walkFloor||0))return;t.hop--;t.addNew=null;traceEnterLayer();render()}
 
   function traceNext(){var t=UI.trace;if(!t||t.pendingBackfill)return;if(t.hop<FLOW_HOPS.length-1){t.hop++;t.addNew=null;traceEnterLayer();render()}}
 
-  function traceFinish(){var _lpb=lpSnap(); 
+  function traceFinish(){if(lockBlocked('flows'))return;var _lpb=lpSnap(); 
     var t=UI.trace;if(!t)return;if(t.orgId!==currentOrgId){alert('This trace began in another organization and cannot be saved here.');traceCancel();return}if(t.pendingBackfill)return;var rec=traceDraftRecord(),warn=[];
     if(!rec.steps.length){provRelease(traceOwner());UI.walkWarn='Nothing was picked, so no '+(t.appId?'flow':'path')+' was saved.';UI.walkWarnAt=currentPage+'|'+(currentStep||''); /* 30 Sep 2026 (QA Sweep 1, F-25): where the trace finished */UI.trace=null;render();return}
     traceSyncClaims();rec.id=flowSeq();rec.name=t.name||(function(){var pre=t.appId?'Flow ':'Path ';var used={};(data.flows||[]).forEach(function(x){var mm=new RegExp('^'+pre+'(\\d+)$').exec(String(x.name||''));if(mm)used[+mm[1]]=1});var n=1;while(used[n])n++;return pre+n})(); /* 1 Oct 2026 (QA Sweep 2, N-17): the lowest number not in use */rec.notes='';
@@ -11135,6 +11183,7 @@
   function ccCxAdd(compId){
     var d=UI.cxDraft||{};
     var other=d.other;if(!other||other===compId)return;
+    if(lockBlocked(compLockKey(compId))||lockBlocked(compLockKey(other)))return; /* 2 Dec 2026: a connection changes both ends' registers */
     var type=d.type;
     if(type==='__new'){
       var nm=String(val('cx_nt_name')||'').trim();if(!nm)return; /* F-28 */
@@ -11653,6 +11702,9 @@
   ARC.isStepDone = isStepDone;
   ARC.mgSteps = mgSteps;
   ARC.idToRecordKey = idToRecordKey;
+  ARC.lockScope = lockScope;
+  ARC.lockStillWanted = lockStillWanted;
+  ARC.markListButtons = markListButtons;
   ARC.seedData = seedData;
   ARC.backBtn = backBtn;
   ARC.notesWhereFor = notesWhereFor;

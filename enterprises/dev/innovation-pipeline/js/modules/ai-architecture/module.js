@@ -125,6 +125,7 @@
      measure follows the column's and the sidebar's .25s transitions. Home and Learn mount a moment after the
      paint, so the page being left may still be in the document: they are answered by name. */
   function afterPaint() {
+    ARC.markListButtons();   /* 2 Dec 2026: a list's Add and remove buttons name the list they lock, before the shell paints the locks */
     var open = currentPage !== 'home' && currentPage !== 'learn' && !!document.querySelector('#app .diag-full-bleed');
     var mc = document.querySelector('.main-content');
     if (mc) mc.classList.toggle('map-open', open);
@@ -254,6 +255,13 @@
     /* The lock layer's field → record map is this program's (the shell's is
        the Pipeline's, where the same prefixes name other records). */
     idToRecordKey: function (id) { return ARC.idToRecordKey(id); },
+
+    /* The lists a member adds to (the six layer registers, vendors, deployments, dependencies, the governance lists,
+       flows, reports…) lock as ONE section each, wherever they appear (2 Dec 2026, the user's ruling, as Governance's
+       do). The shell's lockScope() asks this for every lock it claims, paints or checks. */
+    lockScope: function (rk) { return ARC.lockScope(rk); },
+    /* An open new card keeps its list's lock while it is on the page (the shell's _lockStillWanted). */
+    lockStillWanted: function (rk) { return ARC.lockStillWanted(rk); },
 
     /* ── The AI Guide ───────────────────────────────────────────
        DEV (21 Oct 2026): the Pipeline's stage-1 Guide — POST /guide, answered by
