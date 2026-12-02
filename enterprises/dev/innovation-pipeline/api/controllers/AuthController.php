@@ -133,13 +133,16 @@ class AuthController extends Controller
 
     /* ── "Forgot password?" (2 Dec 2026) ─────────────────────────────────────────────────────────────────
        A member gives the email address on their account and is sent a one-time link (Models\PasswordReset,
-       Core\PasswordResetMail) that opens "Choose a new password" on the program they asked from.
+       Core\PasswordResetMail) that opens "Choose a new password".
 
-       The answer says plainly when the address cannot be used HERE (user's ruling, 2 Dec 2026), so a person
-       is not left waiting for mail that will never come:
+       ONE PASSWORD FOR EVERY PROGRAM (user's ruling, 2 Dec 2026). An account has one username and one password,
+       and every program's door accepts them, so "Forgot password?" is not program-specific either: any program's
+       door resets the account's one password, whatever programs the account can open. The program asked from
+       only decides where the link lands (resetModule).
+
+       The answer says plainly when the address cannot be used (user's ruling, 2 Dec 2026), so a person is not
+       left waiting for mail that will never come:
          no-account     no account uses this address (sample people, is_seed, count as none)
-         no-access      the account cannot open the program whose door this is (Access::forUser, or the
-                        other role space); the program is named
          no-credential  the account has no password yet, which stays the administrator's to set
        That does tell a visitor which addresses have accounts, unlike sign-in (A.5.3). The per-address limit
        is what slows anyone trying addresses: 10 requests per internet address per 15 minutes, refusals
@@ -172,10 +175,6 @@ class AuthController extends Controller
         if ($user === null) {
             Response::error('No account uses this email address.', 422, ['reason' => 'no-account']);
         }
-        $door = \Core\Catalogue::module($module);
-        if ($door !== null && !$this->canOpen($user, $org, $module, $door)) {
-            Response::error('This email address does not have access to ' . ($door['name'] ?? 'this program') . '.', 422, ['reason' => 'no-access']);
-        }
         if ((string) ($user['pin_hash'] ?? '') === '') {
             Response::error('This account has no sign-in yet. Ask your administrator to set a password.', 422, ['reason' => 'no-credential']);
         }
@@ -188,7 +187,7 @@ class AuthController extends Controller
                 SignInGuard::log('password reset not sent: limit', (string) $user['username']);
                 return;
             }
-            $moduleId = $this->resetModule($module, (string) ($org['account_type'] ?? 'enterprise'));
+            $moduleId = $this->resetModule($module, $user, $org);
             $token  = $resets->issue((string) $user['public_id'], $moduleId, SignInGuard::ip());
             $url    = rtrim(\Core\Catalogue::moduleUrl((string) $moduleId), '/') . '/reset?token=' . $token;
             $status = \Core\PasswordResetMail::send($user, $org, $url);
@@ -235,28 +234,23 @@ class AuthController extends Controller
         Response::success(['ok' => true, 'username' => (string) $user['username']]);
     }
 
-    /** Whether this member may open the program whose door they asked from: its role space, then their access. */
-    private function canOpen(array $user, array $org, string $moduleId, array $door): bool
-    {
-        if (($door['role_key'] ?? '') !== (string) ($org['account_type'] ?? 'enterprise')) return false;
-        $mine = (new \Models\Access())->forUser((string) $user['public_id'], (int) $user['organization_id']);
-        return in_array($moduleId, $mine, true);
-    }
-
     /**
-     * The program the link should open: the one asked from, when it belongs to this person's role space;
-     * otherwise the first live program of that space. A Leaders door must never send an Enterprise member's
-     * link to itself, or the other way round.
+     * Where the link lands. The password it sets is the same for every program, so this is only about which door
+     * the person signs in at afterwards: the one they asked from when their account can open it; otherwise the
+     * first live program it can open; otherwise the first live program of their role space.
      */
-    private function resetModule(string $asked, string $role): ?string
+    private function resetModule(string $asked, array $user, array $org): ?string
     {
+        $role = (string) ($org['account_type'] ?? 'enterprise');
+        $mine = (new \Models\Access())->forUser((string) $user['public_id'], (int) $user['organization_id']);
         $m = \Core\Catalogue::module($asked);
-        if ($m !== null && ($m['role_key'] ?? '') === $role) return $asked;
-        $entries = \Core\Catalogue::modules(\Core\Catalogue::modulesForRole($role));
-        foreach ($entries as $e) {
-            if (($e['status'] ?? '') === 'live') return (string) $e['id'];
+        if ($m !== null && ($m['role_key'] ?? '') === $role && in_array($asked, $mine, true)) return $asked;
+        foreach ([\Core\Catalogue::modules($mine), \Core\Catalogue::modules(\Core\Catalogue::modulesForRole($role))] as $entries) {
+            foreach ($entries as $e) {
+                if (($e['status'] ?? '') === 'live' && ($e['role_key'] ?? '') === $role) return (string) $e['id'];
+            }
         }
-        return $entries !== [] ? (string) $entries[0]['id'] : null;
+        return $m !== null ? $asked : null;
     }
 
     /**

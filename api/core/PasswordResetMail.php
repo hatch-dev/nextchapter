@@ -82,7 +82,7 @@ final class PasswordResetMail
             MailLayout::box(MailLayout::field('Your username', '<code style="font-size:15px;color:#1c1a17">' . $e($user['username'] ?? '') . '</code>'), MailLayout::PANEL, MailLayout::BORDER, 20) .
             $link .
             '<p style="font-size:13px;line-height:1.6;color:#413d36;margin:0 0 22px">' .
-              'The link works once, for ' . $minutes . ' minutes. Choosing a new password signs you out on every other device.' .
+              'The link works once, for ' . $minutes . ' minutes. Your new password works for every program on your account, and choosing it signs you out on every other device.' .
             '</p>' .
             MailLayout::rule(16, MailLayout::BORDER) .
             '<p style="font-size:12.5px;line-height:1.6;color:' . MailLayout::FAINT . ';margin:0">' .
@@ -107,7 +107,7 @@ final class PasswordResetMail
         if ($url !== '') $lines[] = $url;
         array_push($lines,
             '',
-            'The link works once, for ' . PasswordReset::MINUTES . ' minutes. Choosing a new password signs you out on every other device.',
+            'The link works once, for ' . PasswordReset::MINUTES . ' minutes. Your new password works for every program on your account, and choosing it signs you out on every other device.',
             '',
             'If you did not ask for this, you can ignore this message. Your password stays the same until someone uses the link.'
         );

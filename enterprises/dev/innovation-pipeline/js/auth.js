@@ -481,9 +481,11 @@
      Two screens beside each program's sign-in:
        /forgot          the email address on the account → a one-time link
        /reset?token=…   where that link lands: choose a new password
-     /forgot refuses an address that cannot be used at this door — no account,
-     no access to this program, or no password yet — and the refusal shows
-     under the email field. See AuthController::forgotPassword. Calls back like Auth's own requests:
+     An account has ONE password for every program, so any program's door
+     resets it, whichever programs the account can open. /forgot refuses an
+     address no account uses, or one whose account has no password yet, and
+     the refusal shows under the email field. See
+     AuthController::forgotPassword. Calls back like Auth's own requests:
      the server's data plus ok, or {ok:false, status, reason, message}. */
   function authPost(path, body, cb) {
     try {
@@ -527,8 +529,8 @@
       UI.entry.busy = false;
       if (res.ok) { UI.entry.sent = true; window.render(); return; }
       if (res.reason === 'bad-email') UI.entry.errors = { email: 'Enter a valid email address.' };
-      /* The address cannot be used at this door: no account, no access to this program, or no password yet. */
-      else if (res.reason === 'no-account' || res.reason === 'no-access' || res.reason === 'no-credential') UI.entry.errors = { email: res.message };
+      /* The address cannot be used: no account uses it, or the account has no password yet. */
+      else if (res.reason === 'no-account' || res.reason === 'no-credential') UI.entry.errors = { email: res.message };
       else if (res.reason === 'network') UI.entry.err = 'Could not reach the server. Check your connection and try again.';
       else UI.entry.err = res.message || 'Could not send the link. Try again.';
       window.render();
