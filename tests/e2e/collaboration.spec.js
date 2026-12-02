@@ -98,9 +98,8 @@ test('two devices saving different sections at the same moment both keep their w
 });
 
 test.describe('[LK-03] a lock whose holder has gone', () => {
-  const RELEASE_BUG = 'On leaving a page, Collab.leave() (js/app.js) sends the release beacon without the page\'s `tab`, '
-    + 'and the server only deletes locks whose tab_id matches (Models\WorkspaceLock::releaseAll), so it releases '
-    + 'nothing and the lock stands until its 15 s TTL. Remove this line once the beacon carries the tab.';
+  /* Fixed 2 Dec 2026: Collab.leave() (js/app.js) now sends the page's `tab` with the release beacon, and the server
+     (Models\WorkspaceLock::releaseAll) releases only the locks of the tab that asks, so leaving frees them at once. */
 
   test('a tab that vanished without a word frees its section within about 15 seconds', async ({ page: a, otherDevice: b, account }) => {
     await bothOn(a, b, account, '1.1');
@@ -110,17 +109,14 @@ test.describe('[LK-03] a lock whose holder has gone', () => {
     await expect(b.locator('#p_mission')).toBeEditable({ timeout: 25_000 });
   });
 
-  test('KNOWN ISSUE: closing a tab frees its section almost at once', async ({ page: a, otherDevice: b, account }) => {
-    test.fail(true, RELEASE_BUG);
+  test('closing a tab frees its section almost at once', async ({ page: a, otherDevice: b, account }) => {
     await bothOn(a, b, account, '1.1');
     await aHoldsPurpose(a, b);
     await a.close({ runBeforeUnload: true });
     await expect(b.locator('#p_mission')).toBeEditable({ timeout: 6_000 });   // one 4-second lock tick, and a little
   });
 
-  test('KNOWN ISSUE: after a reload, your own earlier page does not lock you out of the section', async ({ page, account }) => {
-    test.fail(true, RELEASE_BUG + ' Until then a reload leaves "Locked · <your own name> is editing" on the section for '
-      + 'up to 15 s, and anything typed into it is pushed out of the box.');
+  test('after a reload, your own earlier page does not lock you out of the section', async ({ page, account }) => {
     await signIn(page, PIPELINE, account);
     await page.goto(PIPELINE + '/step/1.1');
     await page.waitForTimeout(3000);

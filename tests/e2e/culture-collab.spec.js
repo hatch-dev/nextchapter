@@ -187,7 +187,7 @@ test('[F-12] while one device edits a value the other is kept out of the values 
   const desc = b.locator('#vl_description_' + id);
   await expect(desc).toBeDisabled(REMOTE);   // A's editor is open: the values list is A's
   await a.goto(CULTURE + '/step/1.2');        // A leaves it
-  await expect(desc).toBeEditable({ timeout: 40_000 });   // a page that is left frees its locks at the 15 s timeout, not at once (LK-03, a known issue)
+  await expect(desc).toBeEditable(REMOTE);   // leaving the page frees its locks at once (LK-03, fixed 2 Dec 2026)
   await desc.fill('Described on B');
   await desc.blur();
 

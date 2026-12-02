@@ -2789,7 +2789,10 @@ var Collab = (function () {
        sit until the TTL expired and their colleagues would find the section
        read-only for fifteen seconds after they had gone. */
     var w = wire(); if (!w) return;
-    var body = JSON.stringify({ org: w.org, module: w.module, actor_id: w.actor, all: true });
+    /* LK-03 (2 Dec 2026): the beacon names this tab. Without it the server, which releases only the locks of the tab that
+       asks (WorkspaceLock::releaseAll), released nothing, and the reader's locks stood until the 15-second TTL: colleagues
+       waited up to twenty seconds, and a reload locked the reader out of the box they had just been typing in. */
+    var body = JSON.stringify({ org: w.org, module: w.module, actor_id: w.actor, tab: sid(), all: true });
     try {
       if (navigator.sendBeacon) {
         navigator.sendBeacon(API_BASE + '/workspace/locks/release', new Blob([body], { type: 'application/json' }));
