@@ -158,3 +158,22 @@ test('the AI inventory (1.2) and the compliance register (1.4) lock the same way
   await expect(otherDevice.getByRole('button', { name: 'Add a regime' })).toBeDisabled({ timeout: 30_000 });
   await expect(otherDevice.locator('#ng_name')).toHaveCount(0);
 });
+
+test('1.1\'s partner rows: typing in one greys out "+ Add a partner" and × for a colleague', async ({ page, otherDevice, account }) => {
+  test.setTimeout(120_000);
+  await signIn(page, GOVERNANCE, account);
+  await signIn(otherDevice, GOVERNANCE, account);
+  await openStep(page, '1.1');
+  await page.getByRole('button', { name: '+ Add a partner' }).click();
+  const box = page.locator('#pt_0_name');
+  await box.click();
+  await box.pressSequentially('Glass supplier', { delay: 30 });   // and stays in the box
+
+  await openStep(otherDevice, '1.1');
+  await expect(otherDevice.getByRole('button', { name: '+ Add a partner' })).toBeDisabled({ timeout: 30_000 });
+  await expect(otherDevice.getByRole('button', { name: '×' }).first()).toBeDisabled();
+  await expect(otherDevice.locator('#pt_0_name')).toBeDisabled();
+
+  await box.blur();   // leaves the section: the lock goes
+  await expect(otherDevice.getByRole('button', { name: '+ Add a partner' })).toBeEnabled({ timeout: 30_000 });
+});

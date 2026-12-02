@@ -3184,6 +3184,7 @@
   if(o.indexOf('RG.showRiskForm(')===0)return ' data-lock="risks"';
   if(o.indexOf('RG.openSysForm(')===0||o.indexOf('RG.editSystem(')===0)return ' data-lock="systems"';
   if(o.indexOf('RG.toggleRegAdd(')===0&&!UI.regAdd)return ' data-lock="regimes"';
+  if(o.indexOf('RG.addPartner(')===0||o.indexOf('RG.removePartner(')===0)return ' data-lock="assessmentBattery"';/* 1.1's partner rows belong to the Assessment Battery section */
   return ''}
 
   function btnAdd(label,onclick,variant,style){var st=_btnKeep(style);return'<button'+_opensList(onclick)+' class="btn add'+(variant?' '+variant:'')+'" onclick="'+esc(onclick||'')+'" style="'+st+'">'+label+'</button>'}
