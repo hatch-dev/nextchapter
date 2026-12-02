@@ -1401,7 +1401,7 @@
           + lockBtn('leaders', btn('+ Add New Leader', 'UI.addLeaderOpen=true;UI.editIdx=null;UI.scrollTo=\'addLeaderPanelCard\';render()', 'bg2', 'font-size:12px;padding:8px 14px'))
           + '<div style="font-size:12px;color:var(--text-body);margin-top:8px;line-height:1.5">Need to add a person to assign to this role? Add them right here. They join the Leadership Inventory and appear throughout the module, and you can then assign them to the role by clicking its box above.</div>'
           + '</div>');
-        if (UI.addLeaderOpen) h += '<div id="addLeaderPanelCard">' + addLeaderPanel() + '</div>';
+        if (UI.addLeaderOpen) h += '<div id="addLeaderPanelCard" data-draft="1">' + addLeaderPanel() + '</div>';
       }
       h += card(doneBtn('ER.saveStructSec(\'ownership\')', false, null, st[sec + '_done'] === true), 'background:none;border:none;padding:0');
     }
@@ -4021,7 +4021,7 @@
     h+=btn('\u2193 Save','ER.saveOrgState()','bp','font-size:12px;padding:8px 14px');
     h+=lyDepthCtl()+btn('\u25BE Save as PDF','ER.printCurrentPage()','bg2','font-size:12px;padding:8px 14px'); /* 16 Sep 2026 (Paul's ruling): the legacy print button gives way to the family's PDF control, with the Summary / Full toggle the document reads */
     h+='</div>';
-    if(UI.addLeaderOpen)h+='<div id="addLeaderPanelCard">'+addLeaderPanel()+'</div>';
+    if(UI.addLeaderOpen)h+='<div id="addLeaderPanelCard" data-draft="1">'+addLeaderPanel()+'</div>';
     // Add form at top
     if(UI.orgAddForm&&!UI.orgEditId){
       h+='<div id="orgAddCard">'+renderOrgForm(null,roles,leaders)+'</div>';
@@ -4511,7 +4511,7 @@
   function leaderEditCard() {
     var leaders = data.leaders || [];
     var ed = UI.editIdx !== null ? (leaders[UI.editIdx] || {}) : { name: '', role: '', fluency: '', changeExp: '', bandwidth: '', engagement: '', scope: '' };
-    return card('<h3 class="h-sub-lg" data-lock-hold="leaders">' + (UI.editIdx !== null ? 'Edit' : 'Add') + ' Leader</h3>' + leaderFormFields(ed) + '<div style="display:flex;gap:12px;margin-top:12px">' + btn('Save', 'ER.saveLeader()', 'bp') + btn('Cancel', 'UI.addForm=false;UI.editIdx=null;render()', 'bg2') + '</div>');
+    return '<div data-draft="1">' + card('<h3 class="h-sub-lg" data-lock-hold="leaders">' + (UI.editIdx !== null ? 'Edit' : 'Add') + ' Leader</h3>' + leaderFormFields(ed) + '<div style="display:flex;gap:12px;margin-top:12px">' + btn('Save', 'ER.saveLeader()', 'bp') + btn('Cancel', 'UI.addForm=false;UI.editIdx=null;render()', 'bg2') + '</div>') + '</div>';   /* data-draft: its boxes reach the document only on Save (js/app.js isDraftField) */
   }
 
   function saveLandscapeNotes() { if (!data.landscapeNotes) data.landscapeNotes = {}; var e1 = $('ll_ownershipGap'), e2 = $('ll_mmAssessment'); if (e1) data.landscapeNotes.ownershipGap = e1.value; if (e2) data.landscapeNotes.mmAssessment = e2.value; saveData() }
@@ -4809,7 +4809,7 @@
     }
     var _tags = (_orgTagKey === _fk && _orgTaggedValues) ? _orgTaggedValues : (ed.taggedValues || []);
     var isBoard = (isEdit ? ed.level : 2) === 1;
-    var h = '<div data-lock-hold="orgChart" data-org-form="' + esc(_fk) + '" style="padding:24px;border:2px solid var(--gold);background:rgba(var(--fg-rgb),.03);margin:24px 0">';
+    var h = '<div data-lock-hold="orgChart" data-draft="1" data-org-form="' + esc(_fk) + '" style="padding:24px;border:2px solid var(--gold);background:rgba(var(--fg-rgb),.03);margin:24px 0">';
     h += '<h3 class="h-sub-lg">' + (isEdit ? 'Edit: ' + esc(ed.name) : 'Add New Role') + '</h3>';
     h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">';
     h += ta('Role title *', 'org_name', ed.name, 'e.g. Chief AI Officer', 1);

@@ -2491,7 +2491,7 @@
   var r=UI.editRisk?((data.risks||[]).find(function(x){return x.id===UI.editRisk})||{}):{name:'',description:'',category:'',source:UI.riskTrack||'internal',systemId:null,ethicalFlag:null,ethicalDesc:'',status:'identified'};
   var d=UI.riskDraft||{};var _ef=(UI.riskEthFlag!=null)?String(UI.riskEthFlag):(r.ethicalFlag===true?'true':r.ethicalFlag===false?'false':'null');
   var systems=data.systems||[];
-  return card('<h3 data-lock-hold="risks" style="font-size:16px;font-weight:700;margin:0 0 12px">'+(UI.editRisk?'Preliminary Risk Card':'Add New Risk')+'</h3>'+
+  return '<div data-draft="1">'+card('<h3 data-lock-hold="risks" style="font-size:16px;font-weight:700;margin:0 0 12px">'+(UI.editRisk?'Preliminary Risk Card':'Add New Risk')+'</h3>'+
   ((r.source!=='external')?sel('Associated System','rf_systemId',(d.systemId!=null?d.systemId:r.systemId)||'',[{v:'',l:'No specific system \u2014 enterprise-level risk'}].concat(systems.map(function(s){return{v:s.id,l:s.name}})),'Attach the risk to a system from your inventory where one applies. An enterprise-level risk that belongs to no single system stands on its own.'):'')+ 
   inp('Risk Name','rf_name',(d.name!=null?d.name:r.name),'Short, descriptive name')+
   ta('What could happen? Describe the worst-case scenario.','rf_description',(d.description!=null?d.description:r.description),'e.g., The quoting model drifts and systematically underprices large orders for a quarter before anyone notices',4)+
@@ -2499,7 +2499,7 @@
   '<div style="margin-bottom:16px"><label style="font-size:14px;font-weight:600;color:var(--text-muted);display:block;margin-bottom:6px">Could this cross a Responsible AI line?</label><p style="font-size:13px;color:var(--text-faint);margin:0 0 8px">If there is any doubt, flag it now. A potential flag costs nothing, and the framework you build in Phase 2 will screen it properly.</p><div style="display:flex;gap:8px">'+
   [{v:'true',l:'Flag as potential',s:_ef==='true'},{v:'false',l:'No',s:_ef==='false'}].map(function(o){return'<button onclick="RG.ethFlagSet(\''+o.v+'\')" style="padding:6px 14px;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;border:'+(o.s?'2px solid #7B4F8A':'1px solid #ddd')+';background:'+(o.s?'#7B4F8A':'#fff')+';color:'+(o.s?'#fff':'#666')+'">'+o.l+'</button>'}).join('')+'</div></div>'+
   (_ef==='true'?ta('Describe the Responsible AI dimension','rf_ethicalDesc',(d.ethicalDesc!=null&&d.ethicalDesc!==''?d.ethicalDesc:r.ethicalDesc),'e.g., Could result in unfair treatment...'):'')+
-  '<div style="display:flex;gap:8px;margin-top:12px">'+btn('Save','RG.saveRisk()','#1E6E6E')+' '+btnG('Cancel','UI.showRiskForm=false;UI.editRisk=null;UI.riskDraft=null;render()')+'</div>','border:2px solid '+'#1E6E6E')}
+  '<div style="display:flex;gap:8px;margin-top:12px">'+btn('Save','RG.saveRisk()','#1E6E6E')+' '+btnG('Cancel','UI.showRiskForm=false;UI.editRisk=null;UI.riskDraft=null;render()')+'</div>','border:2px solid '+'#1E6E6E')+'</div>'}/* data-draft (2 Dec 2026): its boxes reach the document only on Save */
 
   function pfIdentifyRegister(flt,hosted){/* addendum 106: the live 1.3/Identify register body — shared verbatim by the portfolio page and the Initial Risk Register output */
   var h='';
@@ -3282,7 +3282,7 @@
 
   function renderSystemForm(){
   var s=UI.editSys?((data.systems||[]).find(function(x){return x.id===UI.editSys})||{}):{name:'',fn:'',dataUsed:'',peopleAffected:'',owner:'',govStatus:'none',isExternal:false};
-  return card('<h3 style="font-size:16px;font-weight:700;margin:0 0 12px">'+(UI.editSys?'Edit System':'Add New System')+'</h3>'+
+  return '<div data-draft="1">'+card('<h3 data-lock-hold="systems" style="font-size:16px;font-weight:700;margin:0 0 12px">'+(UI.editSys?'Edit System':'Add New System')+'</h3>'+
   inp('System Name','sf_name',s.name,'e.g., Predictive Maintenance Model')+
   ta('What does this system do?','sf_fn',s.fn,'e.g., Scores incoming sales inquiries and drafts quotes for human review')+
   ta('What data does it use?','sf_dataUsed',s.dataUsed,'e.g., Sensor data, customer records...')+
@@ -3290,7 +3290,7 @@
   inp('Current Owner','sf_owner',s.owner,'Name and role \u2014 e.g., Harriet Rivers, IT Manager')+
   sel('Governance Status','sf_govStatus',s.govStatus,[{v:'none',l:'No governance in place'},{v:'partial',l:'Some governance (informal)'},{v:'governed',l:'Formally governed'}],'No governance in place means nobody reviews or constrains this system today. Some governance means informal oversight exists but no defined process. Formally governed means the system has named oversight and a defined review process.')+
   sel('System Type','sf_isExternal',s.isExternal?'external':'internal',[{v:'internal',l:'Internal \u2014 we built or deployed it'},{v:'external',l:'External \u2014 third party\'s AI that affects us'}])+
-  '<div style="display:flex;gap:8px;margin-top:12px">'+btn('Save','RG.saveSystem()','#1E6E6E')+' '+btnG('Cancel','UI.showSysForm=false;UI.editSys=null;render()')+'</div>','border:2px solid '+'#1E6E6E')}
+  '<div style="display:flex;gap:8px;margin-top:12px">'+btn('Save','RG.saveSystem()','#1E6E6E')+' '+btnG('Cancel','UI.showSysForm=false;UI.editSys=null;render()')+'</div>','border:2px solid '+'#1E6E6E')+'</div>'}/* 2 Dec 2026: data-draft (its boxes reach the document only on Save) and data-lock-hold (the inventory is held while the form is open, as Add Risk's register is) */
 
   function inIdentifyBucket(r){return isLiveRisk(r)&&!cardClass(r)&&!(r.selection&&r.selection.decision==='advance')}
 

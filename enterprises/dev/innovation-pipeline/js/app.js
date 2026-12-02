@@ -4551,6 +4551,15 @@ function appIsTyping() { return (Date.now() - _lastInputAt) < 700; }
    repaint restores what the reader sees. A checkbox and a radio are excluded:
    what they show is `checked`, and writing `value` on one would change what it
    submits rather than what it displays. */
+/* ── A form whose boxes are a draft (2 Dec 2026) ──────────────────────
+   An Add or Edit form whose boxes reach the document only when its Save is pressed (Executive Readiness's Add/Edit
+   Leader and Role forms, Governance's Add Risk and Add System) says so with data-draft on a container. Its boxes are
+   never noted as banked: neither the page harvest nor a change event put them into the document. They were, by the
+   harvest's "every field on the page is in the document now" note, so a colleague's save arriving while a name was
+   being written made the repaint drop it as stored: the box went empty, Save then refused the empty name without a
+   word, and the open form held its lock for as long as it stayed open (the "Add New Leader" stuck lock). */
+function isDraftField(el) { try { return !!(el && el.closest && el.closest('[data-draft]')); } catch (e) { return false; } }
+
 function isValueField(el) {
   var tag = el && el.tagName;
   if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT') return false;
@@ -4702,7 +4711,7 @@ function bankOpenPage() {
            far as the repaint could tell. */
         Object.keys(_liveEdits).forEach(function (id) {
           var fe = document.getElementById(id);
-          if (fe && isValueField(fe)) _bankedEdits[id] = fe.value;
+          if (fe && isValueField(fe) && !isDraftField(fe)) _bankedEdits[id] = fe.value;
         });
       }
     }
@@ -4772,7 +4781,7 @@ if (typeof document !== 'undefined') {
      decided, and it is not unsaved work. */
   document.addEventListener('change', function (e) {
     var t = e.target;
-    if (!_syncPainting && t && t.id && isValueField(t)) _bankedEdits[t.id] = t.value;
+    if (!_syncPainting && t && t.id && isValueField(t) && !isDraftField(t)) _bankedEdits[t.id] = t.value;
   });
 
   /* ── Leaving the page commits the box being typed in ──────────────
