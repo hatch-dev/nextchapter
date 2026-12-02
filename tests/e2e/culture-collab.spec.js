@@ -171,7 +171,10 @@ test('[F-10] Remove on a value removes it, here and on the other device', async 
   await expect(b.getByText('Value to remove', { exact: true })).toHaveCount(0, REMOTE);
 });
 
-test('[F-12] two devices editing different fields of one value a moment apart both keep their field', async ({ page: a, otherDevice: b, account }) => {
+/* 2 Dec 2026 (the user's ruling): a list you add to locks as ONE section, so while A has a value open for editing,
+   B is kept out of the whole values list (it was per value, and two people edited one value at once). Once A leaves,
+   B edits, and both fields are kept. */
+test('[F-12] while one device edits a value the other is kept out of the values list; afterwards both fields are kept', async ({ page: a, otherDevice: b, account }) => {
   await bothOn11(a, b, account);
   const id = await addValue(a, 'Shared value');
   await b.reload();
@@ -182,7 +185,9 @@ test('[F-12] two devices editing different fields of one value a moment apart bo
   await a.locator('#vl_name_' + id).fill('Renamed on A');
   await a.locator('#vl_name_' + id).blur();
   const desc = b.locator('#vl_description_' + id);
-  await expect(desc).toBeEditable(REMOTE);
+  await expect(desc).toBeDisabled(REMOTE);   // A's editor is open: the values list is A's
+  await a.goto(CULTURE + '/step/1.2');        // A leaves it
+  await expect(desc).toBeEditable({ timeout: 40_000 });   // a page that is left frees its locks at the 15 s timeout, not at once (LK-03, a known issue)
   await desc.fill('Described on B');
   await desc.blur();
 

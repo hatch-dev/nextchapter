@@ -291,6 +291,14 @@
     /* The lock layer's field → record map is this program's. */
     idToRecordKey: function (id) { return CUL.idToRecordKey(id); },
 
+    /* The lists a member adds to lock as ONE section each, wherever they appear (2 Dec 2026, the user's ruling, as
+       Governance's and Architecture's do). The shell's lockScope() asks this for every lock it claims, paints or
+       checks; an open new record keeps its list's lock (_lockStillWanted); after every paint the Add buttons are
+       marked with the list they lock, before the shell paints the locks. */
+    lockScope: function (rk) { return CUL.lockScope(rk); },
+    lockStillWanted: function (rk) { return CUL.lockStillWanted(rk); },
+    afterPaint: function () { CUL.markListButtons(); },
+
     /* ── The AI Guide ───────────────────────────────────────────
        The Pipeline's stage-1 Guide (POST /guide), as the other four programs:
        10 Nov 2026, 'ai-culture' is in coach.js GUIDE_MODULES and

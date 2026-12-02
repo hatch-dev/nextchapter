@@ -2721,6 +2721,32 @@
      key their save guards ask Collab.lockedByOther() about. Unread until 13 Nov 2026, so those fields took no
      lock on focus and painted none for anyone else, and two people typed into one target box (live test F-03). */
   function culLockAttr(id){try{var el=document.getElementById(id),k=el&&el.getAttribute('data-lock');return k?String(k):null}catch(e){return null}}
+  /* ── A list you add to locks as one (2 Dec 2026, the user's ruling, as Governance's and Architecture's do) ──
+     A list collection (CUL_SCHEMA kind 'list') was locked one record at a time, and adding a record took no lock at
+     all, so two people could be in one list at once and save over each other. Each now locks as ONE section wherever
+     it appears: the shell's lockScope() turns a record's lock ('aiUses::u12') into the list's ('aiUses'). Kept per
+     record: the records made one per dimension, measure, role, use or round rather than added (rowSettings,
+     practiceCounts, jobCuts, roleImpact, useReviews, rechecks), and the team's own notes, chat and notifications. */
+  var CUL_KEEP_ENTRY_LOCKS={notes:1,chatMsgs:1,notifications:1,roster:1,rowSettings:1,practiceCounts:1,jobCuts:1,roleImpact:1,useReviews:1,rechecks:1};
+  function lockScope(rk){var i=rk.indexOf('::');if(i<=0)return rk;var c=rk.slice(0,i),S=CUL_SCHEMA[c];return (S&&S.kind==='list'&&!CUL_KEEP_ENTRY_LOCKS[c])?c:rk}
+  /* A new record that is open (the inline add) or the Add Team / Add Role form keeps its list's lock while it is on
+     the page, not only while the cursor is in one of its boxes: the shell asks this before letting go. */
+  function lockStillWanted(rk){try{
+    var ia=UI.inlineAdd;if(ia&&ia.coll&&ia.id&&lockScope(ia.coll+'::'+ia.id)===rk&&document.querySelector('#app [id*="'+ia.id+'"]'))return true;
+    if(UI.culAdd&&CUL_ADD[UI.culAdd]&&CUL_ADD[UI.culAdd].coll===rk&&document.getElementById('culAddDraft'))return true;
+    var ro=UI.recOpen;if(ro&&ro.edit&&ro.coll&&ro.id){var dc=CUL_REC_DATA[ro.coll]||ro.coll;if(lockScope(dc+'::'+ro.id)===rk&&document.querySelector('#app [id*="'+ro.id+'"]'))return true} /* a record open for editing in its panel (culRecAdd) */
+  }catch(e){}return false}
+  /* Which list each Add button adds to, by the handler it calls: marked data-lock after every paint, so while a
+     colleague is in that list the shell greys the button out under "Locked · <name> is editing", and a click takes
+     the lock. */
+  var CUL_ADDERS={"culAdLocAdd":"publishLocations","culBcAdd":"blockerCases","culCommitAdd":"commitments","culConAdd":"concerns","culConvAdd":"conversations","culDsAdd":"disclosure","culExpAdd":"experimenters","culLsAdd":"listeningSessions","culMsgAdd":"aiMessages","culNaAdd":"noAiSessions","culObsAdd":"observations","culPolicyAdd":"policies","culRcAdd":"recognition","culSwAdd":"showWork","culSyAdd":"stories","culThemeAdd":"themes","culUseAdd":"aiUses","culValueAdd":"values","culVcAddCommit":"commitments","culVcAddValue":"values","culXfAdd":"xfSessions","culXmAdd":"addedManagers","culDrAdd":"driftDecisions","culThemeQAdd":"themeQuestions","culCrAdd":"criteria","culMdAdd":"managerDuties","culPtAdd":"protections","culRoundNew":"pulseRounds","culXfFuncAdd":"xfFunctions","culRiRoleAdd":"roles","culRiUseNew":"aiUses","culHubAddStory":"stories","culHubAddLeader":"leaderComms","culClAddFor":"plannedChanges","culPmAdd":"powerMap","culPolNewSet":"policies","culCkAdd":"chCommits","culCkMeasureAdd":"charter","culCpAdd":"commsPlan","culMtAdd":"meetings","culLcAdd":"leaderComms","culClAdd":"plannedChanges","culAddOpen":null};
+  function listButtonLock(o){o=String(o||'');var i=o.indexOf('CUL.');if(i<0)return null;var j=i+4,n='';while(j<o.length&&/[A-Za-z0-9_$]/.test(o.charAt(j)))n+=o.charAt(j++);
+    if(n==='culRecAdd'){var rc=o.slice(j).split("'")[1];return rc?(CUL_REC_DATA[rc]||rc):null}
+    if(n==='culTeamAdd')return 'teams';if(n==='culPmAddAt')return 'powerMap';
+    if(n==='culAddOpen'){var q=o.slice(j).split("'")[1];return (q&&CUL_ADD[q])?CUL_ADD[q].coll:null}
+    var c=CUL_ADDERS[n];return c?lockScope(c+'::x').split('::')[0]:null}
+  function markListButtons(){try{['app','modalRoot'].forEach(function(r){var root=document.getElementById(r);if(!root)return;var bs=root.querySelectorAll('button[onclick]');for(var i=0;i<bs.length;i++){if(bs[i].getAttribute('data-lock'))continue;var k=listButtonLock(bs[i].getAttribute('onclick'));if(k&&CUL_SCHEMA[k]&&!CUL_KEEP_ENTRY_LOCKS[k])bs[i].setAttribute('data-lock',k)}})}catch(e){}}
+
   function idToRecordKey(id){
     if(!id) return null;
     var s=String(id), i=s.indexOf('_'); if(i<0) return culLockAttr(s);
@@ -2830,43 +2856,43 @@
       + '</div>';
   }
 
-  function culAdLocAdd(){var r=culListAdd('publishLocations',{location:'',status:'',retiredRemoved:{}});if(r&&r.id){culFoldOpenNew('pl41_'+r.id);render()}}
+  function culAdLocAdd(){var r=culListAdd('publishLocations',{location:'',status:'',retiredRemoved:{}});if(!r)return null;if(r&&r.id){culFoldOpenNew('pl41_'+r.id);render()}}
 
-  function culBcAdd(){var r=culListAdd('blockerCases',{track:[] /* created with its track, so the first load writes nothing (Sweep 5 item 44, INV-9) */,name:'',position:'',rows:[],evidence:'',behavior:'',visibility:'',noCase:false,noCaseReason:'',stage:'',ledBy:'',nextReview:'',outcome:'inprogress',willSee:'',stageHistory:[]});culFoldOpenNew('bc_'+r.id);render()}
+  function culBcAdd(){var r=culListAdd('blockerCases',{track:[] /* created with its track, so the first load writes nothing (Sweep 5 item 44, INV-9) */,name:'',position:'',rows:[],evidence:'',behavior:'',visibility:'',noCase:false,noCaseReason:'',stage:'',ledBy:'',nextReview:'',outcome:'inprogress',willSee:'',stageHistory:[]});if(!r)return null;culFoldOpenNew('bc_'+r.id);render()}
 
-  function culCommitAdd(){var r=culListAdd('commitments',{text:'',madeTo:'',madeToOther:'',published:'',origin:'baseline'});culFoldOpenNew(r.id);render()}
+  function culCommitAdd(){var r=culListAdd('commitments',{text:'',madeTo:'',madeToOther:'',published:'',origin:'baseline'});if(!r)return null;culFoldOpenNew(r.id);render()}
 
-  function culConAdd(){if(lockBlocked('signalChecks'))return;if(!data.signalChecks)data.signalChecks={};data.signalChecks.concernsNone=false;Store.commit('signalChecks');var r=culListAdd('concerns',{concern:'',happened:''});culFoldOpenNew(r.id);render()}
+  function culConAdd(){if(lockBlocked('signalChecks'))return;if(!data.signalChecks)data.signalChecks={};data.signalChecks.concernsNone=false;Store.commit('signalChecks');var r=culListAdd('concerns',{concern:'',happened:''});if(!r)return null;culFoldOpenNew(r.id);render()}
 
-  function culConvAdd(){var r=culListAdd('conversations',{date:'',leader:'',team:'',learned:'',rows:[]});culFoldOpenNew(r.id);render()}
+  function culConvAdd(){var r=culListAdd('conversations',{date:'',leader:'',team:'',learned:'',rows:[]});if(!r)return null;culFoldOpenNew(r.id);render()}
 
   function culCritTick(key,on){return culCoreTick('criteria',CUL_CRIT_CORE,key,on)}
 
-  function culDsAdd(){var r=culListAdd('disclosure',{kind:'',reason:'',reasonOther:''});if(r&&r.id)culFoldOpenNew('ds23_'+r.id)}
+  function culDsAdd(){var r=culListAdd('disclosure',{kind:'',reason:'',reasonOther:''});if(!r)return null;if(r&&r.id)culFoldOpenNew('ds23_'+r.id)}
 
   function culDutyTick(key,on){return culCoreTick('managerDuties',CUL_DUTY_CORE,key,on)}
 
-  function culExpAdd(){if(lockBlocked('signalChecks'))return;if(!data.signalChecks)data.signalChecks={};data.signalChecks.experimentersNone=false;Store.commit('signalChecks');var r=culListAdd('experimenters',{tried:'',worked:'',happened:''});culFoldOpenNew(r.id);render()}
+  function culExpAdd(){if(lockBlocked('signalChecks'))return;if(!data.signalChecks)data.signalChecks={};data.signalChecks.experimentersNone=false;Store.commit('signalChecks');var r=culListAdd('experimenters',{tried:'',worked:'',happened:''});if(!r)return null;culFoldOpenNew(r.id);render()}
 
-  function culLsAdd(){var r=culListAdd('listeningSessions',{date:'',team:'',people:'',runBy:'',notes:'',link:''});culFoldOpenNew(r.id);render()}
+  function culLsAdd(){var r=culListAdd('listeningSessions',{date:'',team:'',people:'',runBy:'',notes:'',link:''});if(!r)return null;culFoldOpenNew(r.id);render()}
 
   function culMapBoard(id){UI.mapBoard=String(id);UI.mapPanel=null;UI.mapMenu=null;UI.scrollTo='cmapTop';render()}
 
   function culMapSel(k){UI.mapKind=UI.mapKind===k?null:k;render()}
 
-  function culMsgAdd(){var r=culListAdd('aiMessages',{title:'',date:'',channel:'',audience:'',audienceOther:'',said:''});culFoldOpenNew('msg'+r.id);render()}
+  function culMsgAdd(){var r=culListAdd('aiMessages',{title:'',date:'',channel:'',audience:'',audienceOther:'',said:''});if(!r)return null;culFoldOpenNew('msg'+r.id);render()}
 
-  function culNaAdd(){var r=culSessAdd('noAiSessions',{team:'',often:'',owner:'',firstDate:'',skills:''});culFoldOpenNew('na24_'+r.id);render()}
+  function culNaAdd(){var r=culSessAdd('noAiSessions',{team:'',often:'',owner:'',firstDate:'',skills:''});if(!r)return null;culFoldOpenNew('na24_'+r.id);render()}
 
   function culNaDel(id){culListDel('noAiSessions',id,'Remove this session without AI? This cannot be undone.')}
 
-  function culObsAdd(){var r=culListAdd('observations',{date:'',setting:'',settingOther:'',observed:'',rows:[]});culFoldOpenNew(r.id);render()}
+  function culObsAdd(){var r=culListAdd('observations',{date:'',setting:'',settingOther:'',observed:'',rows:[]});if(!r)return null;culFoldOpenNew(r.id);render()}
 
-  function culPolicyAdd(){var r=culListAdd('policies',{name:'',type:'',typeOther:'',says:'',lives:'',year:''});culFoldOpenNew(r.id);render()}
+  function culPolicyAdd(){var r=culListAdd('policies',{name:'',type:'',typeOther:'',says:'',lives:'',year:''});if(!r)return null;culFoldOpenNew(r.id);render()}
 
   function culProtTick(key,on){return culCoreTick('protections',CUL_PROT_CORE,key,on)}
 
-  function culRcAdd(){var r=culListAdd('recognition',{what:'',how:'',often:''});if(r&&r.id)culFoldOpenNew('rc23_'+r.id)}
+  function culRcAdd(){var r=culListAdd('recognition',{what:'',how:'',often:''});if(!r)return null;if(r&&r.id)culFoldOpenNew('rc23_'+r.id)}
 
   function culRiTeam(roleId,teamId,on){culRiMsgClear();if(!culNamed('teams','name').some(function(t){return t.id===teamId}))return false;
     return culRiMut(roleId,function(r){var a=Array.isArray(r.teams)?r.teams.slice():[],at=a.indexOf(teamId);if(on&&at<0)a.push(teamId);if(!on&&at>=0)a.splice(at,1);r.teams=a},false,!!on)}
@@ -2874,31 +2900,31 @@
   function culRiUseTick(roleId,useId,on){culRiMsgClear();var u=(data.aiUses||[]).filter(function(x){return x&&x.id===useId})[0];if(!u||Date.now()<_discardChangeUntil)return false;
     if(culDelBlocked('aiUses',useId,[])){culRefuse();return false}var a=Array.isArray(u.roles)?u.roles.slice():[],at=a.indexOf(roleId);if(on&&at<0)a.push(roleId);if(!on&&at>=0)a.splice(at,1);u.roles=a;culTouch();Store.commit('aiUses',useId);try{refreshGateInPlace()}catch(e){}try{culP5Refresh()}catch(e){}return true}
 
-  function culSwAdd(){var r=culSessAdd('showWork',{team:'',often:'',runBy:'',firstDate:''});culFoldOpenNew('sw24_'+r.id);render()}
+  function culSwAdd(){var r=culSessAdd('showWork',{team:'',often:'',runBy:'',firstDate:''});if(!r)return null;culFoldOpenNew('sw24_'+r.id);render()}
 
   function culSwDel(id){culListDel('showWork',id,'Remove this show-the-work session? This cannot be undone.')}
 
-  function culSyAdd(){var r=culListAdd('stories',{title:'',aboutKind:'',aboutTeam:'',aboutPerson:'',rows:[],happened:'',kind:'',kindOther:'',source:'',sourceOther:'',date:'',tellHow:'',tellHowOther:'',tellBy:'',tellDate:'',tellStatus:''});if(r&&r.id){culFoldOpenNew('sy31_'+r.id);render()}}
+  function culSyAdd(){var r=culListAdd('stories',{title:'',aboutKind:'',aboutTeam:'',aboutPerson:'',rows:[],happened:'',kind:'',kindOther:'',source:'',sourceOther:'',date:'',tellHow:'',tellHowOther:'',tellBy:'',tellDate:'',tellStatus:''});if(!r)return null;if(r&&r.id){culFoldOpenNew('sy31_'+r.id);render()}}
 
-  function culThemeAdd(k){var q=k?(data.themeQuestions||[]).filter(function(x){return x&&x.id===k})[0]:null;if(q){if(UI.inlineAdd&&UI.inlineAdd.id===q.id)UI.inlineAdd=null;if(q._inlineDraft){delete q._inlineDraft;Store.commit('themeQuestions',q.id)}} /* 25 Oct 2026 (bug hunt B9): a theme added under a question uses it, so the question is no longer an abandoned blank draft: it is released from the blank-draft sweep (culListAdd sweeps the last added record first) and loses its draft flag. It stays blank and shows as Untitled question, with its field to fill */ var r=culListAdd('themes',{theme:'',question:k||'',widespread:'',teams:[],examples:[],uses:[]});culFoldOpenNew(r.id);render()}
+  function culThemeAdd(k){var q=k?(data.themeQuestions||[]).filter(function(x){return x&&x.id===k})[0]:null;if(q){if(UI.inlineAdd&&UI.inlineAdd.id===q.id)UI.inlineAdd=null;if(q._inlineDraft){delete q._inlineDraft;Store.commit('themeQuestions',q.id)}} /* 25 Oct 2026 (bug hunt B9): a theme added under a question uses it, so the question is no longer an abandoned blank draft: it is released from the blank-draft sweep (culListAdd sweeps the last added record first) and loses its draft flag. It stays blank and shows as Untitled question, with its field to fill */ var r=culListAdd('themes',{theme:'',question:k||'',widespread:'',teams:[],examples:[],uses:[]});if(!r)return null;culFoldOpenNew(r.id);render()}
 
   function culUrOpenSel(useId){var r=culUrOpen(useId);if(r&&r.id){UI.cmSel={coll:'useReviews',id:r.id};render()}}
 
-  function culUseAdd(ctx){var r=culListAdd('aiUses',{name:'',status:'',sanctioned:'',teams:[],roles:[],changeKind:'',told:'',statusHistory:[]});if(ctx==='3.4'){culFoldOpenNew('ur34a_'+r.id)}else if(ctx==='register'){culFoldOpenNew('rg_'+r.id)}else{culFoldOpenNew('useGrp_none');culFoldOpenNew(r.id)}render()}
+  function culUseAdd(ctx){var r=culListAdd('aiUses',{name:'',status:'',sanctioned:'',teams:[],roles:[],changeKind:'',told:'',statusHistory:[]});if(!r)return null;if(ctx==='3.4'){culFoldOpenNew('ur34a_'+r.id)}else if(ctx==='register'){culFoldOpenNew('rg_'+r.id)}else{culFoldOpenNew('useGrp_none');culFoldOpenNew(r.id)}render()}
 
   function culUseSel(id){UI.cmSel=id?{coll:'aiUses',id:String(id)}:null;try{if(id&&typeof window!=='undefined'&&window.innerWidth<1100)UI.scrollTo='cmapSide'}catch(e){}render()}
 
-  function culValueAdd(){var r=culListAdd('values',{name:'',description:'',published:'',origin:'baseline'});culFoldOpenNew(r.id);render()}
+  function culValueAdd(){var r=culListAdd('values',{name:'',description:'',published:'',origin:'baseline'});if(!r)return null;culFoldOpenNew(r.id);render()}
 
-  function culVcAddCommit(){var r=culListAdd('commitments',{text:'',madeTo:'',madeToOther:'',published:'',origin:'new',ethical:false,rows:[]});culFoldOpenNew('vcn_'+r.id);render()}
+  function culVcAddCommit(){var r=culListAdd('commitments',{text:'',madeTo:'',madeToOther:'',published:'',origin:'new',ethical:false,rows:[]});if(!r)return null;culFoldOpenNew('vcn_'+r.id);render()}
 
-  function culVcAddValue(){var r=culListAdd('values',{name:'',description:'',published:'',origin:'new',rows:[]});culFoldOpenNew('vcn_'+r.id);render()}
+  function culVcAddValue(){var r=culListAdd('values',{name:'',description:'',published:'',origin:'new',rows:[]});if(!r)return null;culFoldOpenNew('vcn_'+r.id);render()}
 
-  function culXfAdd(){var r=culListAdd('xfSessions',{name:'',type:'',typeOther:'',functions:[],functionsOther:'',often:'',owner:'',firstDate:''});if(r&&r.id){culFoldOpenNew('xf24_'+r.id);render()}}
+  function culXfAdd(){var r=culListAdd('xfSessions',{name:'',type:'',typeOther:'',functions:[],functionsOther:'',often:'',owner:'',firstDate:''});if(!r)return null;if(r&&r.id){culFoldOpenNew('xf24_'+r.id);render()}}
 
   function culXfDel(id){culListDel('xfSessions',id,'Remove this cross-functional session? This cannot be undone.')}
 
-  function culXmAdd(){var r=culListAdd('addedManagers',{name:'',team:'',curious:'',curiousEvidence:'',charterCandidate:''});if(r&&r.id)culFoldOpenNew('xm22_'+r.id)}
+  function culXmAdd(){var r=culListAdd('addedManagers',{name:'',team:'',curious:'',curiousEvidence:'',charterCandidate:''});if(!r)return null;if(r&&r.id)culFoldOpenNew('xm22_'+r.id)}
 
   function culS11a(){var h='';
     h+=culS11aMission();
@@ -4590,7 +4616,7 @@
   function culNcEntrySet(rvId,rowId,field,value,elId){var rv=culRvById(rvId);if(!culNcOpen(rv)||['action','owner','byWhen'].indexOf(field)<0)return false;if(Date.now()<_discardChangeUntil||Collab.lockedByOther('reviews::'+rvId)){culRvBusy();return false}
     var _r0=culNcRowRec(rv,rowId);if(_r0&&Collab.lockedByOther('nextCycle::'+_r0.id)){culRvBusy();culPulseReset(elId,_r0[field]==null?'':String(_r0[field]));return false} /* C4-03: the plan record's own lock (31 Oct 2026) */
     var J=culRvJudgeOf(rv,rowId),list=CUL_NC_FROM[J.judgment];if(!list)return false;var v=String(value==null?'':value).trim();if(field==='byWhen'&&v&&!culPmDateOk(v)){culPulseReset(elId,'');return false}
-    var r=culNcRowRec(rv,rowId),rw=culRowById(Number(rowId));if(!r){if(!v)return true;r=culListAdd('nextCycle',{review:rvId,source:'row:'+rowId,list:list,what:rw?rw.name:'',row:Number(rowId),action:'',owner:'',byWhen:''});delete r._inlineDraft}
+    var r=culNcRowRec(rv,rowId),rw=culRowById(Number(rowId));if(!r){if(!v)return true;r=culListAdd('nextCycle',{review:rvId,source:'row:'+rowId,list:list,what:rw?rw.name:'',row:Number(rowId),action:'',owner:'',byWhen:''});if(!r)return null;delete r._inlineDraft}
     r.list=list;r[field]=v;culTouch();Store.commit('nextCycle',r.id);return true}
 
   function culRvDecSet(rvId,id,field,value,elId){var rv=culRvById(rvId);if(!rv||['decision','owner','byWhen'].indexOf(field)<0)return false;var d=culRvDecList(rv).filter(function(x){return x.id===id})[0];if(!d)return false;var stored=String(d[field]==null?'':d[field]);
@@ -4644,7 +4670,7 @@
   function culDrCheckSet(rid,k,f,val){var rv=culRvById(rid);if(!rv||(f!=='v'&&f!=='c'))return false;if(rv.loggedAt||Collab.lockedByOther('reviews::'+rid)){culRefuse();if(!rv.loggedAt)culRvBusy();return false} /* Sweep 3 item 6, 1 Nov 2026: a refusal under a held record says why */if(f==='v'&&!CUL_RV_CONSIST.some(function(o){return o.v===val}))return false;if(!rv.driftChecks||typeof rv.driftChecks!=='object')rv.driftChecks={};var c=rv.driftChecks[k]&&typeof rv.driftChecks[k]==='object'?rv.driftChecks[k]:{};c[f]=String(val||'');rv.driftChecks[k]=c;culTouch();Store.commit('reviews',rid);render();return true}
 
   function culDrAdd(rvId){var rv=culRvById(rvId);if(!culDrOpen(rv))return false;if(Date.now()<_discardChangeUntil||Collab.lockedByOther('reviews::'+rvId)){culRvBusy();return false}
-    var r=culListAdd('driftDecisions',{review:rvId,decision:'',date:'',commitments:[],consistent:'',note:''});culFoldOpenNew('dd_'+r.id);render();return true}
+    var r=culListAdd('driftDecisions',{review:rvId,decision:'',date:'',commitments:[],consistent:'',note:''});if(!r)return null;culFoldOpenNew('dd_'+r.id);render();return true}
 
   function culDrActionSet(rid,val){var rv=culRvById(rid);if(!rv)return false;if(rv.loggedAt||Collab.lockedByOther('reviews::'+rid)){culRefuse();return false}rv.driftAction=String(val||'');culTouch();Store.commit('reviews',rid);return true}
 
@@ -4960,7 +4986,7 @@
 
   function culTouch(){try{var _cu=getCurrentUser();if(_cu){if(!data.lastActive)data.lastActive={};data.lastActive[_cu.id]=todayIso();}}catch(e){}}
 
-  function culListAdd(coll,fields){try{sweepBlankInline(true)}catch(e){}var r={id:culNew(coll)};Object.keys(fields).forEach(function(k){r[k]=fields[k]});culEnsure(coll,[]).push(r);culInlineAdded(coll);culTouch();Store.commit(coll,r.id);render();return r}
+  function culListAdd(coll,fields){if(lockBlocked(coll))return null;takeLock(coll); /* 2 Dec 2026: the list is the adder's until the new record closes */try{sweepBlankInline(true)}catch(e){}var r={id:culNew(coll)};Object.keys(fields).forEach(function(k){r[k]=fields[k]});culEnsure(coll,[]).push(r);culInlineAdded(coll);culTouch();Store.commit(coll,r.id);render();return r}
 
   function culFoldOpenNew(key){if(!UI.expanded)UI.expanded={};UI.expanded[key]=true}
 
@@ -4970,7 +4996,7 @@
     else r.chosen=!!on;
     culTouch();Store.commit(coll,r.id);render();return true}
 
-  function culSessAdd(coll,fields){var r={id:culNew(coll)};Object.keys(fields).forEach(function(k){r[k]=fields[k]});culEnsure(coll,[]).push(r);culTouch();Store.commit(coll,r.id);render();return r}
+  function culSessAdd(coll,fields){if(lockBlocked(coll))return null;takeLock(coll);var r={id:culNew(coll)};Object.keys(fields).forEach(function(k){r[k]=fields[k]});culEnsure(coll,[]).push(r);culTouch();Store.commit(coll,r.id);render();return r}
 
   function culListDel(coll,id,msg,noAsk){if(!(data[coll]||[]).some(function(r){return r&&r.id===id}))return; /* §23.3: an id that no longer resolves does nothing, and no confirm shows */
     if(lockBlocked(coll+'::'+id))return;
@@ -5342,7 +5368,7 @@
 
   function culThemeQDel(id){var th=(data.themes||[]).filter(function(t){return t&&t.question===id});if(culDelBlocked('themeQuestions',id,[]))return;for(var _i=0;_i<th.length;_i++){var _refs=culLinksTo('themes',th[_i].id).concat(culListDelRefs('themes',th[_i].id).map(function(x){return {coll:x.coll,id:x.rec.id}}));if(culDelBlocked('themes',th[_i].id,_refs))return} /* C1-04 (audit, 31 Oct 2026: every record is checked before anything changes); audit C1-R01 (1 Nov 2026): the check includes every record a theme's removal also writes (culListDelRefs: the communications whose plans name it), so a held communication refuses the whole removal before anything is deleted */if(!confirm(th.length?'Remove this question and its '+th.length+(th.length===1?' theme':' themes')+'?':'Remove this question? This cannot be undone.'))return;for(var _j=0;_j<th.length;_j++){culListDel('themes',th[_j].id,'',true);if((data.themes||[]).some(function(x){return x&&x.id===th[_j].id})){render();return}} /* a theme still there was refused: stop, so the question is never removed with a theme left behind (audit C1-R01) */culListDel('themeQuestions',id,'',true);render()}
 
-  function culThemeQAdd(){var r=culListAdd('themeQuestions',{q:''});culFoldOpenNew(r.id);UI.scrollTo='tq_q_'+r.id;render()}
+  function culThemeQAdd(){var r=culListAdd('themeQuestions',{q:''});if(!r)return null;culFoldOpenNew(r.id);UI.scrollTo='tq_q_'+r.id;render()}
 
   function culSessRow(s){var tms=culNamed('teams','name').map(function(t){return {v:t.id,l:t.name}}),pp=String(s.people==null?'':s.people).trim();
     return culFold(s.id,culLsTitle(s),[s.date?'Date: '+esc(fmtDate(s.date)):'',pp?'People: '+esc(pp):''],inp('Date','ls_date_'+s.id,s.date,'','date')+sel('Team','ls_team_'+s.id,s.team||'',[{v:'',l:'Choose a team'}].concat(tms),tms.length?'':'No teams are listed yet. Add the organization\'s teams in step 1.2, then choose one here.') /* 25 Oct 2026 (bug hunt B11) */+(inp('Number of people','ls_people_'+s.id,s.people?s.people:'','For example, 8','number')).split(' oninput="CUL.fldSave(this.id,this.value,true)"').join('') /* saves on change only, so a lone minus sign never blanks the count (Sweep 6 item 20) */+inp('Run by','ls_runBy_'+s.id,s.runBy,'For example, Simone Albright','text','Enter a name or a role, not both. The team\u2019s own manager should not run the session.')+ta('Notes or transcript','ls_notes_'+s.id,s.notes,'Paste the notes or the transcript of the session.',6,'Record what people said, in their own words where you can. Remove anything that could identify a person.')+inp('Where the full record is kept','ls_link_'+s.id,s.link,'For example, a link to the recording or transcript in your shared drive','text','The app keeps text only, so audio files and documents stay where your organization stores them.')+'<div>'+btn('Remove session','CUL.culSessDel(\''+escAttr(s.id)+'\')','bg2')+'</div>',{noun:'session'})}
@@ -5550,9 +5576,9 @@
     var body=folds; /* design rules 2 and 3 (13 Oct 2026): one flat list of policy folds, each type named under its title where the tab covers two, and the count on the section heading */
     return culSection('Policy actions','Choose an action for each policy below, then say what changes, who owns it, and by when. '+(multi?'This tab covers two policy types: '+culTypeLower(types[0])+', and '+culTypeLower(types[1])+'.':'This tab covers one policy type: '+culTypeLower(types[0])+'.'),body,{count:n})}
 
-  function culCrAdd(){var r=culListAdd('criteria',{text:'',coreKey:'',chosen:true,appliesTo:[]});r.coreKey=r.id;culFoldOpenNew('cr23_'+r.id);Store.commit('criteria',r.id)}
+  function culCrAdd(){var r=culListAdd('criteria',{text:'',coreKey:'',chosen:true,appliesTo:[]});if(!r)return null;r.coreKey=r.id;culFoldOpenNew('cr23_'+r.id);Store.commit('criteria',r.id)}
 
-  function culMdAdd(){var r=culListAdd('managerDuties',{text:'',coreKey:'',chosen:true});r.coreKey=r.id;culFoldOpenNew('md23_'+r.id);Store.commit('managerDuties',r.id)}
+  function culMdAdd(){var r=culListAdd('managerDuties',{text:'',coreKey:'',chosen:true});if(!r)return null;r.coreKey=r.id;culFoldOpenNew('md23_'+r.id);Store.commit('managerDuties',r.id)}
 
   function culRcRow(r){return culFold('rc23_'+r.id,culFoldTitle60(r.what),'<span data-gate="rc23c_'+escAttr(r.id)+'">'+esc('How often: '+(culWord(CUL_RECOG_OFTEN,r.often)||'not set'))+'</span>',ta('What is recognized *','rc_what_'+r.id,r.what,'',2,'Say what behavior or result this practice makes visible, for example a failed AI experiment that a team wrote up and shared.')+inp('How it is recognized','rc_how_'+r.id,r.how,'For example, named at the monthly all-hands meeting','text')+sel('How often','rc_often_'+r.id,r.often||'',[{v:'',l:'Choose how often'}].concat(CUL_RECOG_OFTEN))+multi('What it recognizes','rc_rows_'+r.id,culAllRowChoices(),r.rows||[],'Tick the dimensions this practice gives credit for. Every recognition practice also counts toward incentives.')+'<div>'+btn('Remove','CUL.culRcDel(\''+escAttr(r.id)+'\')','bg2')+'</div>',{noun:'recognition practice'})}
 
@@ -5635,7 +5661,7 @@
 
   function culDsReasonLabel(r){var o=String(r&&r.reasonOther||'').trim();return (r&&r.reason==='other'&&o)?o:culWord(CUL_DISCLOSE_WHY,r&&r.reason)}
 
-  function culPtAdd(){var r=culListAdd('protections',{text:'',coreKey:'',chosen:true});r.coreKey=r.id;culFoldOpenNew('pt23_'+r.id);Store.commit('protections',r.id)}
+  function culPtAdd(){var r=culListAdd('protections',{text:'',coreKey:'',chosen:true});if(!r)return null;r.coreKey=r.id;culFoldOpenNew('pt23_'+r.id);Store.commit('protections',r.id)}
 
   function culDsRow(r){return culFold('ds23_'+r.id,r.kind,'<span data-gate="ds23c_'+escAttr(r.id)+'">'+esc('Reason: '+(culDsReasonLabel(r)||'not set'))+'</span>',inp('Type of output','ds_kind_'+r.id,r.kind,'For example, letters explaining a claim decision','text','A type of output that reaches customers or the public.')+culSelOther('Reason','ds_reason_'+r.id,r.reason||'',[{v:'',l:'Choose a reason'}].concat(CUL_DISCLOSE_WHY),r.reasonOther,'ds_reasonOther_'+r.id)+'<div>'+btn('Remove','CUL.culDsDel(\''+escAttr(r.id)+'\')','bg2')+'</div>',{noun:'output'})}
 
@@ -6066,8 +6092,8 @@
   function culChRecs(row){return (data.charter||[]).filter(function(r){return r&&String(r.row)===String(row)})}
 
   function culAddForm(kind){if(UI.culAdd!==kind)return'';var c=CUL_ADD[kind];
-    return '<div class="card" id="culAddCard_'+kind+'" style="padding:16px 18px;margin:10px 0 14px"><label class="form-label" for="culAddDraft">'+esc(c.label)+'</label>'
-     +'<input class="field-input" id="culAddDraft" style="width:100%" value="'+esc(UI.culAddDraft||'')+'" placeholder="'+esc(c.ph)+'" oninput="UI.culAddDraft=this.value;UI.culAddMsg=\'\'" onkeydown="if(event.key===\'Enter\'){event.preventDefault();CUL.culAddSave()}">'
+    return '<div class="card" id="culAddCard_'+kind+'" data-lock-hold="'+c.coll+'" style="padding:16px 18px;margin:10px 0 14px"><label class="form-label" for="culAddDraft">'+esc(c.label)+'</label>'
+     +'<input class="field-input" id="culAddDraft" data-lock="'+c.coll+'" style="width:100%" value="'+esc(UI.culAddDraft||'')+'" placeholder="'+esc(c.ph)+'" oninput="UI.culAddDraft=this.value;UI.culAddMsg=\'\'" onkeydown="if(event.key===\'Enter\'){event.preventDefault();CUL.culAddSave()}">'
      +(UI.culAddMsg?'<p data-add-msg role="status" style="font-size:14px;color:var(--gold-text);margin:8px 0 0">'+esc(UI.culAddMsg)+'</p>':'')+'<div style="display:flex;gap:8px;margin-top:10px">'+btn('Add','CUL.culAddSave()','bp')+btn('Cancel','CUL.culAddClose()','bg2')+'</div></div>'}
 
   function culClTeamChanges(teamId){return culClAll().filter(function(r){return Array.isArray(r.teams)&&r.teams.indexOf(teamId)>=0}).sort(function(a,b){return String(a.start||'9999').localeCompare(String(b.start||'9999'))})}
@@ -7024,7 +7050,7 @@
     if(oth.length&&!opts.noOther)h+='<div style="margin:22px 0 0"><div style="font-weight:700;font-size:14px;margin:0 0 6px">Items added by your organization</div>'+oth.map(function(it){return '<div style="display:flex;justify-content:space-between;gap:16px;font-size:13px;color:var(--stone);line-height:1.5;padding:2px 0"><span>'+esc(it.text)+'</span><span style="font-family:var(--mono);white-space:nowrap">'+culScoreText(culItemOrg(r,it.id).used)+'</span></div>'}).join('')+'</div>';
     return h}
 
-  function culRoundNew(){try{sweepBlankInline(true)}catch(e){}if(currentPage!=='pulseRound'){UI.pulseRoundId=null;go('pulseRound')} /* from the Dashboard, open the Pulse Round page first, so the new round is made where it is filled in (Paul, 28 Oct 2026) */ var r={id:culNew('pulseRounds'),date:'',name:'',group:'',scope:'',context:'review',results:{},choices:{}};culEnsure('pulseRounds',[]).push(r);culInlineAdded('pulseRounds');UI.pulseRoundId=r.id;culTouch();Store.commit('pulseRounds',r.id);render()}
+  function culRoundNew(){if(lockBlocked('pulseRounds'))return;takeLock('pulseRounds');try{sweepBlankInline(true)}catch(e){}if(currentPage!=='pulseRound'){UI.pulseRoundId=null;go('pulseRound')} /* from the Dashboard, open the Pulse Round page first, so the new round is made where it is filled in (Paul, 28 Oct 2026) */ var r={id:culNew('pulseRounds'),date:'',name:'',group:'',scope:'',context:'review',results:{},choices:{}};culEnsure('pulseRounds',[]).push(r);culInlineAdded('pulseRounds');UI.pulseRoundId=r.id;culTouch();Store.commit('pulseRounds',r.id);render()}
 
   function culRoundPick(id){try{sweepBlankInline(true)}catch(e){}UI.pulseRoundId=id;render()}
 
@@ -7472,7 +7498,7 @@
 
   function culRiKindText(roleId){var k=culRiKind(roleId);if(k)return culWord(CUL_USE_CHANGE,k);return culRiUses(roleId).length?'Not set in step 1.1':'No AI use linked yet'}
 
-  function culRiRoleAdd(){UI.riMsg=''; /* Paul (19 Oct 2026): no name field first; the new role opens and is named in its form */
+  function culRiRoleAdd(){if(lockBlocked('roles'))return;takeLock('roles');UI.riMsg=''; /* Paul (19 Oct 2026): no name field first; the new role opens and is named in its form */
     var rec={id:culNew('roles'),name:''};culEnsure('roles',[]).push(rec);Store.commit('roles',rec.id);culInlineAdded('roles'); /* 25 Oct 2026 (bug hunt B14): a new role joins the blank-draft rule, so one left without a name is removed when the person leaves it, as every other blank new record is */ UI.riAdded=(UI.riAdded||[]).concat([rec.id]);if(currentPage==='step'||CUL_MAP_STEPS_ON.indexOf('2.5')<0){UI.recOpen={coll:'roles',id:String(rec.id),edit:true};UI.scrollTo='recbox_roles'}culTouch();saveData();render();return true}
 
   function culRiTold(roleId){var rec=culRiRec(roleId)||{};return culPmDateOk(rec.tellDate)?{date:rec.tellDate,channel:String(rec.tellHow||'').trim()}:null}
@@ -7510,7 +7536,7 @@
 
   function culRiUseDone(){UI.riUseNew=null;render();return true}
 
-  function culRiUseNew(rid){var u={id:culNew('aiUses'),name:'',roles:[rid]};culEnsure('aiUses',[]).push(u);culInlineAdded('aiUses');culTouch();Store.commit('aiUses',u.id); /* linked to the role as it is made (the tick refuses in the moment after a record is created) */UI.riUseNew={role:rid,use:u.id};render();if(typeof setTimeout!=='undefined')setTimeout(function(){var e=typeof document!=='undefined'&&document.getElementById('us_name_'+u.id);if(e){e.focus();try{e.scrollIntoView({block:'center'})}catch(x){}}},0);return u.id}
+  function culRiUseNew(rid){if(lockBlocked('aiUses'))return;takeLock('aiUses');var u={id:culNew('aiUses'),name:'',roles:[rid]};culEnsure('aiUses',[]).push(u);culInlineAdded('aiUses');culTouch();Store.commit('aiUses',u.id); /* linked to the role as it is made (the tick refuses in the moment after a record is created) */UI.riUseNew={role:rid,use:u.id};render();if(typeof setTimeout!=='undefined')setTimeout(function(){var e=typeof document!=='undefined'&&document.getElementById('us_name_'+u.id);if(e){e.focus();try{e.scrollIntoView({block:'center'})}catch(x){}}},0);return u.id}
 
   function culRiSet(roleId,field,value,live){if(field==='tellDate'&&!live){var _r0=culRiRec(roleId),_v0=String(value==null?'':value).trim();if(_r0&&_r0.tellDone===true&&/^\d{4}-\d{2}-\d{2}$/.test(_v0)&&_v0>todayIso()){culMapToast('Untick Delivered, or give the date it was delivered.');try{render()}catch(e){}return false}} /* ruling 53 */if(['changing','support','decisionStatus','commitment','tellWho','tellHow','tellDate'].indexOf(field)<0)return false;var v=String(value==null?'':value);
     if(field==='decisionStatus'&&v&&!CUL_RI_STATUS.some(function(o){return o.v===v}))return false;
@@ -7569,9 +7595,9 @@
 
   function culHubWatch(){try{if(typeof window==='undefined'||!window.ResizeObserver||window.__culHubRO)return;var app=document.getElementById('app');if(!app)return;window.__culHubRO=new ResizeObserver(function(){if(document.querySelector('.cul-hub-bleed'))culHubFit()});window.__culHubRO.observe(app)}catch(e){}}
 
-  function culHubAddStory(){var r=culListAdd('stories',{title:'',aboutKind:'',aboutTeam:'',aboutPerson:'',rows:[],happened:'',kind:'',kindOther:'',source:'',sourceOther:'',date:'',tellHow:'',tellHowOther:'',tellBy:'',tellDate:'',tellStatus:''});if(r&&r.id){UI.hubPop=null;UI.recOpen={coll:'stories',id:String(r.id),edit:true};UI.scrollTo='recbox_stories';render()}}
+  function culHubAddStory(){var r=culListAdd('stories',{title:'',aboutKind:'',aboutTeam:'',aboutPerson:'',rows:[],happened:'',kind:'',kindOther:'',source:'',sourceOther:'',date:'',tellHow:'',tellHowOther:'',tellBy:'',tellDate:'',tellStatus:''});if(!r)return null;if(r&&r.id){UI.hubPop=null;UI.recOpen={coll:'stories',id:String(r.id),edit:true};UI.scrollTo='recbox_stories';render()}}
 
-  function culHubAddLeader(){var r=culListAdd('leaderComms',{date:'',channel:'',audience:'',audienceOther:'',rows:[],said:'',notes:''});if(r&&r.id){UI.hubPop=null;UI.recOpen={coll:'leaderComms',id:String(r.id),edit:true};UI.scrollTo='recbox_leaderComms';render()}}
+  function culHubAddLeader(){var r=culListAdd('leaderComms',{date:'',channel:'',audience:'',audienceOther:'',rows:[],said:'',notes:''});if(!r)return null;if(r&&r.id){UI.hubPop=null;UI.recOpen={coll:'leaderComms',id:String(r.id),edit:true};UI.scrollTo='recbox_leaderComms';render()}}
 
   function culHubTrustForm(x){var r=x.rec,id=r.id,p=x.pre,lk=x.kind==='theme'?'themes::'+id:'commitments::'+id,h='';
     h+=culRoRow(x.kind==='theme'?'The fear or condition for trust':'The commitment',esc(x.lead));if(x.kind==='theme')h+=culRoRow('Plan for fears and trust',culRoText(r.plan))+culRoRow('What employees need to be told',culRoText(r.planCommsWhat));
@@ -7761,7 +7787,7 @@
 
   function culCdValid(list,v){return list.some(function(o){return o.v===v})}
 
-  function culAddSave(){var k=UI.culAdd,c=CUL_ADD[k];if(!c)return;var v=String(UI.culAddDraft||'').trim();if(!v)return;if(UI.culAddUse&&lockBlocked('aiUses::'+UI.culAddUse))return; /* §26.1: linking into an AI use writes that use */
+  function culAddSave(){var k=UI.culAdd,c=CUL_ADD[k];if(!c)return;if(lockBlocked(c.coll))return;var v=String(UI.culAddDraft||'').trim();if(!v)return;if(UI.culAddUse&&lockBlocked('aiUses::'+UI.culAddUse))return; /* §26.1: linking into an AI use writes that use */
     if(k==='role'&&culRoleNameTaken(v)){var _rm='A role named '+v+' is already in the list.';if(currentStep==='2.5b')UI.riMsg=_rm;else UI.culAddMsg=_rm;render();return} /* the refusal shows on the Add card where it was refused; UI.riMsg is only for step 2.5b */
     var rec=c.make(v);culEnsure(c.coll,[]).push(rec);
     if(UI.culAddUse){var u=(data.aiUses||[]).filter(function(x){return x&&x.id===UI.culAddUse})[0],f=k==='team'?'teams':k==='role'?'roles':null;if(u&&f){if(!Array.isArray(u[f]))u[f]=[];u[f].push(rec.id);Store.commit('aiUses',u.id)}} /* Batch 2 step 4: added in place from an AI use, the new team or role is linked to that use by its id */
@@ -7771,13 +7797,13 @@
 
   function culClAll(){return Array.isArray(data.plannedChanges)?data.plannedChanges.filter(function(r){return r&&r.id}):[]}
 
-  function culAddOpen(kind){if(!CUL_ADD[kind])return;UI.culAddMsg='';UI.culAdd=kind;UI.culAddDraft='';UI.scrollTo='culAddCard_'+kind;render()}
+  function culAddOpen(kind){if(!CUL_ADD[kind])return;if(lockBlocked(CUL_ADD[kind].coll))return;takeLock(CUL_ADD[kind].coll);UI.culAddMsg='';UI.culAdd=kind;UI.culAddDraft='';UI.scrollTo='culAddCard_'+kind;render()}
 
   function culClSuggest(teamId){var s=0;culClTeamChanges(teamId).forEach(function(r){s+=CUL_CL_WEIGHT_PCT[r.size]||0});return Math.min(150,Math.round(s/10)*10)}
 
   function culClChangeRow(r,teamId){var id=escAttr(r.id),q=culFoldJs(r.id),lk=' data-lock="plannedChanges::'+id+'"',nm=String(r.change||'').trim(),edit=!!(UI.clEdit&&UI.clEdit[r.id])||!nm||!culPmDateOk(r.start), /* an unfinished change keeps its editor (audit C4-05, 31 Oct 2026) */others=(r.teams||[]).filter(function(x){return x!==teamId}).map(function(x){var t=culClTeam(x);return t?String(t.name||'').trim():''}).filter(Boolean);  var tri='<div class="cmap-tri gate-field gate-pressed gate-quiet" role="group" aria-label="Weight for this team" style="--c:var(--p4)">'+CUL_CL_SIZE.map(function(o){return '<button type="button"'+lk+' aria-pressed="'+(r.size===o.v)+'" onclick="'+escAttr("CUL.culClSizeSet('"+q+"','"+o.v+"')")+'">'+esc(o.l)+'</button>'}).join('')+'</div>',also=others.length?'<p class="cul-clalso">Also on: '+esc(culJoinAnd(others))+'. Its name, date and weight are shared.</p>':'';  if(edit)return '<div class="cul-clrow edit"><input type="text" class="field-input gate-field gate-quiet" id="pg_change_'+id+'"'+lk+' value="'+escAttr(r.change||'')+'" placeholder="The change, for example a new claims system" aria-label="The change" onchange="CUL.fldSave(this.id,this.value)"><input type="date" class="field-input gate-field gate-quiet" id="pg_start_'+id+'"'+lk+' value="'+escAttr(r.start||'')+'" aria-label="When it lands" onchange="CUL.fldSave(this.id,this.value)">'+tri+'<div class="cul-clacts">'+btn('Save',"CUL.culClSave('"+q+"')",'bp','font-size:12px;padding:5px 12px')+btn('Cancel',"CUL.culClCancel('"+q+"')",'bg2','font-size:12px;padding:5px 12px')+'</div></div><p class="cul-clmsg" id="clmsg_'+id+'" role="status"></p>'+also;  return '<div class="cul-clrow ro"><span class="nm">'+esc(nm)+'</span><span class="dt">'+(culPmDateOk(r.start)?esc(fmtDate(r.start)):'<span class="none">No date</span>')+'</span>'+tri+'<button type="button" class="cul-own-x"'+lk+' aria-label="'+escAttr('Remove '+nm)+'" title="Remove" onclick="'+escAttr("CUL.culClDelFor('"+q+"')")+'">\u00D7</button></div>'+also}
 
-  function culClAddFor(teamId){if(!culClTeam(teamId))return false;var r=culListAdd('plannedChanges',{change:'',teams:[teamId],start:'',size:'',source:'other'});if(r&&r.id){UI.clEdit=UI.clEdit||{};UI.clEdit[r.id]=true}UI.scrollTo='clcard_'+teamId;render();return !!r}
+  function culClAddFor(teamId){if(!culClTeam(teamId))return false;var r=culListAdd('plannedChanges',{change:'',teams:[teamId],start:'',size:'',source:'other'});if(!r)return null;if(r&&r.id){UI.clEdit=UI.clEdit||{};UI.clEdit[r.id]=true}UI.scrollTo='clcard_'+teamId;render();return !!r}
 
   function culClSlideShow(el){var o=el&&document.getElementById('clout_'+el.id.replace(/^tm_loadPct_/,''));if(o)o.textContent=el.value+'%'}
 
@@ -8534,7 +8560,7 @@
 
   function culThemeExAdd(id){var t=culThemeById(id);if(!t)return;fldSave('th_examples_'+id,culThemeEx(t).concat([{id:newId('tx'),text:''}]));render()}
 
-  function culPmAdd(){var r=culListAdd('powerMap',{name:'',team:'',position:'',positionOther:'',whyListen:[],reach:'',stance:'',rows:[],evidence:''});culFoldOpenNew('pm_'+r.id);render()}
+  function culPmAdd(){var r=culListAdd('powerMap',{name:'',team:'',position:'',positionOther:'',whyListen:[],reach:'',stance:'',rows:[],evidence:''});if(!r)return null;culFoldOpenNew('pm_'+r.id);render()}
 
   function culPmWhyCustom(p){return Array.isArray(p.customWhy)?p.customWhy:[]}
 
@@ -8546,7 +8572,7 @@
 
   function culXmTeamSet(xmId,v,elId){var mc=culMcForXm(xmId);if(mc&&lockBlocked('microCharters::'+mc.id)){culRefuse();return false}var ok=fldSave('xm_team_'+xmId,v);if(ok!==false&&mc&&mc.team!==v){mc.team=v;culTouch();Store.commit('microCharters',mc.id)}render();return ok}
 
-  function culPolNewSet(id,value,live){var s=String(id),m=/^po_(changes|owner|byWhen)_pnew:(.+)$/.exec(s);if(!m)return false;var type=m[2],field=m[1];if(['changes','owner','byWhen'].indexOf(field)<0||!CUL_POLICY_TYPES.some(function(t){return t.k===type}))return false;
+  function culPolNewSet(id,value,live){var s=String(id),m=/^po_(changes|owner|byWhen)_pnew:(.+)$/.exec(s);if(!m)return false;var type=m[2],field=m[1];if(['changes','owner','byWhen'].indexOf(field)<0||!CUL_POLICY_TYPES.some(function(t){return t.k===type}))return false;try{if(Collab.lockedByOther('policies'))return false}catch(e){} /* 2 Dec 2026: a new policy row writes the policies list */
     if(Date.now()<_discardChangeUntil)return false;
     var r=culPolNewRec(type);
     if(!r){if(!String(value==null?'':value).trim())return true;r={id:culNew('policies'),name:'New policy: '+culTypeName(type),type:type,origin:'new',action:'create'};culEnsure('policies',[]).push(r);Store.commit('policies',r.id);
@@ -8672,7 +8698,7 @@
   function culChItemPopHtml(row,items){var p=UI.chPop;if(!p)return '';var it=items.filter(function(x){return x.coll===p.coll&&String(x.id)===p.id})[0];if(!it)return '';var lab=CUL_MAP_KLABEL[it.kind]||it.kind,can=!!(CUL_FORMS[it.coll]&&CUL_FORMS[it.coll].form);if(typeof window!=='undefined'&&window.setTimeout)setTimeout(culPopCenter,0);
     return '<div class="cul-hubpop-bg" onclick="CUL.culChItemClose()"></div><div class="cul-hubpop" role="dialog" aria-modal="true" aria-label="'+escAttr(it.name)+'" style="border-top-color:var(--gold-text)"><button type="button" class="cul-hubpop-x" aria-label="Close" onclick="CUL.culChItemClose()">\u00D7</button><div class="cul-hubpop-k" style="color:var(--gold-text)">'+esc(lab.charAt(0).toUpperCase()+lab.slice(1))+'</div><div class="cul-hubpop-t">'+esc(it.name)+'</div>'+(it.status?'<div class="cul-hubpop-s">'+culLifeTag(it.status)+'</div>':'')+'<div class="cul-hubpop-b cul-chpop-b"><div class="cul-ro cul-poprows">'+culPopClean(culChFormFor(it.coll,it.rec,true))+'</div></div><div class="cul-hubpop-a">'+(can?btn('Edit','CUL.culChItemEdit()','bp'):'')+btn('Close','CUL.culChItemClose()','bg2')+'</div></div>'}
 
-  function culCkAdd(row){if(lockBlocked('chCommits'))return;var c=culListAdd('chCommits',{row:Number(row),commitment:'',owner:'',work:[]});UI.recOpen={coll:'ch26',id:String(row),edit:false};UI.ckEdit=c.id;UI.scrollTo='recbox_ch26';render();return c}
+  function culCkAdd(row){if(lockBlocked('chCommits'))return;var c=culListAdd('chCommits',{row:Number(row),commitment:'',owner:'',work:[]});if(!c)return null;UI.recOpen={coll:'ch26',id:String(row),edit:false};UI.ckEdit=c.id;UI.scrollTo='recbox_ch26';render();return c}
 
   function culChItemDone(){UI.chItem=null;render()}
 
@@ -9265,7 +9291,7 @@
 
   function culCkSet(id,field,v){if(['commitment','owner'].indexOf(field)<0)return false;if(lockBlocked('chCommits'))return false;var c=culCkReal(id);if(!c)return false;if(lockBlocked('chCommits::'+c.id))return false;if(field==='commitment'){var _ms=culCkMeasures(c);for(var _k=0;_k<_ms.length;_k++){if(lockBlocked('charter::'+_ms[_k].id))return false}} /* C2-05 (audit, 31 Oct 2026: every record is checked before anything changes) */c[field]=String(v==null?'':v);Store.commit('chCommits',c.id);if(field==='commitment')culCkMeasures(c).forEach(function(m){m.commitment=c.commitment;Store.commit('charter',m.id)});culTouch();render();return true}
 
-  function culCkMeasureAdd(id,k){if(lockBlocked('charter'))return;var c=culCkReal(id);if(!c)return;var r=culListAdd('charter',{row:Number(c.row),commit:c.id,commitment:c.commitment||'',measure:k||'custom',measureCustom:'',measureWhere:'',targetPerQuarter:null,writtenBy:'2.6'});UI.recOpen={coll:'ch26',id:String(c.row),edit:false};UI.ckEdit=c.id;render();return r}
+  function culCkMeasureAdd(id,k){if(lockBlocked('charter'))return;var c=culCkReal(id);if(!c)return;var r=culListAdd('charter',{row:Number(c.row),commit:c.id,commitment:c.commitment||'',measure:k||'custom',measureCustom:'',measureWhere:'',targetPerQuarter:null,writtenBy:'2.6'});if(!r)return null;UI.recOpen={coll:'ch26',id:String(c.row),edit:false};UI.ckEdit=c.id;render();return r}
 
   function culCkDel(id){var c=String(id).indexOf('v:')===0?null:culCkFind(id),ms=c?culCkMeasures(c):(data.charter||[]).filter(function(r){return r&&'v:'+r.id===id});var qs=(data.practiceCounts||[]).filter(function(q){return q&&ms.some(function(m){return m.id===q.charter})});if(culDelBlocked(c?'chCommits':'charter',c?c.id:String(id).slice(2),ms.map(function(m){return {coll:'charter',id:m.id}}).concat(qs.map(function(q){return {coll:'practiceCounts',id:q.id}}))))return; /* F-3 (testing chat, 30 Oct 2026): nothing is removed while another session holds the clause, one of its measures or one of their counts, as culChDel checks one measure */if(!confirm(qs.length?'Remove this clause, its measures and their '+(qs.length===1?'quarterly count':qs.length+' quarterly counts')+'? This cannot be undone.':'Remove this clause and its measures? This cannot be undone.'))return;qs.forEach(function(q){Store.removeRec('practiceCounts',q.id)});ms.forEach(function(m){Store.removeRec('charter',m.id)});if(c)Store.removeRec('chCommits',c.id);culTouch();render()}
 
@@ -9279,7 +9305,7 @@
   function culChItemEdit(){var p=UI.chPop;UI.chPop=null;UI.chItem=p;UI.scrollTo='chItemBox';render()}
 
   function culBcFromPerson(personId,mode){var p=culPmPeople().filter(function(x){return x.id===personId})[0];if(!p)return null;if((data.blockerCases||[]).some(function(c){return c&&c.powerId===personId}))return null;
-    var r=culListAdd('blockerCases',{powerId:p.id,name:String(p.name||'').trim(),position:p.position,rows:(p.rows||[]).slice(),evidence:p.evidence||'',behavior:'',visibility:'',noCase:mode==='nocase',noCaseReason:'',stage:'',ledBy:'',nextReview:'',outcome:'inprogress',willSee:'',stageHistory:[]});delete r._inlineDraft;Store.commit('blockerCases',r.id); /* a case added from the pending list is a saved, real record at once (item 2, Sweep 2, 31 Oct 2026) */UI.inlineAdd=null;culFoldOpenNew('bc_'+r.id);return r}
+    var r=culListAdd('blockerCases',{powerId:p.id,name:String(p.name||'').trim(),position:p.position,rows:(p.rows||[]).slice(),evidence:p.evidence||'',behavior:'',visibility:'',noCase:mode==='nocase',noCaseReason:'',stage:'',ledBy:'',nextReview:'',outcome:'inprogress',willSee:'',stageHistory:[]});if(!r)return null;delete r._inlineDraft;Store.commit('blockerCases',r.id); /* a case added from the pending list is a saved, real record at once (item 2, Sweep 2, 31 Oct 2026) */UI.inlineAdd=null;culFoldOpenNew('bc_'+r.id);return r}
 
   function culBcAnswerHead(c,id){var T=culBcTrackOf(c),cur=T[T.length-1]||{},rounds=T.slice(0,-1).filter(function(x){return x.stage==='answer'&&x.snap}),h='',row=function(l,v){v=String(v==null?'':v).trim();return v?'<div><b>'+esc(l)+':</b> '+esc(v)+'</div>':''};if(rounds.length)h+=culRef('bcrounds_'+id,'Earlier rounds','<ol class="cul-bcrounds">'+rounds.map(function(r){return '<li>'+row('Objection',r.about)+row('Our answer',r.snap.answer)+row('The standard we set',r.snap.standard)+'</li>'}).join('')+'</ol>');if(String(cur.about||'').trim())h+='<div class="cul-bcabout"><div class="lbl">'+(rounds.length?'The new concerns to answer':'The objection to answer')+'</div><p>'+esc(cur.about)+'</p></div>';return h}
 
@@ -9359,7 +9385,7 @@
 
   function culPartOpen(sid,key){culPanelOpen({t:'part',sid:String(sid),key:String(key)})}
 
-  function culCpAdd(){var r=culListAdd('commsPlan',{audienceKind:'',audienceTeams:[],audienceRoles:[],deliveredBy:'',channel:'',date:'',message:'',checklist:{}});if(r&&r.id){culFoldOpenNew('cp25_'+r.id);render()}}
+  function culCpAdd(){var r=culListAdd('commsPlan',{audienceKind:'',audienceTeams:[],audienceRoles:[],deliveredBy:'',channel:'',date:'',message:'',checklist:{}});if(!r)return null;if(r&&r.id){culFoldOpenNew('cp25_'+r.id);render()}}
 
   function culTkWordClip(t,n){t=String(t==null?'':t).replace(/\s+/g,' ').trim();if(t.length<=n)return t;return t.slice(0,n).replace(/\s+\S*$/,'').replace(/[,;:.\s]+$/,'')+'…'}
 
@@ -9526,7 +9552,7 @@
     if(!confirm(qs.length?'Remove this measure and its '+(qs.length===1?'quarterly count':qs.length+' quarterly counts')+'? This cannot be undone.':'Remove this measure? This cannot be undone.'))return;
     qs.forEach(function(q){Store.removeRec('practiceCounts',q.id)});Store.removeRec('charter',id);culTouch();render()}
 
-  function culCkReal(id){if(String(id).indexOf('v:')!==0)return culCkFind(id);var rid=String(id).slice(2),r=(data.charter||[]).filter(function(x){return x&&x.id===rid})[0];if(!r)return null;var c=culListAdd('chCommits',{row:Number(r.row),commitment:r.commitment||'',owner:'',work:[]});r.commit=c.id;Store.commit('charter',r.id);if(UI.ckEdit===id)UI.ckEdit=c.id;return c}
+  function culCkReal(id){if(String(id).indexOf('v:')!==0)return culCkFind(id);var rid=String(id).slice(2),r=(data.charter||[]).filter(function(x){return x&&x.id===rid})[0];if(!r)return null;var c=culListAdd('chCommits',{row:Number(r.row),commitment:r.commitment||'',owner:'',work:[]});if(!c)return null;r.commit=c.id;Store.commit('charter',r.id);if(UI.ckEdit===id)UI.ckEdit=c.id;return c}
 
   function culCkFind(id){return (data.chCommits||[]).filter(function(c){return c&&c.id===id})[0]||null}
 
@@ -9561,9 +9587,9 @@
 
   function culUrRec(rid){return (data.useReviews||[]).filter(function(x){return x&&x.id===rid})[0]||null}
 
-  function culMtAdd(){var r=culListAdd('meetings',{name:'',often:'',oftenOther:'',chair:'',purpose:'',aiDecided:false,observations:[],audit:{},changes:{},added:{},owner:'',start:'',noChange:false,noChangeReason:''});if(r&&r.id){culFoldOpenNew('mt24_'+r.id);render()}}
+  function culMtAdd(){var r=culListAdd('meetings',{name:'',often:'',oftenOther:'',chair:'',purpose:'',aiDecided:false,observations:[],audit:{},changes:{},added:{},owner:'',start:'',noChange:false,noChangeReason:''});if(!r)return null;if(r&&r.id){culFoldOpenNew('mt24_'+r.id);render()}}
 
-  function culLcAdd(){var r=culListAdd('leaderComms',{date:'',channel:'',audience:'',audienceOther:'',rows:[],said:'',notes:''});if(r&&r.id){culFoldOpenNew('lc25_'+r.id);render()}}
+  function culLcAdd(){var r=culListAdd('leaderComms',{date:'',channel:'',audience:'',audienceOther:'',rows:[],said:'',notes:''});if(!r)return null;if(r&&r.id){culFoldOpenNew('lc25_'+r.id);render()}}
 
   function culRcClose(id,findings,action){var r=culRcList().filter(function(x){return x.id===id})[0]; if(!String(findings==null?'':findings).trim()||!String(action==null?'':action).trim())return false; /* 25 Oct 2026 (bug hunt B19): a re-check closes only with what it found and what will be done */ if(Collab.lockedByOther('rechecks::'+id)||Date.now()<_discardChangeUntil||!r||r.status==='done')return false;
     r.status='done';r.closedOn=todayIso();r.findings=String(findings==null?'':findings);r.action=String(action==null?'':action);culTouch();Store.commit('rechecks',id);return true}
@@ -10498,7 +10524,7 @@
     return out}
 
   function culMtFromObs(obsId){var s=culMtSuggestions().filter(function(x){return x.obsId===obsId})[0];if(!s)return;var b=(data.meetings||[]).map(function(r){return r&&r.id});
-    var r=culListAdd('meetings',{name:'',often:'',oftenOther:'',chair:'',purpose:'',aiDecided:false,observations:[],audit:{},changes:{},added:{},owner:'',start:'',noChange:false,noChangeReason:''});
+    var r=culListAdd('meetings',{name:'',often:'',oftenOther:'',chair:'',purpose:'',aiDecided:false,observations:[],audit:{},changes:{},added:{},owner:'',start:'',noChange:false,noChangeReason:''});if(!r)return null;
     if(!r||!r.id||b.indexOf(r.id)>=0){culMapToast('Nothing was added, because another person is editing this list. Try again when they finish.');render();return}
     fldSave('mt_name_'+r.id,s.name);fldSave('mt_observations_'+r.id,[obsId]);
     (data.observations||[]).forEach(function(o){if(o&&culObsMeetingVal(o)==='other'&&String(o.meetingOther||'').trim().toLowerCase()===s.name.toLowerCase()&&!Collab.lockedByOther('observations::'+o.id))fldSave('ob_meeting_'+o.id,r.id)}); /* the observations that named it now point at it */
@@ -10627,7 +10653,7 @@
   function culClDel(id){culListDel('plannedChanges',id,CUL_CL_COPY.c.confirmDel)}
 
   function culClAdd(){if(Date.now()<_discardChangeUntil)return null;var s=data.changeLimits;if(s&&typeof s==='object'&&s.noPlanned===true){if(Collab.lockedByOther('changeLimits')){culRefuse();return null}s.noPlanned=false;Store.commit('changeLimits')}
-    var r=culListAdd('plannedChanges',{change:'',teams:[],start:'',size:'',source:'',useId:''});if(r&&r.id)culFoldOpenNew('pg43_'+r.id);return r}
+    var r=culListAdd('plannedChanges',{change:'',teams:[],start:'',size:'',source:'',useId:''});if(!r)return null;if(r&&r.id)culFoldOpenNew('pg43_'+r.id);return r}
 
   function culCalEvents(){var c=culCadence(),d0=culDay90(),out=[],at=function(n){return culIsoAddMonths(d0,n)},add=function(kind,months){months.forEach(function(n){out.push({date:at(n),monthIndex:n,kind:kind})})},all=[1,2,3,4,5,6,7,8,9,10,11,12],q=[3,6,9,12],h=[6,12],a=[12];
     var pick=function(v){return v==='monthly'?all:(v==='quarterly'?q:(v==='twiceYear'?h:a))},emp=pick(c.employeeRounds);
@@ -10735,6 +10761,9 @@
   CUL.isStepDone = isStepDone;
   CUL.mgSteps = mgSteps;
   CUL.idToRecordKey = idToRecordKey;
+  CUL.lockScope = lockScope;
+  CUL.lockStillWanted = lockStillWanted;
+  CUL.markListButtons = markListButtons;
   CUL.culEmptyData = culEmptyData;
   CUL.seedSampleData = seedSampleData;
   CUL.sweepBlankInline = sweepBlankInline;
