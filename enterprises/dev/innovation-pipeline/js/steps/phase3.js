@@ -60,7 +60,7 @@ function capacityPicture() {
 function capAuditAnswered() { return (data.audit || []).every(function (it) { return !it || !String(it.name || '').trim() || it.assigned === 'yes' || it.assigned === 'no' }) }
 function legacyAssign(i, val) { if (lockBlocked('audit')) return; var it = (data.audit || [])[i]; if (!it) return; it.assigned = val; Store.commit('audit'); render() }
 function legacyIntake(i) {
-  if (lockBlocked('audit')) return; var it = (data.audit || [])[i]; if (!it || !String(it.name || '').trim()) return; if (it.projIdx != null) return;
+  if (lockBlocked('audit') || lockBlocked('ideas')) return; var it = (data.audit || [])[i]; if (!it || !String(it.name || '').trim()) return; if (it.projIdx != null) return;   /* 2 Dec 2026: adopting an initiative adds a use case */
   var stg = (UI.legacyStage || {})[i] || 'exploration';
   if (!data.ideas) data.ideas = []; data.ideas.push({ name: it.name, desc: 'Legacy initiative adopted from the AI Innovation Audit', dept: '', cost: '', when: 'now' });
   var idx = data.ideas.length - 1;

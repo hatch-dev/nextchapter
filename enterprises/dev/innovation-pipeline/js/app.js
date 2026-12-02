@@ -2890,7 +2890,7 @@ function ownRecordKey(id) {
   if (!id) return null;
   var i = id.indexOf('_'); if (i < 0) return null;
   var pre = id.slice(0, i), rest = id.slice(i + 1);
-  if (pre === 'ic') return null;                 // idea-card drafts: UI state, not a shared record
+  if (pre === 'ic') return 'ideas';              // the Use Case Idea Card adds to (or edits) the use-case list, which locks as one (2 Dec 2026); its draft stays UI state
   var singles = { p: 'purpose', k: 'knowledge', ow: 'ownership', inc: 'incentives', rh: 'rhythm', cap: 'capital', gov: 'governance', str: 'stress', rev: 'review' };
   if (singles[pre]) return singles[pre];
   if (pre === 'tune') return 'stress';
@@ -6509,7 +6509,7 @@ var bsNow=bsAll.filter(function(i){return(ideas[i]||{}).when!=='future'});
 var bsFut=bsAll.filter(function(i){return(ideas[i]||{}).when==='future'});
 var rows=bsNow.map(function(i){var idea=ideas[i]||{},a=as[i]||{};var allG=a.techCapable!==undefined&&a.resourcesAvailable!==undefined&&a.culturalFit!==undefined&&a.purposeAligned!==undefined&&a.affordable!==undefined;var feasible=a.techCapable&&a.resourcesAvailable&&a.culturalFit&&a.purposeAligned&&a.affordable;var disq=allG&&!feasible;var score=feasible?triageScore(i):null;return{i:i,idea:idea,a:a,score:score,disq:disq,feasible:feasible,g:disq?2:(score!==null?0:1)}}).sort(function(x,y){return x.g!==y.g?x.g-y.g:(y.score||0)-(x.score||0)});
 var h='<div class="flx-between-top-mb"><div class="pdf-hd"><h2 class="h-section">Blue Sky Portfolio</h2><p class="t-lead">Ideas ranked by Filter &amp; Rank score. Expand a card to qualify, score, and select ideas for Exploration.</p></div>'+outputPrintRow('out-bluesky')+'</div>'+pipeViz('bluesky');
-h+='<div class="mb-5">'+btn(UI.addForm?'Cancel':'+ Add New Idea','UI.addForm=!UI.addForm;UI.ec=null;UI.icDraft=null;render()','bs','font-size:13px')+'</div>';
+h+='<div class="mb-5">'+btn(UI.addForm?'Cancel':'+ Add New Idea',(UI.addForm?'':'if(lockBlocked(\'ideas\'))return;takeLock(\'ideas\');')+'UI.addForm=!UI.addForm;UI.ec=null;UI.icDraft=null;render()','bs','font-size:13px').replace('<button ',UI.addForm?'<button ':'<button data-lock="ideas" ')+'</div>';   /* 2 Dec 2026: the use-case list is the adder's while the card is open */
 if(UI.addForm)h+=renderIdeaForm();
 h+=bsLegend();
 var divDone=false;

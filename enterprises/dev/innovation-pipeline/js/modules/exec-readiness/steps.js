@@ -1316,7 +1316,7 @@
         }
         r += '</div>'; return r;
       }).join('') +
-      '<div style="margin-top:16px;padding-top:16px;border-top:1px solid rgba(var(--fg-rgb),.06)">' + ta('Skill you\u2019ve outsourced to AI *', 'dep_skill', '', 'e.g. Writing first drafts of strategy documents', 1) + ta('AI tool that replaced it', 'dep_tool', '', 'e.g. ChatGPT, Copilot', 1) + sel('Does this skill still matter?', 'dep_importance', '', [{ v: '', l: 'Select one\u2026' }, { v: 'critical', l: 'Critical \u2014 must preserve this capability' }, { v: 'useful', l: 'Useful \u2014 worth maintaining' }, { v: 'low', l: 'Low priority \u2014 safe to delegate' }]) + sel('Risk if this skill atrophies', 'dep_risk', '', [{ v: '', l: 'Select one\u2026' }, { v: 'high', l: 'High \u2014 serious consequences' }, { v: 'medium', l: 'Medium \u2014 some risk' }, { v: 'low', l: 'Low \u2014 minimal concern' }]) + btn('+ Add to Scan', 'ER.addDep()', 'bp') + '</div>', 'margin-top:24px');
+      '<div style="margin-top:16px;padding-top:16px;border-top:1px solid rgba(var(--fg-rgb),.06)">' + ta('Skill you\u2019ve outsourced to AI *', 'dep_skill', '', 'e.g. Writing first drafts of strategy documents', 1) + ta('AI tool that replaced it', 'dep_tool', '', 'e.g. ChatGPT, Copilot', 1) + sel('Does this skill still matter?', 'dep_importance', '', [{ v: '', l: 'Select one\u2026' }, { v: 'critical', l: 'Critical \u2014 must preserve this capability' }, { v: 'useful', l: 'Useful \u2014 worth maintaining' }, { v: 'low', l: 'Low priority \u2014 safe to delegate' }]) + sel('Risk if this skill atrophies', 'dep_risk', '', [{ v: '', l: 'Select one\u2026' }, { v: 'high', l: 'High \u2014 serious consequences' }, { v: 'medium', l: 'Medium \u2014 some risk' }, { v: 'low', l: 'Low \u2014 minimal concern' }]) + lockBtn('depScan', btn('+ Add to Scan', 'ER.addDep()', 'bp')) + '</div>', 'margin-top:24px');
   
     // Emit the active tab's content, each followed by its own gated complete button
     // (mirrors the Assessment Battery: the button unlocks only when that tab's fields are
@@ -1382,7 +1382,7 @@
           + '</div>'
           + '<div style="font-size:12px;color:var(--text-body);margin-top:8px;line-height:1.5">The role is on the org chart below. Click its box to view it and assign a person when the organization is ready \u2014 you do not have to fill it now.</div>';
       } else {
-        _ownerBtn += btn('+ Add to org chart', 'ER.addOwnerRoleToChart()', 'bp', 'font-size:12px;padding:8px 14px')
+        _ownerBtn += lockBtn('orgChart', btn('+ Add to org chart', 'ER.addOwnerRoleToChart()', 'bp', 'font-size:12px;padding:8px 14px'))
           + '<div style="font-size:12px;color:var(--text-body);margin-top:8px;line-height:1.5">Creates this role on the org chart, initially vacant. You can assign a person to it later by clicking its box in the chart.</div>';
       }
       _ownerBtn += '</div>';
@@ -1516,7 +1516,7 @@
       h+='<div><label style="display:block;font-size:13px;font-weight:600;color:var(--paper);margin-bottom:6px">Model type</label><select id="cl_funcModel" onchange="document.getElementById(\'cl_customModelWrap\').style.display=(this.value===\'custom\'?\'block\':\'none\')" style="width:100%;padding:12px;border-radius:8px;border:1px solid rgba(var(--fg-rgb),.12);font-size:14px;font-family:var(--sans);background:#fff;color:#1a1612;box-sizing:border-box"><option value="">Select model\u2026</option><option value="advisor">Advisor</option><option value="augmenter">Augmenter</option><option value="autonomous">Autonomous Agent</option><option value="competitor">Competitor</option><option value="custom">Custom\u2026</option></select></div>';
       h+='</div>';
       h+='<div id="cl_customModelWrap" style="display:none;margin-top:12px"><label style="display:block;font-size:13px;font-weight:600;color:var(--paper);margin-bottom:6px">Custom model name</label><input id="cl_customModel" type="text" placeholder="Describe your model" style="width:100%;padding:12px;border-radius:8px;border:1px solid rgba(var(--fg-rgb),.12);font-size:14px;font-family:var(--sans);box-sizing:border-box;background:rgba(var(--fg-rgb),.03);color:var(--paper)"></div>';
-      h+=btn('+ Add Function','ER.addFuncModel()','bp','margin-top:12px');
+      h+=lockBtn('collabLab', btn('+ Add Function','ER.addFuncModel()','bp','margin-top:12px'));
       h+='</div>';
       h+=doneBtn('ER.saveCollabSec(\'models\')',false,null,cl[sec+'_done']===true);
     }
@@ -1748,7 +1748,7 @@
       + ta('Workflow name', 'mm_wf_name', '', 'e.g. Monthly performance reporting', 1)
       + ta('What AI would do', 'mm_wf_ai', '', 'e.g. Generate initial data analysis, flag anomalies, draft summary', 2)
       + ta('What the human role remains', 'mm_wf_human', '', 'e.g. Interpret context, have the conversation with the team, make judgment calls', 2)
-      + btn('+ Add Workflow', 'ER.addWorkflow()', 'bp')
+      + lockBtn('mmActivation', btn('+ Add Workflow', 'ER.addWorkflow()', 'bp'))
       + '</div>'
       , 'border-top:3px solid #8B5E3C;margin-bottom:16px');
     // Dynamic human-only decisions
@@ -1759,7 +1759,7 @@
       + '<div style="margin-top:16px;padding-top:16px;border-top:1px solid rgba(var(--fg-rgb),.06)">'
       + ta('Decision that must remain human', 'mm_ho_decision', '', 'e.g. Employee performance conversations', 1)
       + ta('Why this must stay human', 'mm_ho_reason', '', 'e.g. Requires empathy, contextual understanding, and the ability to read emotional cues', 2)
-      + btn('+ Add Decision', 'ER.addHumanOnly()', 'bp')
+      + lockBtn('mmActivation', btn('+ Add Decision', 'ER.addHumanOnly()', 'bp'))
       + '</div>'
       , 'border-top:3px solid #1B6B5A;margin-bottom:16px');
     // Log and eval (unchanged)
@@ -1827,7 +1827,7 @@
       h += '<div style="font-family:var(--mono);font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:.1em;margin-bottom:12px">Add Principle</div>';
       h += ta('Principle statement', 'ov_principle', '', 'e.g. Human judgment is non-negotiable in consequential decisions', 2);
       h += sel('Domain', 'ov_domain', '', [{ v: '', l: 'Select domain\u2026' }, { v: 'ontological', l: 'Ontological \u2014 What things are (identity, nature, categories)' }, { v: 'epistemological', l: 'Epistemological \u2014 What counts as evidence and knowledge' }, { v: 'ethical', l: 'Ethical \u2014 What we value and where we draw lines' }]);
-      h += btn('+ Add Principle', 'ER.addOrgValue()', 'bp', 'margin-top:8px');
+      h += lockBtn('valuesArch', btn('+ Add Principle', 'ER.addOrgValue()', 'bp', 'margin-top:8px'));
       h += '</div>';
       // Existing principles
       if (ov.length) {
@@ -3477,7 +3477,7 @@
       });
     } else h += card('<div style="text-align:center;padding:32px"><p style="color:var(--stone)">No leaders mapped yet. Add your first leader profile below.</p></div>');
     if (UI.addForm && UI.editIdx === null) h += leaderEditCard();
-    else if (!UI.addForm) h += '<div style="margin-top:12px">' + btn('+ Add Leader', 'UI.addForm=true;UI.editIdx=null;render()', 'bp') + '</div>';
+    else if (!UI.addForm) h += '<div style="margin-top:12px">' + lockBtn('leaders', btn('+ Add Leader', 'UI.addForm=true;UI.editIdx=null;render()', 'bp')) + '</div>';
     // Transformation ownership gap
     h += card('<h3 class="h-sub-lg">Transformation Ownership Gap</h3><p style="color:var(--text-body);margin:0 0 16px;font-size:14px;line-height:1.6">Most organizations have a structural gap between technology management (which the Chief Information Officer or Chief Technology Officer handles) and the strategic, cultural, and organizational work of AI transformation. Based on the landscape above, does someone in your organization currently combine <strong style="color:var(--paper)">technical expertise</strong>, <strong style="color:var(--paper)">cultural leadership</strong>, and <strong style="color:var(--paper)">strategic vision</strong> for AI?</p><p style="color:var(--text-body);margin:0 0 16px;font-size:14px;line-height:1.6">The emerging role landscape includes the Chief AI Officer, Chief Data Officer, Chief Transformation Officer, Chief Innovation Officer, and the proposed Chief Innovation & Transformation Officer \u2014 a function that bridges the gap between operational IT and enterprise-wide transformation.</p>' + recBox('rr_own', 'Why AI Demands a New Breed of Leaders', 'Faisal Hoque, Thomas H. Davenport, and Erik Nelson', 'MIT Sloan Management Review', 'https://faisalhoque.com/why-ai-demands-a-new-breed-of-leaders/', 'Introduces the CITO concept and maps the structural gap between technology management and transformation leadership.') + ta('Who currently fills this role in your organization? If nobody, describe the gap.', 'll_ownershipGap', (data.landscapeNotes || {}).ownershipGap, 'e.g. Our CIO handles technology decisions but nobody owns the cultural and organizational dimensions\u2026', 4), 'margin-top:24px');
     // Middle management — separate card
@@ -3667,7 +3667,7 @@
     h += '<div style="display:flex;gap:8px;flex-wrap:wrap">';
     h += '<input id="bm_extName_' + roleId + '" placeholder="Name" style="flex:1;min-width:140px;padding:8px;background:rgba(var(--fg-rgb),.05);border:1px solid rgba(var(--fg-rgb),.12);color:var(--paper);font-size:13px;font-family:var(--sans);border-radius:6px">';
     h += '<input id="bm_extTitle_' + roleId + '" placeholder="Title / affiliation" style="flex:1;min-width:140px;padding:8px;background:rgba(var(--fg-rgb),.05);border:1px solid rgba(var(--fg-rgb),.12);color:var(--paper);font-size:13px;font-family:var(--sans);border-radius:6px">';
-    h += btn('+ Add', 'ER.addBoardMember(\'' + roleId + '\',\'external\',null,val(\'bm_extName_' + roleId + '\'),val(\'bm_extTitle_' + roleId + '\'))', 'bp', 'font-size:12px;padding:8px 14px');
+    h += lockBtn('orgChart', btn('+ Add', 'ER.addBoardMember(\'' + roleId + '\',\'external\',null,val(\'bm_extName_' + roleId + '\'),val(\'bm_extTitle_' + roleId + '\'))', 'bp', 'font-size:12px;padding:8px 14px'));
     h += '</div></div>';
     return h;
   }
@@ -3846,6 +3846,7 @@
   }
 
   function addOrgValue() {
+    if (lockBlocked('valuesArch')) return;   /* 2 Dec 2026: the organization's principles are the valuesArch section */
     var p = val('ov_principle'), d = val('ov_domain');
     if (!p || !d) return;
     if (!data.orgValues) data.orgValues = [];
@@ -3854,6 +3855,7 @@
   }
 
   function removeOrgValue(idx) {
+    if (lockBlocked('valuesArch')) return;
     if (!confirm('Remove this principle?')) return;
     (data.orgValues || []).splice(idx, 1);
     saveData(); render();
@@ -4018,7 +4020,7 @@
     h+='<div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;justify-content:center">';
     h+=lockBtn('orgChart',btn('+ Add Role','UI.orgAddForm=true;UI.orgEditId=null;UI.orgSelected=null;UI.scrollTo=\'orgAddCard\';render()','bp','font-size:12px;padding:8px 14px'));
     h+=lockBtn('leaders',btn('+ Add New Leader','UI.addLeaderOpen=true;UI.editIdx=null;UI.scrollTo=\'addLeaderPanelCard\';render()','bp','font-size:12px;padding:8px 14px'));
-    h+=btn('\u2193 Save','ER.saveOrgState()','bp','font-size:12px;padding:8px 14px');
+    h+=lockBtn('orgChart', btn('\u2193 Save','ER.saveOrgState()','bp','font-size:12px;padding:8px 14px'));
     h+=lyDepthCtl()+btn('\u25BE Save as PDF','ER.printCurrentPage()','bg2','font-size:12px;padding:8px 14px'); /* 16 Sep 2026 (Paul's ruling): the legacy print button gives way to the family's PDF control, with the Summary / Full toggle the document reads */
     h+='</div>';
     if(UI.addLeaderOpen)h+='<div id="addLeaderPanelCard" data-draft="1">'+addLeaderPanel()+'</div>';
@@ -4881,7 +4883,7 @@
       h += '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">';
       h += '<input id="org_extName" placeholder="External member name" style="flex:1;min-width:140px;padding:9px 10px;background:rgba(var(--fg-rgb),.05);border:1px solid rgba(var(--fg-rgb),.12);border-radius:6px;color:var(--paper);font-size:13px;font-family:var(--sans)">';
       h += '<input id="org_extTitle" placeholder="Title / role" style="flex:1;min-width:120px;padding:9px 10px;background:rgba(var(--fg-rgb),.05);border:1px solid rgba(var(--fg-rgb),.12);border-radius:6px;color:var(--paper);font-size:13px;font-family:var(--sans)">';
-      h += btn('+ Add', 'ER.addBoardMember(\'' + ed.id + '\',\'manual\',null,val(\'org_extName\'),val(\'org_extTitle\'))', 'bp', 'font-size:12px;padding:9px 14px');
+      h += lockBtn('orgChart', btn('+ Add', 'ER.addBoardMember(\'' + ed.id + '\',\'manual\',null,val(\'org_extName\'),val(\'org_extTitle\'))', 'bp', 'font-size:12px;padding:9px 14px'));
       h += '</div>';
       h += '</div>';
     }
@@ -5079,6 +5081,7 @@
   }
 
   function saveOrgState() {
+    if (lockBlocked('orgChart')) return;   /* 2 Dec 2026: the saved chart states belong to the org chart */
     var name = prompt('Name this saved chart state:', '');
     if (name === null) return;
     name = name.trim();
@@ -5470,6 +5473,7 @@
   }
 
   function deleteOrgState(idx) {
+    if (lockBlocked('orgChart')) return;
     var i = parseInt(idx);
     if (isNaN(i)) return;
     var states = data.orgSavedStates || [];

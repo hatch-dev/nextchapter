@@ -33,6 +33,14 @@
     /* The workspace document. Every key the program ever writes starts
        here, so a fresh organization and a restored export have the same
        shape and no screen has to guard against a missing collection. */
+    /* The use-case list (data.ideas) locks as ONE section wherever it appears (2 Dec 2026, the user's ruling, as every
+       other program's lists do): an idea's lock ('ideas::3') is the list's. The records kept one per use case
+       (assessments, projects, portfolio, capital, experiments, tracking, ops data, budget plans, decisions) keep their
+       per-use-case locks, as the other programs' one-per records do. The shell's lockScope() asks this. */
+    lockScope: function (rk) { return rk.indexOf('ideas::') === 0 ? 'ideas' : rk; },
+    /* The Use Case Idea Card keeps the list's lock while it is open (the shell's _lockStillWanted). */
+    lockStillWanted: function (rk) { try { return rk === 'ideas' && !!document.getElementById('ic_name'); } catch (e) { return false; } },
+
     emptyData: function () {
       return {
         ideas: [], selected: [], assessments: {}, projects: {}, completedSteps: {}, completedSections: {},

@@ -100,7 +100,7 @@ function renderStep12() {
   bs.forEach(function (i) { var idea = ideas[i]; h += card('<div onclick="openIdeaForm(' + i + ')" class="u-b202c6d"><div class="u-e1d7e82"><h4 class="h-card">' + esc(idea.name || 'Untitled') + '</h4>' + badge(idea.when === 'now' ? 'Now' : 'Future', idea.when === 'now' ? '#1B6B5A' : '#2D5A8E') + '</div><p class="u-2da8137">' + esc((idea.desc || '').slice(0, 100)) + '</p></div>', 'padding:16px') });
   h += '</div>';
   if (!bs.length && ideas.length > 0) h += '<p class="t-faint" style="margin:0 0 12px">All ideas here have advanced. Selected ideas move forward from Filter &amp; Rank; add a new idea to keep brainstorming.</p>';
-  h += btn('+ New Idea', 'openIdeaForm(null)', 'bp');
+  h += btn('+ New Idea', 'openIdeaForm(null)', 'bp').replace('<button ', '<button data-lock="ideas" ');   /* greyed out while a colleague is in the use-case list (2 Dec 2026) */
   if (bs.length > 0) h += '<span class="u-27b5cee">' + bs.length + ' ideas' + ((data.selected || []).length > 0 ? ' \u00b7 ' + (data.selected || []).length + ' advanced' : '') + '</span>';
   h += vizIdeas();
   h += doneBtn('saveDone12()', ideas.length < 3, null, (data.completedSteps || {})['1.2'], 'Add at least 3 ideas to continue.');
@@ -109,7 +109,7 @@ function renderStep12() {
 
 function renderIdeaForm() {
   var ideas = data.ideas || []; var isEdit = UI.ec !== null; var c = isEdit ? ideas[UI.ec] : { name: '', desc: '', strategic: '', outcome: '', capabilities: '', cost: '', risk: '', timeframe: '', dept: '', when: 'now' }; var d = UI.icDraft || {}; var _b = c; c = {};['name', 'desc', 'strategic', 'outcome', 'capabilities', 'cost', 'risk', 'timeframe', 'dept', 'when'].forEach(function (k) { c[k] = d[k] !== undefined ? d[k] : (_b ? _b[k] : '') }); var locked = isEdit && (data.selected || []).indexOf(UI.ec) >= 0;
-  return card('<h3 class="h-sub">Use Case Idea Card</h3><div class="gr-2-mt">'
+  return '<div data-draft="1" data-lock-hold="ideas">' + card('<h3 class="h-sub">Use Case Idea Card</h3><div class="gr-2-mt">'
     + ta('Name *', 'ic_name', c.name, 'e.g. AI Quoting Engine', 1)
     + '<div class="flx-g3"><div style="flex:1">' + ta('Department', 'ic_dept', c.dept, '', 1) + '</div><div style="flex:1">' + sel('Cost', 'ic_cost', c.cost, [{ v: '', l: '...' }, { v: 'Low ($0-15K)', l: 'Low' }, { v: 'Medium ($15-60K)', l: 'Medium' }, { v: 'High ($60K+)', l: 'High' }]) + '</div></div>'
     + ta('Description', 'ic_desc', c.desc, 'What would this do?', 3)
@@ -118,10 +118,11 @@ function renderIdeaForm() {
     + ta('Capabilities required', 'ic_capabilities', c.capabilities, 'Skills/tech needed', 2)
     + ta('Outcome', 'ic_outcome', c.outcome, 'Best case if it works and worst case if it fails', 3)
     + ta('Risks', 'ic_risk', c.risk, 'What could go wrong?', 3)
-    + '</div><div class="u-a03bf85">' + btn('Save', 'saveIdeaCard()', 'bp', '', false) + btn('Cancel', 'closeIdeaForm()', 'bg2') + '</div>')
+    + '</div><div class="u-a03bf85">' + btn('Save', 'saveIdeaCard()', 'bp', '', false) + btn('Cancel', 'closeIdeaForm()', 'bg2') + '</div>') + '</div>'   /* data-draft: its boxes reach the document only on Save; data-lock-hold: the use-case list is held while it is open (2 Dec 2026) */
 }
 
 function saveIdeaCard() {
+  if (lockBlocked('ideas')) return;   /* 2 Dec 2026: a new idea was saved over a colleague's work in the list */
   var c = { name: val('ic_name'), desc: val('ic_desc'), strategic: val('ic_strategic'), outcome: val('ic_outcome'), capabilities: val('ic_capabilities'), cost: val('ic_cost'), risk: val('ic_risk'), timeframe: val('ic_timeframe'), dept: val('ic_dept'), when: val('ic_when') || 'now' };
   if (UI.ec !== null && (data.selected || []).indexOf(UI.ec) >= 0) c.when = 'now';
   if (!c.name) return;
@@ -129,7 +130,7 @@ function saveIdeaCard() {
   if (UI.ec !== null) { data.ideas[UI.ec] = c } else { data.ideas.push(c); var _nbi = data.ideas.length - 1; if (c.when === 'future') { UI.expanded.bsFold = true; UI.expanded['bsf' + _nbi] = true } else { UI.expanded['bs' + _nbi] = true } }
   UI.sf = false; UI.ec = null; UI.icDraft = null; UI.addForm = false; saveData(); render()
 }
-function openIdeaForm(ec) { UI.ec = ec; UI.sf = true; UI.icDraft = null; render() }
+function openIdeaForm(ec) { if (lockBlocked('ideas')) return; takeLock('ideas'); UI.ec = ec; UI.sf = true; UI.icDraft = null; render() }
 function closeIdeaForm() { UI.sf = false; UI.ec = null; UI.icDraft = null; UI.addForm = false; render() }
 function ideaCardRO(i) {
   var c = (data.ideas || [])[i] || {}; var f = function (l, v) { return '<div><div class="u-b25d981">' + l + '</div><div class="u-2ad7718">' + (v ? esc(v) : '\u2014') + '</div></div>' };

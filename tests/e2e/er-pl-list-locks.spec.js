@@ -1,0 +1,80 @@
+// @ts-check
+/* ─────────────────────────────────────────────────────────────
+   er-pl-list-locks.spec.js — Executive Readiness and the Innovation
+   Pipeline: a list you add to locks as one section
+   ─────────────────────────────────────────────────────────────
+   As Governance's, Architecture's and Culture's (2 Dec 2026).
+     · The Pipeline's use-case list (data.ideas) was locked one idea at
+       a time, and the Use Case Idea Card took no lock at all (ic_ mapped
+       to nothing), so two people could add ideas at once. It now locks
+       as one section, the card holds it while it is open, and "+ New
+       Idea" greys out for everyone else.
+     · Executive Readiness already locked its shared lists whole; its Add
+       buttons now grey out under a colleague's lock, and the principles
+       and saved chart states check the lock before writing.
+
+   Two browsers with no shared storage, the owner signed in on both.
+   ───────────────────────────────────────────────────────────── */
+const { test, expect, signIn, serverValue } = require('./fixtures');
+
+const PL = process.env.PW_PIPELINE_PATH || 'enterprises/innovation-pipeline';
+const ER = 'enterprises/executive-readiness';
+
+async function openStep(page, step) {
+  await page.evaluate((s) => go('step', s), step);
+  await expect.poll(() => page.evaluate(() => currentPage + ' ' + currentStep)).toBe('step ' + step);
+}
+function alerts(page) {
+  const said = [];
+  page.on('dialog', (d) => { said.push(d.message()); d.dismiss().catch(() => {}); });
+  return said;
+}
+
+test('Pipeline: an idea\'s lock is the list\'s; the one-per-use-case records keep theirs; the idea card locks the list', async ({ page, account }) => {
+  await signIn(page, PL, account);
+  expect(await page.evaluate(() => [lockScope('ideas::3'), lockScope('assessments::3'), lockScope('projects::2'), idToRecordKey('ic_name'), idToRecordKey('bsic_4_name')]))
+    .toEqual(['ideas', 'assessments::3', 'projects::2', 'ideas', 'ideas']);
+});
+
+test('Pipeline 1.2: "+ New Idea" keeps a colleague out of the use-case list while the card is open', async ({ page, otherDevice, account }) => {
+  test.setTimeout(150_000);
+  await signIn(page, PL, account);
+  await signIn(otherDevice, PL, account);
+  const said = alerts(otherDevice);
+  await openStep(page, '1.2');
+  await page.getByRole('button', { name: '+ New Idea' }).click();
+  await page.locator('#ic_name').fill('Claims triage assistant');
+
+  await openStep(otherDevice, '1.2');
+  const addB = otherDevice.getByRole('button', { name: '+ New Idea' });
+  await expect(addB).toBeDisabled({ timeout: 30_000 });
+  await expect(otherDevice.locator('.collab-lock-mark').first()).toContainText('is editing');
+  await page.waitForTimeout(14_000);   // past the click's 12 s: the open card is what keeps it now
+  await expect(addB).toBeDisabled();
+  await otherDevice.evaluate(() => openIdeaForm(null));   // forced past the paint: refused by name, no card opens
+  expect(said.join(' | ')).toMatch(/is editing/);
+  await expect(otherDevice.locator('#ic_name')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(addB).toBeEnabled({ timeout: 30_000 });
+  await expect.poll(async () => ((await serverValue(page, 'pipeline', 'ideas')) || []).map((i) => i && i.name), { timeout: 20_000 }).toContain('Claims triage assistant');
+});
+
+test('Executive Readiness 5.1: while a colleague adds a role, the chart\'s buttons are greyed out and a saved state is refused', async ({ page: a, otherDevice: b, account }) => {
+  test.setTimeout(150_000);
+  await signIn(a, ER, account);
+  await signIn(b, ER, account);
+  await a.goto(ER + '/step/5.1');
+  await b.goto(ER + '/step/5.1');
+  const said = alerts(b);
+  await expect(a.getByRole('button', { name: '+ Add Role' })).toBeVisible({ timeout: 20_000 });
+  await a.getByRole('button', { name: '+ Add Role' }).click();
+  await a.locator('#org_name').click();
+  await a.keyboard.type('Head of AI');
+
+  await expect(b.getByRole('button', { name: '+ Add Role' })).toBeDisabled({ timeout: 30_000 });
+  await expect(b.getByRole('button', { name: '↓ Save' })).toBeDisabled();
+  await b.evaluate(() => ER.saveOrgState());
+  expect(said.join(' | ')).toMatch(/is editing/);
+  expect(await b.evaluate(() => (data.orgSavedStates || []).length)).toBe(0);
+});
