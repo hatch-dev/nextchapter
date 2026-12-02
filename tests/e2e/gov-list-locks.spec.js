@@ -1,0 +1,160 @@
+// @ts-check
+/* ─────────────────────────────────────────────────────────────
+   gov-list-locks.spec.js — a list you add to locks as one section
+   ─────────────────────────────────────────────────────────────
+   Governance's risk register, AI inventory and compliance register
+   were locked one entry at a time, and the Add form only while the
+   cursor was in a box. So two people could be in one list at once and
+   save over each other (user testing, 2 Dec 2026: "Add New Risk" on
+   1.3, and the same risks on 2.5). Now each list locks as ONE section,
+   wherever it appears (the program's lockScope hook, js/app.js):
+   somebody adding or editing an entry keeps everyone else out of all
+   of it, on 1.3, 2.5 and the portfolios alike, until they finish.
+
+   Two browsers with no shared storage, the owner signed in on both, as
+   collaboration.spec.js does: edit locks are per tab, not per person.
+   ───────────────────────────────────────────────────────────── */
+const { test, expect, signIn, serverValue } = require('./fixtures');
+
+const GOVERNANCE = process.env.PW_GOV_PATH || 'enterprises/responsible-ai-governance';
+const ADD_RISK = { name: '+ Add Internal Risk' };
+
+/** Go to a step the way the app does (a step's URL opens Home on a first visit). */
+async function openStep(page, step) {
+  await page.evaluate((s) => go('step', s), step);
+  await expect.poll(() => page.evaluate(() => currentPage + ' ' + currentStep)).toBe('step ' + step);
+}
+
+/** Add a risk through the 1.3 form and wait until it is on the server. Returns its id. */
+async function addRisk(page, name) {
+  await openStep(page, '1.3');
+  await page.getByRole('button', ADD_RISK).click();
+  await page.locator('#rf_name').fill(name);
+  await page.locator('#rf_description').fill('What could happen to ' + name);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.locator('#rf_name')).toHaveCount(0);
+  await expect.poll(async () => ((await serverValue(page, 'ai-governance', 'risks')) || []).some((r) => r.name === name), { timeout: 20_000 }).toBe(true);
+  return page.evaluate((n) => data.risks.find((r) => r.name === n).id, name);
+}
+
+/** Collect the alerts a page raises (Playwright dismisses them; this keeps their text). */
+function alerts(page) {
+  const said = [];
+  page.on('dialog', (d) => { said.push(d.message()); d.dismiss().catch(() => {}); });
+  return said;
+}
+
+test('every lock on an entry of these lists is the whole list\'s', async ({ page, account }) => {
+  await signIn(page, GOVERNANCE, account);
+  const keys = await page.evaluate(() => ({
+    rf: idToRecordKey('rf_name'), rce: idToRecordKey('rce_r-12_name'), pfrs: idToRecordKey('pfrs_r-12_L'),
+    sf: idToRecordKey('sf_name'), ng: idToRecordKey('ng_name'), pt: idToRecordKey('pt_0_name'),
+    scope: [lockScope('risks::r-1'), lockScope('systems::s-1'), lockScope('regimes::g-1'), lockScope('roster::x'), lockScope('ethicalFramework')],
+  }));
+  expect(keys).toEqual({
+    rf: 'risks', rce: 'risks', pfrs: 'risks', sf: 'systems', ng: 'regimes', pt: 'assessmentBattery',
+    scope: ['risks', 'systems', 'regimes', 'roster::x', 'ethicalFramework'],
+  });
+});
+
+test('"Add New Risk" on 1.3 keeps a colleague out of the register, on 1.3 and on 2.5', async ({ page, otherDevice, account }) => {
+  test.setTimeout(180_000);
+  await signIn(page, GOVERNANCE, account);
+  await signIn(otherDevice, GOVERNANCE, account);
+  const first = 'Quoting drift ' + Date.now().toString(36);
+  const id = await addRisk(page, first);
+  const said = alerts(otherDevice);
+
+  // A opens the form and does not type yet: the register is theirs from the click.
+  await page.getByRole('button', ADD_RISK).click();
+  await expect(page.locator('#rf_name')).toBeEnabled();
+
+  // B on 1.3: the Add buttons are greyed out under the lock line, and the register's own boxes too.
+  await openStep(otherDevice, '1.3');
+  await expect(otherDevice.getByRole('button', ADD_RISK)).toBeDisabled({ timeout: 30_000 });
+  await expect(otherDevice.locator('.collab-lock-mark').first()).toContainText('is editing');
+  await expect(otherDevice.locator('#rf_name')).toHaveCount(0);
+  // A forced click (the button greyed out a beat late) is refused by name, and no form opens.
+  await otherDevice.evaluate(() => RG.showRiskForm('internal'));
+  expect(said.join(' | ')).toMatch(/is editing/);
+  await expect(otherDevice.locator('#rf_name')).toHaveCount(0);
+
+  // B on 2.5: the same risk's boxes are read-only, and a write to it is refused and changes nothing.
+  await openStep(otherDevice, '2.5');
+  await otherDevice.evaluate((rid) => { UI.expanded['idc_' + rid] = true; render(); }, id);
+  await expect(otherDevice.locator('#rce_' + id + '_name')).toBeDisabled({ timeout: 30_000 });
+  said.length = 0;
+  await otherDevice.evaluate((rid) => RG.rcFld(rid, 'name', 'Overwritten'), id);
+  expect(said.join(' | ')).toMatch(/is editing/);
+  expect(await otherDevice.evaluate((rid) => data.risks.find((r) => r.id === rid).name, id)).toBe(first);
+
+  // A saves a second risk: the form closes, the lock goes, and B is back in, seeing both.
+  const second = 'Vendor model swap ' + Date.now().toString(36);
+  await page.locator('#rf_name').fill(second);
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(otherDevice.locator('#rce_' + id + '_name')).toBeEnabled({ timeout: 30_000 });
+  await openStep(otherDevice, '1.3');
+  await expect(otherDevice.getByText(second).first()).toBeVisible({ timeout: 30_000 });
+  await expect(otherDevice.getByRole('button', ADD_RISK)).toBeEnabled();
+  await otherDevice.getByRole('button', ADD_RISK).click();
+  await expect(otherDevice.locator('#rf_name')).toBeEnabled();
+  // ...and now it is A who is kept out.
+  await expect(page.getByRole('button', ADD_RISK)).toBeDisabled({ timeout: 30_000 });
+});
+
+test('editing a risk on 2.5 keeps a colleague from adding one on 1.3', async ({ page, otherDevice, account }) => {
+  test.setTimeout(180_000);
+  await signIn(page, GOVERNANCE, account);
+  await signIn(otherDevice, GOVERNANCE, account);
+  const id = await addRisk(page, 'Bias in screening ' + Date.now().toString(36));
+
+  await openStep(page, '2.5');
+  await page.evaluate((rid) => { UI.expanded['idc_' + rid] = true; render(); }, id);
+  const box = page.locator('#rce_' + id + '_domain');
+  await box.click();
+  await box.pressSequentially('Technical', { delay: 30 });   // and stays in the box
+
+  await openStep(otherDevice, '1.3');
+  await expect(otherDevice.getByRole('button', ADD_RISK)).toBeDisabled({ timeout: 30_000 });
+  await expect(otherDevice.locator('.collab-lock-mark').first()).toContainText('is editing');
+
+  await box.blur();   // leaves the register: the lock goes
+  await expect(otherDevice.getByRole('button', ADD_RISK)).toBeEnabled({ timeout: 30_000 });
+  await expect.poll(async () => ((await serverValue(page, 'ai-governance', 'risks')) || []).find((r) => r.id === id)?.domain, { timeout: 20_000 }).toBe('Technical');
+});
+
+test('two people pressing "Add New Risk" at the same moment: one gets the form, the other is kept out', async ({ page, otherDevice, account }) => {
+  test.setTimeout(120_000);
+  await signIn(page, GOVERNANCE, account);
+  await signIn(otherDevice, GOVERNANCE, account);
+  await openStep(page, '1.3');
+  await openStep(otherDevice, '1.3');
+  alerts(page); alerts(otherDevice);
+  await Promise.all([page.getByRole('button', ADD_RISK).click(), otherDevice.getByRole('button', ADD_RISK).click()]);
+  // Within a beat the server has picked one: that one's boxes are live, the other's are read-only or never opened.
+  await expect.poll(async () => {
+    const live = async (p) => (await p.locator('#rf_name').count()) > 0 && (await p.locator('#rf_name').isEnabled());
+    return [await live(page), await live(otherDevice)].filter(Boolean).length;
+  }, { timeout: 30_000 }).toBe(1);
+});
+
+test('the AI inventory (1.2) and the compliance register (1.4) lock the same way', async ({ page, otherDevice, account }) => {
+  test.setTimeout(180_000);
+  await signIn(page, GOVERNANCE, account);
+  await signIn(otherDevice, GOVERNANCE, account);
+
+  await openStep(page, '1.2');
+  await page.getByRole('button', { name: '+ Add System' }).first().click();
+  await expect(page.locator('#sf_name')).toBeEnabled();
+  await openStep(otherDevice, '1.2');
+  await expect(otherDevice.getByRole('button', { name: '+ Add System' }).first()).toBeDisabled({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Cancel' }).first().click();   // closing the form lets go
+  await expect(otherDevice.getByRole('button', { name: '+ Add System' }).first()).toBeEnabled({ timeout: 30_000 });
+
+  await openStep(page, '1.4');
+  await page.getByRole('button', { name: 'Add a regime' }).click();
+  await expect(page.locator('#ng_name')).toBeEnabled();
+  await openStep(otherDevice, '1.4');
+  await expect(otherDevice.getByRole('button', { name: 'Add a regime' })).toBeDisabled({ timeout: 30_000 });
+  await expect(otherDevice.locator('#ng_name')).toHaveCount(0);
+});

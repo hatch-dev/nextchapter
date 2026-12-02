@@ -298,6 +298,15 @@
        each other. */
     idToRecordKey: function (id) { return RG.idToRecordKey(id); },
 
+    /* The lists a member adds to — the risk register (1.3, the 2.5 review, the portfolios), the AI inventory (1.2) and
+       the compliance register (1.4) — lock as ONE section each, wherever they appear (2 Dec 2026, the user's ruling).
+       Their entries were locked one at a time, so two people could be in one list at once and save over each other.
+       The shell's lockScope() asks this for every lock it claims, paints or checks. */
+    lockScope: function (rk) {
+      var i = rk.indexOf('::'), c = i > 0 ? rk.slice(0, i) : '';
+      return (c === 'risks' || c === 'systems' || c === 'regimes') ? c : rk;
+    },
+
     /* ── The same question, one level finer ──────────────────────
        idToRecordKey above says which RECORD a field belongs to, which is what a
        lock needs. This says which LEAF it is, which is what a change note

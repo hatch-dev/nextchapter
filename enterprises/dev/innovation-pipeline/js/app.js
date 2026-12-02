@@ -2552,6 +2552,21 @@ function readAtKeys(value, keys) {
    it is deliberately separate from Store, whose adapter points at the
    durable database - realtime state and durable state want different backends. */
 var TAB_ID = 'tab_' + Math.random().toString(36).slice(2, 10);   /* Sweep 4R item 4 (addendum 5 Oct 2026): this tab's own id; two tabs of one person, or the app administrator's Open, lock each other out like anyone else */
+/* ── A list that locks as one (2 Dec 2026) ─────────────────────────
+   A list a member can add to (Governance's risks, AI systems and regimes) was locked one entry at a time, and the Add
+   form only while the cursor was in one of its boxes. So two people could be in the same list at once: one adding, the
+   other editing an entry, or both adding, and what each saved could land over the other's with no more warning than
+   a change note afterwards. The user's ruling: such a list locks the way every other section does, as ONE thing, and
+   wherever it appears (1.3, the 2.5 review, the portfolios), so somebody at work anywhere in it keeps everyone else out
+   of all of it until they finish. A program names those lists through its lockScope hook, which turns an entry's lock
+   ('risks::r-12') into the list's ('risks'). Every lock path goes through here: claiming, releasing, asking who holds
+   it, painting it, and refusing a write. */
+function lockScope(rk) {
+  if (!rk) return rk;
+  try { var f = window.Modules && Modules.hook && Modules.hook('lockScope'); if (f) { var s = f(String(rk)); if (s) return s; } } catch (e) { }
+  return rk;
+}
+
 var Collab = (function () {
   var LOCK_TTL = 15000;                       // a lock whose holder stops beating auto-releases
 
@@ -2648,7 +2663,7 @@ var Collab = (function () {
     } catch (e) { if (cb) cb(false); }
   }
   function fresh(t) { return t && (Date.now() - t) < LOCK_TTL; }
-  function holder(rk) { if (!rk) return null; var h = read()[rk]; return (h && fresh(h.at)) ? h : null; }
+  function holder(rk) { if (!rk) return null; rk = lockScope(rk); var h = read()[rk]; return (h && fresh(h.at)) ? h : null; }
 
   /* ── The beat after a lock clears ─────────────────────────
      A released lock frees the FIELDS. The VALUES behind them come from the
@@ -2673,7 +2688,7 @@ var Collab = (function () {
     (keys || []).forEach(function (k) { _settling[k] = { name: (names && names[k]) || 'Someone', at: Date.now() }; });
   }
   function endSettle(keys) { (keys || []).forEach(function (k) { delete _settling[k]; }); }
-  function settling(rk) { var s = rk && _settling[rk]; return (s && fresh(s.at)) ? s : null; }
+  function settling(rk) { rk = lockScope(rk); var s = rk && _settling[rk]; return (s && fresh(s.at)) ? s : null; }
   function settlingLocks() {
     var out = [];
     for (var k in _settling) { if (Object.prototype.hasOwnProperty.call(_settling, k) && fresh(_settling[k].at)) out.push({ key: k, name: _settling[k].name, settling: true }); }
@@ -2708,6 +2723,7 @@ var Collab = (function () {
      the field the reader just entered goes read-only under them within a beat.
      That is the honest outcome: they were the second to arrive. */
   function acquire(rk) {
+    rk = lockScope(rk);
     if (SAMPLE_MODE || !currentOrgId || !me() || !rk) return true;
     var h = holder(rk); if (h && h.sid !== sid()) return false;
     var u = getCurrentUser() || {}, L = read();
@@ -2745,6 +2761,7 @@ var Collab = (function () {
   }
   function release(rk) {
     if (SAMPLE_MODE) return;
+    rk = lockScope(rk);
     var L = read();
     if (rk && L[rk] && L[rk].sid === sid()) { delete L[rk]; write(L); _letGo[rk] = Date.now(); post('/workspace/locks/release', { sections: [rk] }); }
   }
@@ -2857,7 +2874,8 @@ function idToDocPath(id) {
   return singles[pre] ? [singles[pre], field] : null;
 }
 
-function idToRecordKey(id) {
+function idToRecordKey(id) { return lockScope(ownRecordKey(id)); }   /* a list that locks as one: see lockScope */
+function ownRecordKey(id) {
   /* Organization & Team is the same window in every program (18 Nov 2026), so its fields lock the same way
      everywhere, before a program's own map is asked: the organization's details as one record (as Governance,
      Architecture and Culture already had it), and the AI Guide / Voice switches as another, so a colleague
@@ -2936,6 +2954,7 @@ function editBlocked(quiet) {
 }
 
 function lockBlocked(rk) {
+  rk = lockScope(rk);
   /* Assignment first: "this is not your step" is the older and larger fact, and
      saying "somebody is editing this record" to a member who could not have
      edited it either way would send them off to wait for a lock to clear.
@@ -3136,11 +3155,11 @@ function applyLockUI(force) {
     }
     _lastOtherLocks = nowMap;
     if (!force && sig === _lockSig) return; _lockSig = sig;
-    var lockMap = {}; for (var m = 0; m < others.length; m++) lockMap[others[m].key] = others[m];
+    var lockMap = {}; for (var m = 0; m < others.length; m++) lockMap[lockScope(others[m].key)] = others[m];
     /* Sections we are waiting on stay locked, and say a different thing. They
        are already refused by lockedByOther(), so this is only the painting. */
     var stl = Collab.settlingLocks();
-    for (var s0 = 0; s0 < stl.length; s0++) { if (!lockMap[stl[s0].key]) lockMap[stl[s0].key] = stl[s0]; }
+    for (var s0 = 0; s0 < stl.length; s0++) { var sk0 = lockScope(stl[s0].key); if (!lockMap[sk0]) lockMap[sk0] = stl[s0]; }
     /* ER-3: #modalRoot sits outside #app, so a field inside an open modal (the
        profile editor) never showed the disabled state or the lock marker. Both
        containers are scanned through one shim exposing the only member this
@@ -3155,7 +3174,7 @@ function applyLockUI(force) {
     var wasLocked = root.querySelectorAll('[data-collab-locked]'); for (var j = 0; j < wasLocked.length; j++) { if (!wasLocked[j].getAttribute('data-assign-locked')) wasLocked[j].disabled = false; wasLocked[j].removeAttribute('data-collab-locked'); }
     var seen = {}, onPage = [], fields = root.querySelectorAll('input,select,textarea,[data-lock]');   /* [data-lock]: the 1-5 scales (19 Nov 2026) */
     for (var k = 0; k < fields.length; k++) {
-      var el = fields[k], rk = (el.getAttribute && el.getAttribute('data-lock')) || idToRecordKey(el.id); if (!rk) continue; var h = lockMap[rk]; if (!h) continue;
+      var el = fields[k], rk = lockScope((el.getAttribute && el.getAttribute('data-lock')) || idToRecordKey(el.id)); if (!rk) continue; var h = lockMap[rk]; if (!h) continue;
       el.disabled = true; el.setAttribute('data-collab-locked', '1');
       if (!seen[rk]) {
         seen[rk] = true;
@@ -3221,7 +3240,7 @@ function _lockStillWanted(rk) {
   if (Date.now() < _clickHold) return true;
   var a = document.activeElement;
   if (a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName || '') && idToRecordKey(a.id) === rk) return true;
-  try { var hs = document.querySelectorAll('[data-lock-hold]'); for (var i = 0; i < hs.length; i++) { if (hs[i].getAttribute('data-lock-hold') === rk) return true; } } catch (e) { }
+  try { var hs = document.querySelectorAll('[data-lock-hold]'); for (var i = 0; i < hs.length; i++) { if (lockScope(hs[i].getAttribute('data-lock-hold')) === rk) return true; } } catch (e) { }
   return false;
 }
 var _releaseTimer = null;
@@ -3232,6 +3251,21 @@ function _releaseWhenDone() {
     if (_lockStillWanted(_heldLock)) { _releaseWhenDone(); return; }
     Collab.release(_heldLock); _heldLock = null;
   }, Math.max(1500, _clickHold - Date.now() + 100));
+}
+/* Take a record's lock from a button (2 Dec 2026): the button that opens an Add form. The lock is the reader's from that
+   click, before they reach the first box, so a colleague who presses the same button a moment later is refused instead
+   of opening a second copy of the form. Held as a click on a scale is (12 seconds), and after that for as long as the
+   form that edits it (data-lock-hold) is on the page. False when somebody else has it: the caller says nothing more,
+   lockBlocked() has already said who. */
+function takeLock(rk) {
+  try {
+    rk = lockScope(rk); if (!rk || Collab.lockedByOther(rk)) return false;
+    if (_heldLock && _heldLock !== rk) { Collab.release(_heldLock); _heldLock = null; }
+    if (Collab.acquire(rk)) _heldLock = rk;
+    _clickHold = Date.now() + 12000;
+    _releaseWhenDone();
+    return true;
+  } catch (e) { return true; }
 }
 if (typeof document !== 'undefined') {
   document.addEventListener('focusin', function (e) {
@@ -3245,11 +3279,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener('click', function (e) {
     try {
       var t = e.target && e.target.closest ? e.target.closest('[data-lock]') : null; if (!t || t.disabled) return;
-      var rk = t.getAttribute('data-lock'); if (!rk || Collab.lockedByOther(rk)) return;
-      if (_heldLock && _heldLock !== rk) { Collab.release(_heldLock); _heldLock = null; }
-      if (Collab.acquire(rk)) _heldLock = rk;
-      _clickHold = Date.now() + 12000;
-      _releaseWhenDone();
+      takeLock(t.getAttribute('data-lock'));
     } catch (err) { }
   }, true);
   document.addEventListener('focusout', function (e) {

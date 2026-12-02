@@ -1349,6 +1349,10 @@
     /* Per-record, id embedded in the field id. */
     if(pre==='ru')return 'roster::'+f.slice(0,f.lastIndexOf('_'));
     if(pre==='pfrs')return 'risks::'+f.slice(0,f.lastIndexOf('_'));
+    /* 2 Dec 2026: the risk card's own editor (1.3, 2.5 and the Identify portfolio) and the 1.1 partner rows took no lock
+       at all, so two people typed into the same boxes and the second save went over the first. */
+    if(pre==='rce')return 'risks::'+f.slice(0,f.lastIndexOf('_'));
+    if(pre==='pt')return 'assessmentBattery';
     if(pre==='mnem')return 'risks::'+f.slice(0,f.lastIndexOf('_'));
     if(pre==='et')return 'risks::'+f.slice(0,f.lastIndexOf('_'));
     if(pre==='es'){var me1=f.match(/^(?:dim|how)_(.+)$/);return me1?('risks::'+me1[1]):null}
@@ -2322,7 +2326,7 @@
   +'<div style="margin-top:8px">'+btn('Save','RG.harvestEF();RG.saveEF();RG.saveEthBoardDate()','#7B4F8A','font-size:13px;padding:8px 18px')+'</div>','border:1px solid rgba(123,79,138,.3);margin-bottom:16px')})()}
 
   if(systems.length){var _sOpen=!!UI.expanded.dashSys;/* addendum 144 (15 Aug 2026, ruled): the standing systems list \u2014 above the glance, prominent, a direct mirror of the 4.3 review list (Rollout item 65 corollary) */
-  h+=card('<div id="dashSysCard" onclick="UI.expanded.dashSys=!UI.expanded.dashSys;render()" style="display:flex;align-items:center;gap:12px;cursor:pointer"><span style="color:var(--text-faint);font-size:16px">'+(_sOpen?'\u25be':'\u25b8')+'</span><div style="flex:1;min-width:0"><h3 style="font-size:18px;font-weight:800;margin:0">AI Systems</h3><p style="font-size:13px;color:var(--text-muted);margin:2px 0 0">The standing systems list \u2014 every record, its risks, its plans, and its lifecycle.</p></div>'+badge(systems.filter(function(s){return s&&!s.archived}).length+(systems.filter(function(s){return s&&!s.archived}).length===1?' system':' systems'),'#1E6E6E')+'</div>'+(_sOpen?'<div style="margin-top:14px" onclick="event.stopPropagation()">'+eoSysRows()+'<div style="margin-top:10px">'+btnAdd('+ Add System','UI.showSysForm=true;UI.editSys=null;render()',null,'font-size:13px;padding:6px 14px')+'</div>'+(UI.showSysForm&&!UI.editSys?'<div style="margin-top:10px">'+renderSystemForm()+'</div>':'')+'</div>':''),'border-top:4px solid #1E6E6E;margin-bottom:24px'+(_sOpen?'':';cursor:pointer'))}
+  h+=card('<div id="dashSysCard" onclick="UI.expanded.dashSys=!UI.expanded.dashSys;render()" style="display:flex;align-items:center;gap:12px;cursor:pointer"><span style="color:var(--text-faint);font-size:16px">'+(_sOpen?'\u25be':'\u25b8')+'</span><div style="flex:1;min-width:0"><h3 style="font-size:18px;font-weight:800;margin:0">AI Systems</h3><p style="font-size:13px;color:var(--text-muted);margin:2px 0 0">The standing systems list \u2014 every record, its risks, its plans, and its lifecycle.</p></div>'+badge(systems.filter(function(s){return s&&!s.archived}).length+(systems.filter(function(s){return s&&!s.archived}).length===1?' system':' systems'),'#1E6E6E')+'</div>'+(_sOpen?'<div style="margin-top:14px" onclick="event.stopPropagation()">'+eoSysRows()+'<div style="margin-top:10px">'+btnAdd('+ Add System','RG.openSysForm()',null,'font-size:13px;padding:6px 14px')+'</div>'+(UI.showSysForm&&!UI.editSys?'<div style="margin-top:10px">'+renderSystemForm()+'</div>':'')+'</div>':''),'border-top:4px solid #1E6E6E;margin-bottom:24px'+(_sOpen?'':';cursor:pointer'))}
   var _rOpen=!!UI.expanded.dashEthReg;
   h+=card('<div onclick="UI.expanded.dashEthReg=!UI.expanded.dashEthReg;render()" style="display:flex;align-items:center;gap:10px;cursor:pointer"><span style="color:var(--text-faint);font-size:15px">'+(_rOpen?'\u25be':'\u25b8')+'</span><h3 class="h-sub-lg" style="margin:0;color:#7B4F8A">Register of Responsible AI Principles ('+(((data.ethicalFramework||{}).principles)||[]).length+')</h3></div>'+(_rOpen?'<div style="margin-top:10px" onclick="event.stopPropagation()">'+principleRegisterBody()+'</div>':''),'margin-bottom:24px'+(_rOpen?'':';cursor:pointer'));/* round 45 (Paul's ruling): the register's dashboard home \u2014 the glance bar, expanding in place like the systems bar */
   // round 64: the Testing Center square \u2014 summary state, one click to the standing page
@@ -2479,15 +2483,15 @@
 
   function compositeOf(r){return((r&&r.litL)||0)+((r&&r.litI)||0)+((r&&r.litT)||0)}
 
-  function btnG(label,onclick,style){var st=_btnKeep(style);return'<button class="btn bs" onclick="'+esc(onclick||'')+'" style="color:var(--text-body);border-color:rgba(var(--fg-rgb),.25);'+(st||'')+'">'+label+'</button>'}
+  function btnG(label,onclick,style){var st=_btnKeep(style);return'<button'+_opensList(onclick)+' class="btn bs" onclick="'+esc(onclick||'')+'" style="color:var(--text-body);border-color:rgba(var(--fg-rgb),.25);'+(st||'')+'">'+label+'</button>'}
 
-  function btnS(label,onclick,color,style){var st=_btnKeep(style);var c=color||'var(--gold-text)';return'<button class="btn bs" onclick="'+esc(onclick||'')+'" style="color:'+c+';border-color:'+c+';'+st+'">'+label+'</button>'}
+  function btnS(label,onclick,color,style){var st=_btnKeep(style);var c=color||'var(--gold-text)';return'<button'+_opensList(onclick)+' class="btn bs" onclick="'+esc(onclick||'')+'" style="color:'+c+';border-color:'+c+';'+st+'">'+label+'</button>'}
 
   function renderRiskForm(){
   var r=UI.editRisk?((data.risks||[]).find(function(x){return x.id===UI.editRisk})||{}):{name:'',description:'',category:'',source:UI.riskTrack||'internal',systemId:null,ethicalFlag:null,ethicalDesc:'',status:'identified'};
   var d=UI.riskDraft||{};var _ef=(UI.riskEthFlag!=null)?String(UI.riskEthFlag):(r.ethicalFlag===true?'true':r.ethicalFlag===false?'false':'null');
   var systems=data.systems||[];
-  return card('<h3 style="font-size:16px;font-weight:700;margin:0 0 12px">'+(UI.editRisk?'Preliminary Risk Card':'Add New Risk')+'</h3>'+
+  return card('<h3 data-lock-hold="risks" style="font-size:16px;font-weight:700;margin:0 0 12px">'+(UI.editRisk?'Preliminary Risk Card':'Add New Risk')+'</h3>'+
   ((r.source!=='external')?sel('Associated System','rf_systemId',(d.systemId!=null?d.systemId:r.systemId)||'',[{v:'',l:'No specific system \u2014 enterprise-level risk'}].concat(systems.map(function(s){return{v:s.id,l:s.name}})),'Attach the risk to a system from your inventory where one applies. An enterprise-level risk that belongs to no single system stands on its own.'):'')+ 
   inp('Risk Name','rf_name',(d.name!=null?d.name:r.name),'Short, descriptive name')+
   ta('What could happen? Describe the worst-case scenario.','rf_description',(d.description!=null?d.description:r.description),'e.g., The quoting model drifts and systematically underprices large orders for a quarter before anyone notices',4)+
@@ -2557,7 +2561,7 @@
 
   function govLogReview(kind){if(lockBlocked('reviewLog'))return;/* joined 16 Aug 2026, guard-gap ruling */if(!data.reviewLog)data.reviewLog=[];data.reviewLog.push({kind:kind,at:Date.now(),by:(typeof getCurrentUser==='function'&&getCurrentUser()?(getCurrentUser().name||''):'')});if(kind==='governance'){var _fr47=data.firstReview||{};var _le47=data.reviewLog[data.reviewLog.length-1];_le47.working=_fr47.working||'';_le47.bottlenecks=_fr47.bottlenecks||'';_le47.next=_fr47.nextIteration||''}/* addendum 147: saveFR runs first in the 4.4 handler, so the entry carries the retro answers */if(kind==='governance'&&data.firstReview&&data.firstReview.walk)data.firstReview.walk={};/* addendum 148: a logged review clears the walk \u2014 the next one starts fresh */if(kind==='risk')UI.riskReviewHdr=false;if(kind==='ethics'){var _e44=data.reviewLog[data.reviewLog.length-1];_e44.items={};for(var _i44=1;_i44<=5;_i44++)_e44.items[_i44]=!!(UI.ethRevTicks&&UI.ethRevTicks[_i44]);var _nb44=document.getElementById('ethrev_notes');_e44.notes=(_nb44?_nb44.value:(UI.ethRevNotes||'')).trim();UI.ethRevLogged=true;saveData();render();return}saveData();render()}
 
-  function showRiskForm(track){UI.riskTrack=track;UI.showRiskForm=true;UI.editRisk=null;UI.riskEthFlag=null;UI.riskDraft=null;render()}
+  function showRiskForm(track){if(lockBlocked('risks'))return;takeLock('risks');/* 2 Dec 2026: the register is the reader's from this click until the form closes */UI.riskTrack=track;UI.showRiskForm=true;UI.editRisk=null;UI.riskEthFlag=null;UI.riskDraft=null;render()}
 
   function P(pct){var a=Math.PI*(1-pct);return(cx+Math.cos(a)*R).toFixed(1)+' '+(cy-Math.sin(a)*R).toFixed(1)}
 
@@ -3173,7 +3177,16 @@
 
   function ethStatusOf(r){if(!r)return null;return r.ethStatus||(r.ethicalFlag===true?'potential':null)}
 
-  function btnAdd(label,onclick,variant,style){var st=_btnKeep(style);return'<button class="btn add'+(variant?' '+variant:'')+'" onclick="'+esc(onclick||'')+'" style="'+st+'">'+label+'</button>'}
+  /* 2 Dec 2026: a button that opens a list's Add or Edit form names the list it locks (data-lock), so while a colleague
+     is in that list the shell greys it out under "Locked · <name> is editing", even on a page with no entry to show
+     it on, and a click on it takes the list's lock before the form opens. */
+  function _opensList(onclick){var o=String(onclick||'');
+  if(o.indexOf('RG.showRiskForm(')===0)return ' data-lock="risks"';
+  if(o.indexOf('RG.openSysForm(')===0||o.indexOf('RG.editSystem(')===0)return ' data-lock="systems"';
+  if(o.indexOf('RG.toggleRegAdd(')===0&&!UI.regAdd)return ' data-lock="regimes"';
+  return ''}
+
+  function btnAdd(label,onclick,variant,style){var st=_btnKeep(style);return'<button'+_opensList(onclick)+' class="btn add'+(variant?' '+variant:'')+'" onclick="'+esc(onclick||'')+'" style="'+st+'">'+label+'</button>'}
 
   function pfSysLine(r){var s=(data.systems||[]).find(function(x){return x.id===r.systemId});if(s&&!regView().sys)return '<div class="t-faint-sm" style="font-weight:400;margin-top:1px">AI system: '+esc(s.name)+'</div>';if(!s&&r.source==='external')return '<div class="t-faint-sm" style="font-weight:400;margin-top:1px">External risk</div>';return ''}
 
@@ -3425,7 +3438,7 @@
 
   function ethFlagSet(v){UI.riskDraft={name:val('rf_name'),description:val('rf_description'),category:val('rf_category'),systemId:val('rf_systemId')||null,ethicalDesc:val('rf_ethicalDesc')||''};UI.riskEthFlag=v;render()}
 
-  function saveRisk(){if(UI.editRisk&&lockBlocked('risks::'+UI.editRisk))return;UI.riskDraft=null;var _prev=UI.editRisk?(data.risks||[]).find(function(x){return x.id===UI.editRisk}):null;var r={id:UI.editRisk||uid(),loggedBy:_prev?(_prev.loggedBy||''):(((typeof getCurrentUser==='function'&&getCurrentUser())||{}).name||''),loggedAt:_prev?(_prev.loggedAt||''):new Date().toISOString().split('T')[0],name:val('rf_name'),description:val('rf_description'),category:val('rf_category'),source:UI.riskTrack||'internal',systemId:val('rf_systemId')||null,ethicalFlag:UI.riskEthFlag==='true'?true:UI.riskEthFlag==='false'?false:null,ethicalDesc:val('rf_ethicalDesc')||'',status:'identified'};if(!r.name)return;if(!data.risks)data.risks=[];if(UI.editRisk){data.risks=data.risks.map(function(x){return x.id===UI.editRisk?Object.assign(x,r):x})}else{data.risks.push(r)}UI.showRiskForm=false;UI.editRisk=null;saveData();render()}
+  function saveRisk(){if(lockBlocked('risks'))return;/* 2 Dec 2026: a new risk is refused too while a colleague is in the register */UI.riskDraft=null;var _prev=UI.editRisk?(data.risks||[]).find(function(x){return x.id===UI.editRisk}):null;var r={id:UI.editRisk||uid(),loggedBy:_prev?(_prev.loggedBy||''):(((typeof getCurrentUser==='function'&&getCurrentUser())||{}).name||''),loggedAt:_prev?(_prev.loggedAt||''):new Date().toISOString().split('T')[0],name:val('rf_name'),description:val('rf_description'),category:val('rf_category'),source:UI.riskTrack||'internal',systemId:val('rf_systemId')||null,ethicalFlag:UI.riskEthFlag==='true'?true:UI.riskEthFlag==='false'?false:null,ethicalDesc:val('rf_ethicalDesc')||'',status:'identified'};if(!r.name)return;if(!data.risks)data.risks=[];if(UI.editRisk){data.risks=data.risks.map(function(x){return x.id===UI.editRisk?Object.assign(x,r):x})}else{data.risks.push(r)}UI.showRiskForm=false;UI.editRisk=null;saveData();render()}
 
   function regView(){if(!UI.regView)UI.regView={sys:false,show:'all',sort:'score-desc'};return UI.regView}
 
@@ -3826,7 +3839,7 @@
   h+='<h2 class="h-section">Step 1.2: AI System Inventory</h2><p class="t-lead">This step builds your systems register: the concrete catalog of AI systems, uses, and dependencies that the rest of the program refers back to. Document every system that touches your organization, internal and external, formal and unofficial. When a risk you discover later lives in a specific system, attaching it to that system\'s entry here is what brings the system\'s whole risk picture together in one place. Risks that belong to no single system, such as a competitor\'s capability or a regulatory shift, are governed by the same machinery. They simply stand on their own, so a system missing from this register does not block a risk from being logged.</p>';
   h+=vizSystems();/* item 55: overview (scorecards only) leads the page */
   h+=govSysTiles('estate');/* addendum 213: the estate wall with the internal-versus-vendor donut */
-  h+='<div style="margin-bottom:20px">'+btnAdd('+ Add System','UI.showSysForm=true;UI.editSys=null;render()',null,'font-size:14px')+'</div>';/* item 48 (22 July): the 1.2 example-spawn relic cut — the seed loader in the nav menu is the only seed path */
+  h+='<div style="margin-bottom:20px">'+btnAdd('+ Add System','RG.openSysForm()',null,'font-size:14px')+'</div>';/* item 48 (22 July): the 1.2 example-spawn relic cut — the seed loader in the nav menu is the only seed path */
   if(UI.showSysForm&&!UI.editSys)h+=renderSystemForm();
   // System list
   h+=sysInventoryList();
@@ -4337,7 +4350,7 @@
 
   function removeRisk(id){if(lockBlocked('risks::'+id))return;var _rr=(data.risks||[]).filter(function(r){return r.id===id})[0];if(!_rr)return;if(!confirm('Remove \u201c'+(_rr.name||'this risk')+'\u201d? The risk card is deleted, not archived. This cannot be undone.'))return;data.risks=(data.risks||[]).filter(function(r){return r.id!==id});saveData();render()}
 
-  function openCeremonyEditor(id,kind){if(currentPage==='step'&&currentStep==='2.5'&&!allScoresReviewed((data.risks||[]).filter(inIdentifyBucket)))return;harvestCer();UI.scrollTo='cerCard';UI.cerOpen={id:id,kind:kind};var r=(data.risks||[]).find(function(x){return x.id===id});var s=(r&&r.selection)||{};UI.cerDraft={owner:s.owner||'',assessors:(s.assessors||[]).slice(),trigger:s.trigger||'',revisit:s.revisit||'Next cadence review',capability:s.capability||'',actionOwner:s.actionOwner||''};render()}
+  function openCeremonyEditor(id,kind){if(currentPage==='step'&&currentStep==='2.5'&&!allScoresReviewed((data.risks||[]).filter(inIdentifyBucket)))return;if(lockBlocked('risks::'+id))return;harvestCer();UI.scrollTo='cerCard';UI.cerOpen={id:id,kind:kind};var r=(data.risks||[]).find(function(x){return x.id===id});var s=(r&&r.selection)||{};UI.cerDraft={owner:s.owner||'',assessors:(s.assessors||[]).slice(),trigger:s.trigger||'',revisit:s.revisit||'Next cadence review',capability:s.capability||'',actionOwner:s.actionOwner||''};render()}
 
   function wbTab2(r){var a=r.assess||{};
   var h=naSection(r,'trig','Triggers \u2014 early-warning indicators',
@@ -4478,7 +4491,7 @@
 
   function restoreSystem(id){var s=(data.systems||[]).find(function(x){return x.id===id});if(!s||!s.archived)return;if(lockBlocked('systems::'+id))return;delete s.archived;saveData();render()}
 
-  function saveSystem(){if(UI.editSys&&lockBlocked('systems::'+UI.editSys))return;var s={id:UI.editSys||uid(),name:val('sf_name'),fn:val('sf_fn'),dataUsed:val('sf_dataUsed'),peopleAffected:val('sf_peopleAffected'),owner:val('sf_owner'),govStatus:val('sf_govStatus'),isExternal:val('sf_isExternal')==='external'};if(!s.name)return;if(!data.systems)data.systems=[];if(UI.editSys){data.systems=data.systems.map(function(x){return x.id===UI.editSys?s:x})}else{data.systems.push(s)}UI.showSysForm=false;UI.editSys=null;saveData();render()}
+  function saveSystem(){if(lockBlocked('systems'))return;var s={id:UI.editSys||uid(),name:val('sf_name'),fn:val('sf_fn'),dataUsed:val('sf_dataUsed'),peopleAffected:val('sf_peopleAffected'),owner:val('sf_owner'),govStatus:val('sf_govStatus'),isExternal:val('sf_isExternal')==='external'};if(!s.name)return;if(!data.systems)data.systems=[];if(UI.editSys){data.systems=data.systems.map(function(x){return x.id===UI.editSys?s:x})}else{data.systems.push(s)}UI.showSysForm=false;UI.editSys=null;saveData();render()}
 
   function sevBucket(r){var b=sevBand(r);return b==='critical'?'high':b}
 
@@ -4724,7 +4737,7 @@
 
   function removeSysSpecDoc(sid){if(lockBlocked('systems::'+sid))return;var s=(data.systems||[]).find(function(x){return x.id===sid});if(!s)return;if(!confirm('Remove the uploaded specification from this system?'))return;var d=s.specDoc;s.specDoc=null;saveData();render();if(d&&d.url&&window.GovDocStore&&window.GovDocStore.remove){try{window.GovDocStore.remove(d.url)}catch(e){}}}
 
-  function sysSpecDocPicked(inp,sid){_regimeDocRead(inp.files&&inp.files[0],function(doc){var s=(data.systems||[]).find(function(x){return x.id===sid});if(!s)return;s.specDoc=doc;saveData();render()})}
+  function sysSpecDocPicked(inp,sid){_regimeDocRead(inp.files&&inp.files[0],function(doc){var s=(data.systems||[]).find(function(x){return x.id===sid});if(!s)return;if(lockBlocked('systems::'+sid))return;s.specDoc=doc;saveData();render()})}
 
   function saveGatePassage(id){var s=(data.systems||[]).find(function(x){return x.id===id});if(!s)return;if(lockBlocked('systems::'+id))return;var g=val('gp_gate')||'full';var d=val('gp_date');var b=val('gp_by');if(!String(d||'').trim()||!String(b||'').trim()){alert('Record the date and the signer first.');return}if(!s.gateLog)s.gateLog=[];s.gateLog.push({gate:g,date:d,by:b,at:Date.now()});saveData();render()}
 
@@ -4830,8 +4843,8 @@
      2.4 renders the scoping review over pending entries plus the full Compliance Register of scoped-in regimes. */
   if(potential){
   h+='<div class="cd" style="padding:20px 24px">';
-  h+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><h3 class="h-sub-lg" style="margin:0;flex:1">Compliance Survey</h3>'+btnS(UI.regAdd?'Close':'Add a regime','UI.regAdd=!UI.regAdd;render()')+btnG('Export the register (CSV)','RG.exportRegimeCSV()')+'</div>';
-  if(UI.regAdd){var _rd=data.regimeDraft||{};h+=regDraftLive(card('<h3 style="font-size:15px;font-weight:700;margin:0 0 10px">New potential regime</h3>'+inp('Name','ng_name',_rd.name,'e.g., Colorado AI Act (SB 24-205)')+sel('Type','ng_type',_rd.type||'',[{v:'',l:'Select...'}].concat(REG_TYPES))+ta('Summary','ng_summary',_rd.summary,'What it is and why it might matter here',2)+inp('Link','ng_link',_rd.link,'https://...')+inp('Owner','ng_owner',_rd.owner,'Who watches this regime? Name and role')+(UI.pendingDoc?'<div style="display:flex;align-items:center;gap:8px;margin:6px 0 10px"><span class="btn-ghost pad-chip-sm" style="margin-bottom:0">\u2b07 '+esc(UI.pendingDoc.name)+'</span>'+btnG('\u00d7 Discard','UI.pendingDoc=null;render()')+'</div>':'<div style="margin:6px 0 10px"><label class="btn-ghost pad-chip-sm" style="cursor:pointer;margin-bottom:0">\u2b06 Upload documents (optional)<input type="file" accept="application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none" onchange="RG.regimeDocPickedNew(this)"/></label></div>')+btnS('Add to the register','RG.addRegime()')))}
+  h+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><h3 class="h-sub-lg" style="margin:0;flex:1">Compliance Survey</h3>'+btnS(UI.regAdd?'Close':'Add a regime','RG.toggleRegAdd()')+btnG('Export the register (CSV)','RG.exportRegimeCSV()')+'</div>';
+  if(UI.regAdd){var _rd=data.regimeDraft||{};h+=regDraftLive(card('<h3 data-lock-hold="regimes" style="font-size:15px;font-weight:700;margin:0 0 10px">New potential regime</h3>'+inp('Name','ng_name',_rd.name,'e.g., Colorado AI Act (SB 24-205)')+sel('Type','ng_type',_rd.type||'',[{v:'',l:'Select...'}].concat(REG_TYPES))+ta('Summary','ng_summary',_rd.summary,'What it is and why it might matter here',2)+inp('Link','ng_link',_rd.link,'https://...')+inp('Owner','ng_owner',_rd.owner,'Who watches this regime? Name and role')+(UI.pendingDoc?'<div style="display:flex;align-items:center;gap:8px;margin:6px 0 10px"><span class="btn-ghost pad-chip-sm" style="margin-bottom:0">\u2b07 '+esc(UI.pendingDoc.name)+'</span>'+btnG('\u00d7 Discard','UI.pendingDoc=null;render()')+'</div>':'<div style="margin:6px 0 10px"><label class="btn-ghost pad-chip-sm" style="cursor:pointer;margin-bottom:0">\u2b06 Upload documents (optional)<input type="file" accept="application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none" onchange="RG.regimeDocPickedNew(this)"/></label></div>')+btnS('Add to the register','RG.addRegime()')))}
   if(!regs.length)h+=card('<p style="color:var(--text-faint);font-style:italic;font-size:13px">The register is empty \u2014 list every potential source of compliance obligations.</p>');
   regs.forEach(function(g){var open=UI.regOpen===g.id;
   h+='<div style="border:1px solid var(--border-soft);background:var(--bg-elev);padding:14px 20px;margin-bottom:10px">';
@@ -4845,10 +4858,10 @@
   var pend=regs.filter(function(g){return !(g.scoping&&g.scoping.judgment==='applies')});
   var comp=regs.filter(function(g){return g.scoping&&g.scoping.judgment==='applies'});
   h+='<div class="cd" style="padding:20px 24px">';
-  h+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><h3 class="h-sub-lg" style="margin:0;flex:1">Compliance Survey</h3>'+btnS(UI.regAdd?'Close':'Add a regime','UI.regAdd=!UI.regAdd;render()')+btnG('Export the register (CSV)','RG.exportRegimeCSV()')+'</div>';
+  h+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px"><h3 class="h-sub-lg" style="margin:0;flex:1">Compliance Survey</h3>'+btnS(UI.regAdd?'Close':'Add a regime','RG.toggleRegAdd()')+btnG('Export the register (CSV)','RG.exportRegimeCSV()')+'</div>';
   h+='<p style="font-size:13px;color:var(--text-body);margin:0 0 14px">'+(currentStep==='5.2'?'Each potential regime waits here for its scoping judgment. Scoping a regime in moves it down to the Compliance Register.':'Each entry listed at Step 1.4 waits here for its scoping judgment. Scoping a regime in moves it down to the Compliance Register.')+'</p>';
   if(!pend.length)h+=card('<p style="color:var(--text-faint);font-style:italic;font-size:13px">Nothing awaits scoping \u2014 every listed regime has been reviewed.</p>');
-  if(UI.regAdd){var _rd=data.regimeDraft||{};h+=regDraftLive(card('<h3 style="font-size:15px;font-weight:700;margin:0 0 10px">New regime</h3>'+inp('Name','ng_name',_rd.name,'e.g., Colorado AI Act (SB 24-205)')+sel('Type','ng_type',_rd.type||'',[{v:'',l:'Select...'}].concat(REG_TYPES))+ta('Summary','ng_summary',_rd.summary,'What it is and why it might matter here',2)+inp('Link','ng_link',_rd.link,'https://...')+(UI.pendingDoc?'<div style="display:flex;align-items:center;gap:8px;margin:6px 0 10px"><span class="btn-ghost pad-chip-sm" style="margin-bottom:0">\u2b07 '+esc(UI.pendingDoc.name)+'</span>'+btnG('\u00d7 Discard','UI.pendingDoc=null;render()')+'</div>':'<div style="margin:6px 0 10px"><label class="btn-ghost pad-chip-sm" style="cursor:pointer;margin-bottom:0">\u2b06 Upload documents (optional)<input type="file" accept="application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none" onchange="RG.regimeDocPickedNew(this)"/></label></div>')+inp('Owner','ng_owner',_rd.owner,'Who watches this regime')+btnS('Add to the register','RG.addRegime()')))}
+  if(UI.regAdd){var _rd=data.regimeDraft||{};h+=regDraftLive(card('<h3 data-lock-hold="regimes" style="font-size:15px;font-weight:700;margin:0 0 10px">New regime</h3>'+inp('Name','ng_name',_rd.name,'e.g., Colorado AI Act (SB 24-205)')+sel('Type','ng_type',_rd.type||'',[{v:'',l:'Select...'}].concat(REG_TYPES))+ta('Summary','ng_summary',_rd.summary,'What it is and why it might matter here',2)+inp('Link','ng_link',_rd.link,'https://...')+(UI.pendingDoc?'<div style="display:flex;align-items:center;gap:8px;margin:6px 0 10px"><span class="btn-ghost pad-chip-sm" style="margin-bottom:0">\u2b07 '+esc(UI.pendingDoc.name)+'</span>'+btnG('\u00d7 Discard','UI.pendingDoc=null;render()')+'</div>':'<div style="margin:6px 0 10px"><label class="btn-ghost pad-chip-sm" style="cursor:pointer;margin-bottom:0">\u2b06 Upload documents (optional)<input type="file" accept="application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="display:none" onchange="RG.regimeDocPickedNew(this)"/></label></div>')+inp('Owner','ng_owner',_rd.owner,'Who watches this regime')+btnS('Add to the register','RG.addRegime()')))}
   if(!regs.length)h+=card('<p style="color:var(--text-faint);font-style:italic;font-size:13px">The register is empty \u2014 add the regimes that govern you.</p>');
   pend.forEach(function(g){var open=UI.regOpen===g.id;var sc=g.scoping||{};
   h+='<div onclick="RG.regRowClick(event,\''+g.id+'\')" style="border:1px solid var(--border-soft);background:var(--bg-elev);padding:16px 20px;margin-bottom:10px;cursor:pointer">';
@@ -5029,7 +5042,7 @@
   var body=open?('<div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(var(--fg-rgb),.08)" onclick="event.stopPropagation()">'+riskCardFold(r,'e31rc_',false)+riskTestFold(r,'e31tf_')+wbTabEth(r)+'</div>'):'';/* round 59: the preliminary risk card rides the screening, as on the deep-assessment card */
   return card(head+body,'border-left:4px solid '+col+';margin-bottom:10px'+(open?'':';cursor:pointer'),xpandAttr(key,open)+' id="ethrow_'+r.id+'"')}
 
-  function saveEthPass(){(data.risks||[]).filter(function(r){return ethStatusOf(r)==='confirmed'}).forEach(function(r){harvestWB(r.id)});saveData();render()}
+  function saveEthPass(){if(lockBlocked('risks'))return;(data.risks||[]).filter(function(r){return ethStatusOf(r)==='confirmed'}).forEach(function(r){harvestWB(r.id)});saveData();render()}
 
   function wbSelected(pool){var cand=UI.wbSel||UI.wbOpen;var wb=(cand&&pool.some(function(x){return x.id===cand}))?cand:pool[0].id;
   var r0=pool.filter(function(x){return x.id===wb})[0];
@@ -5042,7 +5055,7 @@
   h+='<button onclick="RG.wbPick(\''+r.id+'\')" style="padding:8px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--sans,Helvetica Neue,sans-serif);border:'+(on?(done?'2px solid var(--paper)':'2px solid #C8860A'):'1px solid rgba(var(--fg-rgb),.12)')+';background:'+(done?'#1B6B5A':'rgba(var(--fg-rgb),.03)')+';color:'+(done?'#fff':(on?'#C8860A':'var(--text-faint)'))+'">'+esc(r.name)+(done?' \u2713':'')+'</button>'});
   return h+'</div>'}
 
-  function saveWB(){if(UI.wbOpen)harvestWB(UI.wbOpen);saveData();render()}
+  function saveWB(){if(UI.wbOpen&&lockBlocked('risks::'+UI.wbOpen))return;if(UI.wbOpen)harvestWB(UI.wbOpen);saveData();render()}
 
   function ttSurface(){var h='';var t=['needs','design','evidence','template'].indexOf(UI.s33Tab)>=0?UI.s33Tab:'needs';
   var _all=(data.systems||[]).slice();/* round 69: systems sit on the tab of their stage and move by a push */
@@ -5656,17 +5669,18 @@
 
   function planArrivedAt(r){var pins=r.history||[];var t=0;for(var i=0;i<pins.length;i++){if((pins[i].kind==='reclassification'||pins[i].kind==='de-escalation')&&pins[i].pinnedAt>t)t=pins[i].pinnedAt}return t}
 
-  function editSystem(id){UI.editSys=id;UI.showSysForm=true;render()}
+  function editSystem(id){if(lockBlocked('systems'))return;takeLock('systems');UI.editSys=id;UI.showSysForm=true;render()}
+  function openSysForm(){if(lockBlocked('systems'))return;takeLock('systems');/* 2 Dec 2026: the inventory is the reader's from this click until the form closes */UI.showSysForm=true;UI.editSys=null;render()}
 
   function removeSystem(id){if(lockBlocked('systems::'+id))return;var _rs=(data.systems||[]).filter(function(s){return s.id===id})[0];if(!_rs)return;var _ra=(data.risks||[]).filter(function(r){return r&&r.systemId===id}).length;if(!confirm('Remove \u201c'+(_rs.name||'this system')+'\u201d from the inventory?'+(_ra?' '+_ra+(_ra===1?' risk is':' risks are')+' attached to it and will no longer be linked to a system.':'')+' This cannot be undone.'))return;(data.risks||[]).forEach(function(r){if(r&&r.systemId===id)r.systemId=null});data.systems=(data.systems||[]).filter(function(s){return s.id!==id});saveData();render()}
 
   function removePrinciple(i){harvestEF();(data.ethicalFramework.principles||[]).splice(i,1);UI.ethRetest=Date.now();saveData();render()}
 
-  function saveWBHeader(id){var r=_wbFind(id);if(!r)return;var nm=val('whe_name');if(nm)r.name=nm;r.description=val('whe_desc');r.category=val('whe_cat');r.systemId=val('whe_sys')||null;r.domain=val('whe_domain');if(r.selection)r.selection.owner=val('whe_owner');else if(val('whe_owner'))r.selection={decision:null,owner:val('whe_owner')};UI.wbEdit=null;saveData();render()}
+  function saveWBHeader(id){var r=_wbFind(id);if(!r)return;if(lockBlocked('risks::'+id))return;var nm=val('whe_name');if(nm)r.name=nm;r.description=val('whe_desc');r.category=val('whe_cat');r.systemId=val('whe_sys')||null;r.domain=val('whe_domain');if(r.selection)r.selection.owner=val('whe_owner');else if(val('whe_owner'))r.selection={decision:null,owner:val('whe_owner')};UI.wbEdit=null;saveData();render()}
 
-  function rcFld(id,f,v){var r=_wbFind(id);if(!r)return;if(f==='owner'){if(r.selection)r.selection.owner=v;else if(v)r.selection={decision:null,owner:v}}else if(f==='systemId')r[f]=(v||null);else if(f==='needsExpertise'){if(!r.needs)r.needs={};r.needs.expertise=String(v||'').split(',').map(function(x){return x.trim()}).filter(Boolean)}else if(f==='needsEffort'){if(!r.needs)r.needs={};r.needs.effort=v}else r[f]=v;saveData();setTimeout(render,0)/* copy-pass item 11 (21 Aug 2026, ruled): derived surfaces repaint on commit, per the app's dominant save-and-render pattern */}
+  function rcFld(id,f,v){var r=_wbFind(id);if(!r)return;if(lockBlocked('risks::'+id)){render();return}if(f==='owner'){if(r.selection)r.selection.owner=v;else if(v)r.selection={decision:null,owner:v}}else if(f==='systemId')r[f]=(v||null);else if(f==='needsExpertise'){if(!r.needs)r.needs={};r.needs.expertise=String(v||'').split(',').map(function(x){return x.trim()}).filter(Boolean)}else if(f==='needsEffort'){if(!r.needs)r.needs={};r.needs.effort=v}else r[f]=v;saveData();setTimeout(render,0)/* copy-pass item 11 (21 Aug 2026, ruled): derived surfaces repaint on commit, per the app's dominant save-and-render pattern */}
 
-  function rcEthSet(id,v){var r=_wbFind(id);if(!r)return;if(v===false&&r.ethStatus==='confirmed'){alert('The flag on this card has already been tested \u2014 change the outcome through the screening on the Responsible AI tab.');return}if(v===true&&r.ethStatus==='cleared'){ethReopen(id);return}r.ethicalFlag=v;saveData();render()}
+  function rcEthSet(id,v){var r=_wbFind(id);if(!r)return;if(lockBlocked('risks::'+id))return;if(v===false&&r.ethStatus==='confirmed'){alert('The flag on this card has already been tested \u2014 change the outcome through the screening on the Responsible AI tab.');return}if(v===true&&r.ethStatus==='cleared'){ethReopen(id);return}r.ethicalFlag=v;saveData();render()}
 
   function rapidSet(id,k,v){if(!UI.rapidDraft)UI.rapidDraft={};var r=(data.risks||[]).find(function(x){return x.id===id})||{};if(!UI.rapidDraft[id])UI.rapidDraft[id]={L:r.litL||'',I:r.litI||'',T:r.litT||''};UI.rapidDraft[id][k]=v;render()}
 
@@ -5705,9 +5719,9 @@
   else h+='<div style="padding:12px 14px">'+inner+'</div>';
   return h+'</div>'}
 
-  function wbRowSave(id,key,j,field,v){var r=_wbFind(id);if(!r||!r.assess||!r.assess[key]||!r.assess[key][j])return;r.assess[key][j][field]=v;saveData();setTimeout(render,0)/* deferred commit repaint (22 Aug 2026, ruled from Paul's click-swallow report): the blur-commit render now waits one tick so the click that caused the blur lands first; item 11's repaint substance is preserved *//* copy-pass item 11 (21 Aug 2026, ruled): derived surfaces repaint on commit, per the app's dominant save-and-render pattern */}
+  function wbRowSave(id,key,j,field,v){var r=_wbFind(id);if(!r||!r.assess||!r.assess[key]||!r.assess[key][j])return;if(lockBlocked('risks::'+id)){render();return}r.assess[key][j][field]=v;saveData();setTimeout(render,0)/* deferred commit repaint (22 Aug 2026, ruled from Paul's click-swallow report): the blur-commit render now waits one tick so the click that caused the blur lands first; item 11's repaint substance is preserved *//* copy-pass item 11 (21 Aug 2026, ruled): derived surfaces repaint on commit, per the app's dominant save-and-render pattern */}
 
-  function wbRemoveItem(id,arrKey,j){var r=_wbFind(id);if(!r||!(r.assess&&r.assess[arrKey]))return;harvestWB(id);r.assess[arrKey].splice(j,1);saveData();render()}
+  function wbRemoveItem(id,arrKey,j){var r=_wbFind(id);if(!r||!(r.assess&&r.assess[arrKey]))return;if(lockBlocked('risks::'+id))return;harvestWB(id);r.assess[arrKey].splice(j,1);saveData();render()}
 
   function wbRowAdd(id,key){var r=_wbFind(id);if(!r)return;if(lockBlocked('risks::'+id))return;if(!r.assess)r.assess={};
   if(key==='capGapsList'&&!r.assess.capGapsList&&(r.assess.capGaps||'').trim())r.assess.capGapsList=[{text:r.assess.capGaps}];
@@ -5733,9 +5747,9 @@
   if(r.ethTest&&r.ethTest.by)h+='<p style="font-size:12px;color:var(--text-faint);margin-top:6px">Last screened by '+esc(r.ethTest.by)+'</p>';
   return h+'</div>'}
 
-  function ethReopen(id){var r=_wbFind(id);if(!r)return;_ethPin(r);delete r.ethStatus;r.ethicalFlag=true;r.ethPrinciples=[];saveData();render()}
+  function ethReopen(id){var r=_wbFind(id);if(!r)return;if(lockBlocked('risks::'+id))return;_ethPin(r);delete r.ethStatus;r.ethicalFlag=true;r.ethPrinciples=[];saveData();render()}
 
-  function toggleNoControls(id){var r=_wbFind(id);if(!r)return;harvestWB(id);var a=wbA(r);a.noControls=!a.noControls;if(a.noControls)a.controls=[];saveData();render()}
+  function toggleNoControls(id){var r=_wbFind(id);if(!r)return;if(lockBlocked('risks::'+id))return;harvestWB(id);var a=wbA(r);a.noControls=!a.noControls;if(a.noControls)a.controls=[];saveData();render()}
 
   function bandColor(b){return b==='critical'?'#9B2D3F':b==='high'?'#C4553A':b==='medium'?'#D4A017':'#6B7F8D'}
 
@@ -6017,9 +6031,9 @@
   if(ts.some(function(t){return (t.test||'').trim()}))return 'design';
   return 'needs'}
 
-  function ttAdvanceSys(sid){var s=ttHost(sid);if(!s)return;var st=ttSysStage(s);if(st==='needs')s.ttStage='design';else if(st==='design')s.ttStage='evidence';saveData();render()}
+  function ttAdvanceSys(sid){var s=ttHost(sid);if(!s)return;if(lockBlocked(_recLock(s)))return;var st=ttSysStage(s);if(st==='needs')s.ttStage='design';else if(st==='design')s.ttStage='evidence';saveData();render()}
 
-  function ttRetreatSys(sid){var s=ttHost(sid);if(!s)return;var st=ttSysStage(s);if(st==='evidence')s.ttStage='design';else if(st==='design')s.ttStage='needs';saveData();render()}
+  function ttRetreatSys(sid){var s=ttHost(sid);if(!s)return;if(lockBlocked(_recLock(s)))return;var st=ttSysStage(s);if(st==='evidence')s.ttStage='design';else if(st==='design')s.ttStage='needs';saveData();render()}
 
   function teAttachNames(tid){var f=document.getElementById('te2_file_'+tid);var w=document.getElementById('te2_where_'+tid);if(!f||!w||!f.files||!f.files.length)return;var names=Array.prototype.map.call(f.files,function(x){return x.name}).join(', ');w.value=w.value?(w.value+' \u00b7 '+names):names}
 
@@ -6034,9 +6048,9 @@
   if(!s.testingPlan.removedNames)s.testingPlan.removedNames={};s.testingPlan.removedNames[tid]=tt.claim;/* the evidence log is append-only; entries keep their name */
   s.testingPlan.tests=s.testingPlan.tests.filter(function(x){return x.id!==tid});delete UI.expanded['tt_'+tid];saveData();render()}
 
-  function ttFieldSave(sid,tid,field,v){var s=ttHost(sid);if(!s)return;var t=((s.testingPlan||{}).tests||[]).find(function(x){return x.id===tid});if(!t)return;t[field]=v;saveData();setTimeout(render,0)/* copy-pass item 11 (21 Aug 2026, ruled): derived surfaces repaint on commit, per the app's dominant save-and-render pattern */}
+  function ttFieldSave(sid,tid,field,v){var s=ttHost(sid);if(!s)return;if(lockBlocked(_recLock(s))){render();return}var t=((s.testingPlan||{}).tests||[]).find(function(x){return x.id===tid});if(!t)return;t[field]=v;saveData();setTimeout(render,0)/* copy-pass item 11 (21 Aug 2026, ruled): derived surfaces repaint on commit, per the app's dominant save-and-render pattern */}
 
-  function ttEntryAdd(sid,kind){var s=ttHost(sid);if(!s)return;if(!s.testingPlan)s.testingPlan={tests:[]};if(!s.testingPlan.tests)s.testingPlan.tests=[];var tid='tt-'+Date.now();s.testingPlan.tests.push({id:tid,claim:'',kind:kind,test:'',shape:'once',trigger:'pre-deployment',riskIds:[]});saveData();render();if(typeof requestAnimationFrame==='function')requestAnimationFrame(function(){var el=document.getElementById('tt_nm_'+tid);if(el)el.focus()})}
+  function ttEntryAdd(sid,kind){var s=ttHost(sid);if(!s)return;if(lockBlocked(_recLock(s)))return;if(!s.testingPlan)s.testingPlan={tests:[]};if(!s.testingPlan.tests)s.testingPlan.tests=[];var tid='tt-'+Date.now();s.testingPlan.tests.push({id:tid,claim:'',kind:kind,test:'',shape:'once',trigger:'pre-deployment',riskIds:[]});saveData();render();if(typeof requestAnimationFrame==='function')requestAnimationFrame(function(){var el=document.getElementById('tt_nm_'+tid);if(el)el.focus()})}
 
   function _regimeDocRead(f,done){if(!f)return;if(['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document'].indexOf(f.type)<0){alert('PDF or Word documents only.');return}
   if(window.GovDocStore&&window.GovDocStore.upload){window.GovDocStore.upload(f).then(function(res){done({name:f.name,size:f.size,url:res&&res.url})}).catch(function(){alert('The upload to the server failed. Try again.')});return}
@@ -6099,18 +6113,19 @@
   data.regimeDraft=d;return true}
   function saveRegimeDraft(){if(bankRegimeDraft())saveData()}
 
-  function addRegime(){var nm=String(val('ng_name')||'').trim();if(!nm){alert('The regime needs a name.');return}if(!data.regimes)data.regimes=[];
+  function toggleRegAdd(){if(!UI.regAdd){if(lockBlocked('regimes'))return;takeLock('regimes')}/* 2 Dec 2026: the register is the reader's from this click until the form closes */UI.regAdd=!UI.regAdd;render()}
+  function addRegime(){if(lockBlocked('regimes'))return;var nm=String(val('ng_name')||'').trim();if(!nm){alert('The regime needs a name.');return}if(!data.regimes)data.regimes=[];
   data.regimes.push({id:'reg-'+Math.random().toString(36).substr(2,9),name:nm,type:val('ng_type')||'other',scoping:null,systems:'all',summary:val('ng_summary'),link:val('ng_link'),doc:UI.pendingDoc||null,obligations:[],owner:val('ng_owner'),revisit:''});
   delete data.regimeDraft;UI.regAdd=false;UI.pendingDoc=null;saveData();render()}
 
   function removeRegime(id){if(lockBlocked('regimes::'+id))return;var g=(data.regimes||[]).find(function(x){return x.id===id});if(!g||(g.scoping&&g.scoping.judgment)||(g.obligations||[]).length)return;/* mistake-erasure only \u2014 judged or itemized regimes stay */
   if(!confirm('Remove \u201c'+g.name+'\u201d from the register?'))return;data.regimes=(data.regimes||[]).filter(function(x){return x.id!==id});UI.regOpen=null;saveData();render()}
 
-  function savePotential(gid){var g=(data.regimes||[]).find(function(x){return x.id===gid});if(!g)return;var e;e=document.getElementById('pe_name');if(e&&e.value.trim())g.name=e.value.trim();e=document.getElementById('pe_type');if(e)g.type=e.value;e=document.getElementById('pe_summary');if(e)g.summary=e.value;e=document.getElementById('pe_link');if(e)g.link=e.value;saveData();UI.regOpen=null;render()}
+  function savePotential(gid){var g=(data.regimes||[]).find(function(x){return x.id===gid});if(!g)return;if(lockBlocked('regimes::'+gid))return;var e;e=document.getElementById('pe_name');if(e&&e.value.trim())g.name=e.value.trim();e=document.getElementById('pe_type');if(e)g.type=e.value;e=document.getElementById('pe_summary');if(e)g.summary=e.value;e=document.getElementById('pe_link');if(e)g.link=e.value;saveData();UI.regOpen=null;render()}
 
   function regRowClick(ev,id){var t=ev&&ev.target,c=ev&&ev.currentTarget;while(t&&t!==c){if(/^(INPUT|SELECT|TEXTAREA|BUTTON|A|LABEL)$/.test(t.tagName||'')||(t.getAttribute&&t.getAttribute('onclick')))return;t=t.parentNode}try{if(typeof getSelection==='function'&&String(getSelection()))return}catch(e){}UI.regOpen=UI.regOpen===id?null:id;render()}
 
-  function setScoping(id){var g=(data.regimes||[]).find(function(x){return x.id===id});if(!g)return;
+  function setScoping(id){var g=(data.regimes||[]).find(function(x){return x.id===id});if(!g)return;if(lockBlocked('regimes::'+id))return;
   var j=val('rg_judgment');if(!j){alert('Pick a judgment \u2014 applies, does not apply, or investigate.');return}
   var reason=String(val('rg_reason')||'').trim();if(!reason){alert('The scoping judgment needs its reason \u2014 dated, attributed, on the record.');return}
   harvestRegime(g);var u=(typeof getCurrentUser==='function')?getCurrentUser():null;
@@ -6118,7 +6133,7 @@
   regimePin(g,'scoping',{judgment:j,reason:reason});/* C-6: scoping writes pin */
   saveData();UI.regOpen=null;/* item 60: recording the judgment closes the row wherever it lands */render()}
 
-  function saveRegime(id){var g=(data.regimes||[]).find(function(x){return x.id===id});if(!g)return;harvestRegime(g);saveObligations(g);saveData();render()}
+  function saveRegime(id){var g=(data.regimes||[]).find(function(x){return x.id===id});if(!g)return;if(lockBlocked('regimes::'+id))return;harvestRegime(g);saveObligations(g);saveData();render()}
 
   function prioList(label,key,ph){var is2=(data.incentivesSkills||{});var L=is2[key+'List']||(is2[key]?[is2[key]]:[]);
   return '<p class="form-label">'+label+'</p>'+L.map(function(x,i){return '<div style="display:flex;gap:8px;margin-bottom:8px;align-items:center"><input id="pl_'+key+'_'+i+'" value="'+esc(x||'')+'" placeholder="'+esc(ph)+'" style="flex:1;padding:8px 12px;border:1px solid rgba(var(--fg-rgb),.15);background:var(--bg-elev);color:var(--paper)"/><span onclick="RG.removePrioItem(\''+key+'\','+i+')" style="cursor:pointer;color:var(--text-faint);font-size:16px">\u00d7</span></div>'}).join('')+'<div style="margin:4px 0 12px">'+btnAdd('+ Add','RG.addPrioItem(\''+key+'\')',null,'font-size:13px;padding:6px 14px')+'</div>'}
@@ -6264,7 +6279,7 @@
 
   function wbNA(r,key){return ((r.assess||{}).na||{})[key]||null}
 
-  function toggleNA(id,key){var r=(data.risks||[]).find(function(x){return x.id===id});if(!r)return;harvestWB(id);var a=wbA(r);if(!a.na)a.na={};if(a.na[key])delete a.na[key];else{var u=(typeof getCurrentUser==='function')?getCurrentUser():null;a.na[key]={by:(u&&(u.name||u.username))||'',at:Date.now()}}saveData();render()}
+  function toggleNA(id,key){var r=(data.risks||[]).find(function(x){return x.id===id});if(!r)return;if(lockBlocked('risks::'+id))return;harvestWB(id);var a=wbA(r);if(!a.na)a.na={};if(a.na[key])delete a.na[key];else{var u=(typeof getCurrentUser==='function')?getCurrentUser():null;a.na[key]={by:(u&&(u.name||u.username))||'',at:Date.now()}}saveData();render()}
 
   function ethDraftFor(r){if(!UI.ethDraft)UI.ethDraft={};if(!UI.ethDraft[r.id]){var L={};(r.ethPrinciples||[]).forEach(function(p){L[p]=true});UI.ethDraft[r.id]={links:L,dim:r.ethDimension||'',how:r.ethHow||(r.assess||{}).ethHow||'',notes:JSON.parse(JSON.stringify(r.ethNotes||(r.assess||{}).ethNotes||{}))}}/* round 48: legacy fallback \u2014 rounds 42/46 wrote top-level while the seed and the old editor stored under assess; one home (top-level) from here, reads honor both until the seed rework */return UI.ethDraft[r.id]}
 
@@ -6452,7 +6467,7 @@
 
   function _stampMn(r){var u=(typeof getCurrentUser==='function')?getCurrentUser():null;r.monitorPlan.by=(u&&(u.name||u.username))||'';r.monitorPlan.at=Date.now()}
 
-  function ttRiskTick(sid,tid,rid,on){var s=ttHost(sid);if(!s)return;var t=((s.testingPlan||{}).tests||[]).find(function(x){return x.id===tid});if(!t)return;if(!t.riskIds)t.riskIds=[];var i=t.riskIds.indexOf(rid);if(on&&i<0)t.riskIds.push(rid);if(!on&&i>=0)t.riskIds.splice(i,1);saveData();render()}
+  function ttRiskTick(sid,tid,rid,on){var s=ttHost(sid);if(!s)return;if(lockBlocked(_recLock(s))){render();return}var t=((s.testingPlan||{}).tests||[]).find(function(x){return x.id===tid});if(!t)return;if(!t.riskIds)t.riskIds=[];var i=t.riskIds.indexOf(rid);if(on&&i<0)t.riskIds.push(rid);if(!on&&i>=0)t.riskIds.splice(i,1);saveData();render()}
 
   function ttHost(id){return (data.systems||[]).find(function(x){return x.id===id})||(data.risks||[]).find(function(x){return x.id===id})}
 
@@ -6464,7 +6479,7 @@
 
   function removeRegimeDoc(gid){if(lockBlocked('regimes::'+gid))return;var g=(data.regimes||[]).find(function(x){return x.id===gid});if(!g)return;if(!confirm('Remove the uploaded document from this regime?'))return;var d=g.doc;g.doc=null;saveData();render();if(d&&d.url&&window.GovDocStore&&window.GovDocStore.remove){try{window.GovDocStore.remove(d.url)}catch(e){}}}
 
-  function regimeDocPicked(inp,gid){_regimeDocRead(inp.files&&inp.files[0],function(doc){var g=(data.regimes||[]).find(function(x){return x.id===gid});if(!g)return;g.doc=doc;saveData();render()})}
+  function regimeDocPicked(inp,gid){_regimeDocRead(inp.files&&inp.files[0],function(doc){var g=(data.regimes||[]).find(function(x){return x.id===gid});if(!g)return;if(lockBlocked('regimes::'+gid))return;g.doc=doc;saveData();render()})}
 
   function buildRegimeCSV(){var esc2=function(v){v=String(v==null?'':v);return '"'+v.replace(/"/g,'""')+'"'};
   var rows=[['Regime','Type','Scoping','Reason','Owner','Systems','Obligation','Status','Evidence'].join(',')];
@@ -6505,7 +6520,7 @@
   if(ttSysStage(r)==='needs')h+='<div style="margin-top:22px;padding-top:14px;border-top:1px dashed rgba(var(--fg-rgb),.3)"><p style="font-size:13px;color:var(--text-muted);margin:0 0 8px">Once you have added what would be worth testing, click the button below to move the risk to the Design the Tests tab.</p><div>'+btnS('Move to Design the Tests','RG.ttAdvanceSys(\''+r.id+'\')','#C8860A','font-size:12px;padding:6px 14px')+'</div></div>';
   return h+'</div>'}
 
-  function wbPullRisk(rid){var r=(data.risks||[]).find(function(x){return x.id===rid});if(!r)return;if(!r.ttStage)r.ttStage='needs';if(!r.testingPlan)r.testingPlan={tests:[]};saveData();render()}
+  function wbPullRisk(rid){var r=(data.risks||[]).find(function(x){return x.id===rid});if(!r)return;if(lockBlocked('risks::'+rid))return;if(!r.ttStage)r.ttStage='needs';if(!r.testingPlan)r.testingPlan={tests:[]};saveData();render()}
 
   function cdConformanceCover(forName,lead){ /* 14 Sep 2026 (Paul's ruling): every conformance report's cover reads Conformance Report on one line and, in the same face and weight, what it is for on the next — NIST AI RMF 1.0, or the regime's name */
     var T='font-family:var(--serif,Georgia,serif);font-size:40px;font-weight:600;line-height:1.15;color:#111;margin:0 0 14px';var one='<div style="'+T+'">Conformance Report</div>';
@@ -7049,6 +7064,8 @@
   RG.lyMissing = lyMissing;
   RG.planArrivedAt = planArrivedAt;
   RG.editSystem = editSystem;
+  RG.openSysForm = openSysForm;
+  RG.toggleRegAdd = toggleRegAdd;
   RG.removeSystem = removeSystem;
   RG.removePrinciple = removePrinciple;
   RG.saveWBHeader = saveWBHeader;
