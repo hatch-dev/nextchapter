@@ -107,50 +107,70 @@
   }
 
   /* ── Pieces ───────────────────────────────────────────────── */
-  function topBar() {
-    var u = (typeof getCurrentUser === 'function' && getCurrentUser()) || null;
-    var suite = (window.APP_BOOT && APP_BOOT.suite) || {};
-    var logo = suite.logo || {};
-    return '<div class="lp-top">' +
-      '<div class="lp-word">' + esc(logo.lead || suite.name || '') +
-      ' <i>' + esc(logo.accent || '') + '</i></div>' +
-      (u ? '<div class="lp-who">' +
-        '<span class="lp-who-name">' + esc(u.name || '') + '</span>' +
-        '<button class="entry-link" onclick="signOut()">Sign out</button>' +
-        '</div>' : '') +
-      '</div>';
+  function initials(name) {
+    var w = String(name || '').trim().split(/\s+/).filter(Boolean);
+    return ((w[0] || '').charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase() || '·';
   }
 
+  /* The bar across the top (2 Dec 2026 redesign). Signed in: who, and the way
+     out. Signed out: the way IN for someone with no account — the one route to
+     the shared sign-up from a screen that belongs to no program (see
+     signUpCta). Every program keeps its own sign-in, so there is no "Sign in"
+     here: the cards below are the doors. */
+  function topBar() {
+    var u = signedIn() ? ((typeof getCurrentUser === 'function' && getCurrentUser()) || null) : null;
+    var suite = (window.APP_BOOT && APP_BOOT.suite) || {};
+    var logo = suite.logo || {};
+    var right = u
+      ? '<div class="lp-who">' +
+        '<span class="lp-avatar" aria-hidden="true">' + esc(initials(u.name)) + '</span>' +
+        '<span class="lp-who-name">' + esc(u.name || '') + '</span>' +
+        '<button type="button" class="lp-btn lp-btn-ghost" onclick="signOut()">Sign out</button>' +
+        '</div>'
+      : (window.Router && Router.kind() === 'notfound' ? '' : signUpCta());
+    return '<header class="lp-top">' +
+      '<div class="lp-word">' + esc(logo.lead || suite.name || '') +
+      ' <i>' + esc(logo.accent || '') + '</i></div>' + right +
+      '</header>';
+  }
+
+  /* One program (2 Dec 2026 redesign). A status line, the name over its
+     discipline, and what clicking does — so a card reads as a door, not a
+     label. Wide screens: a card with the action at its foot, every card in a
+     row the same height. Phones (styles.css): one compact row each, badge,
+     name and an arrow, so twelve programs are a short list rather than a long
+     scroll. */
   function moduleCard(m, roleOk) {
     var live = m.status === 'live';
+    var mine = signedIn();
     /* Signed in, a card opens the program. Signed out, it opens that program's
        own sign-in — the card IS the choice of door, and sending someone to the
        program first only to be bounced back is a page load spent saying
        nothing. */
     var url = (window.Router &&
-      (signedIn() ? Router.moduleUrl(m.id) : Router.authUrl('login', m.id))) || '#';
+      (mine ? Router.moduleUrl(m.id) : Router.authUrl('login', m.id))) || '#';
     /* Open only when BOTH are true: the role space is this account's, and this
        particular program has been granted to whoever is signed in. */
     var open = roleOk && granted(m);
     var cls = 'lp-card' + (live ? '' : ' lp-card-soon') + (open ? '' : ' lp-card-locked');
-    /* The status pill gets its own line rather than trailing the name. Inline,
-       it wrapped after the longer names and pushed the discipline line down,
-       so no two cards in a row lined up. */
-    var pill = !roleOk ? '<span class="lp-tag lp-tag-locked">Not in your plan</span>'
-      : !open ? '<span class="lp-tag lp-tag-locked">No access</span>'
-        : live ? '' : '<span class="lp-tag">In development</span>';
+    var status = !roleOk ? ['locked', 'Not in your plan']
+      : !open ? ['locked', 'No access']
+        : live ? ['live', 'Live'] : ['soon', 'In development'];
+    var cta = !open ? '' : (!live ? 'See what is coming' : (mine ? 'Open program' : 'Sign in'));
     /* Name over discipline, the way the marketing site lists these twelve — it
        is where people meet the names first, and a chooser that re-describes
        them makes the reader do the matching. `sub` is the longer sentence and
        stays in the data for the header switcher and the module's own screen;
        the short tag reads faster down a column of six. */
     var body =
-      '<div class="lp-card-mini">' + esc((m.logo && m.logo.mini) || '··') + '</div>' +
-      '<div class="lp-card-body">' +
-      '<div class="lp-card-name">' + esc(m.name) + '</div>' +
-      '<div class="lp-card-tag">' + esc(m.tag || m.sub || '') + '</div>' +
-      (pill ? '<div class="lp-card-meta">' + pill + '</div>' : '') +
-      '</div>';
+      '<span class="lp-card-mini" aria-hidden="true">' + esc((m.logo && m.logo.mini) || '··') + '</span>' +
+      '<span class="lp-card-body">' +
+      '<span class="lp-card-name">' + esc(m.name) + '</span>' +
+      '<span class="lp-card-tag">' + esc(m.tag || m.sub || '') + '</span>' +
+      '</span>' +
+      '<span class="lp-status lp-status-' + status[0] + '">' + esc(status[1]) + '</span>' +
+      (cta ? '<span class="lp-card-foot"><span class="lp-card-cta">' + esc(cta) + '</span>' +
+        '<span class="lp-card-arrow" aria-hidden="true">&rarr;</span></span>' : '');
     return open
       ? '<a class="' + cls + '" href="' + esc(url) + '">' + body + '</a>'
       : '<div class="' + cls + '" aria-disabled="true">' + body + '</div>';
@@ -163,10 +183,16 @@
        Without this the greyed cards read as broken rather than as unassigned,
        and the person who can fix it — the org administrator — is never named. */
     var withheld = ok && mods.some(function (m) { return !granted(m); });
+    var live = mods.filter(function (m) { return m.status === 'live'; }).length;
+    var soon = mods.length - live;
+    var count = live + ' live' + (soon ? ' · ' + soon + ' in development' : '');
     return '<section class="lp-role">' +
       '<div class="lp-role-head">' +
+      '<div class="lp-role-text">' +
       '<h2 class="lp-role-name">' + esc(role.name) + '</h2>' +
       '<p class="lp-role-sub">' + esc(role.sub || '') + '</p>' +
+      '</div>' +
+      '<span class="lp-role-count">' + esc(count) + '</span>' +
       '</div>' +
       (ok ? '' : '<div class="lp-locked-note">These programs are not part of your ' +
         esc(currentAccountType()) + ' account.</div>') +
@@ -180,16 +206,21 @@
   function launchpadHtml() {
     var roles = rolesToShow();
     var mine = signedIn();
+    var u = mine ? ((typeof getCurrentUser === 'function' && getCurrentUser()) || null) : null;
+    var first = u ? String(u.name || '').trim().split(/\s+/)[0] : '';
+    /* Signed in, the line under the title is the account's own: a Leader account
+       is one person, so it has no organization, team or chat to promise (J-13,
+       see leaders-individual); an Enterprise account's programs do share them. */
+    var sub = !mine
+      ? 'Each program has its own sign-in. Choose the one you are here for and sign in there; one account covers a whole set of them.'
+      : (currentAccountType() === 'leader' && !(typeof isAppAdmin !== 'undefined' && isAppAdmin))
+        ? 'All your programs, under one account. Pick up wherever you left off.'
+        : 'Every program shares your organization’s workspace: the same team, the same notes and chat. Pick up wherever you left off.';
     return '<div class="lp-screen">' + topBar() +
       '<div class="lp-lead">' +
-      '<div class="login-eyebrow">' + (mine ? 'Your programs' : 'The programs') + '</div>' +
+      '<div class="login-eyebrow">' + (mine ? (first ? 'Welcome back, ' + esc(first) : 'Your programs') : 'The programs') + '</div>' +
       '<h1 class="lp-title">Choose a <em>program</em></h1>' +
-      '<p class="lp-sub">' + (mine
-        ? 'Every program shares this workspace — the same organization, ' +
-        'the same team, the same notes and chat. Pick up wherever you left off.'
-        : 'Each program has its own sign-in — choose the one you are here for and ' +
-        'sign in at its door. One account covers a whole set of them.') + '</p>' +
-      (mine ? '' : signUpCta()) +
+      '<p class="lp-sub">' + esc(sub) + '</p>' +
       '</div>' +
       roles.map(roleSection).join('') +
       '</div>';
@@ -199,11 +230,13 @@
      rather than on a program's, because what a sign-up creates is a role space
      — all six Enterprise programs or all six Leader ones — and this is the only
      screen that shows both sets side by side. Signed in, it is not offered:
-     there is nothing here for an account that already exists. */
+     there is nothing here for an account that already exists. It sits in the
+     top bar (2 Dec 2026), where it stays in reach on a phone. */
   function signUpCta() {
     var url = (window.Router && Router.authUrl('signup')) || 'signup';
-    return '<p class="lp-signup">New here? ' +
-      '<a class="entry-link" href="' + esc(url) + '">Create an account</a></p>';
+    return '<div class="lp-who"><span class="lp-new">New here?</span>' +
+      '<a class="lp-btn" href="' + esc(url) + '"><span class="lp-btn-long">Create an account</span>' +
+      '<span class="lp-btn-short" aria-hidden="true">Sign up</span></a></div>';
   }
 
   function notFoundHtml() {
@@ -241,6 +274,10 @@
     if (window.UI) UI.navDrawer = false;
     container.classList.remove('sidebar-mini');
     container.classList.add('sidebar-collapsed');
+    /* The footer keeps the sidebar's margin unless told otherwise, which set it
+       300px (60px on phones) off the page's own column (2 Dec 2026). */
+    var foot = document.getElementById('appFooter');
+    if (foot) { foot.classList.remove('sidebar-mini'); foot.classList.add('sidebar-collapsed', 'lp-foot'); foot.style.display = ''; }
     if (typeof setCoachVisible === 'function') setCoachVisible(false);
     container.innerHTML = html();
   }

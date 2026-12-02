@@ -11678,18 +11678,25 @@ a.vp-link:hover {
    sidebar — because no program has been chosen yet, so everything
    they need is here.
    ════════════════════════════════════════════════════════════ */
+/* 2 Dec 2026 redesign: a top bar with the account (or the way to make one),
+   section heads that count what is live, and cards that read as doors: a
+   status, the name over its discipline, and what clicking does. Phones get one
+   compact row per program. Colours are the theme's own variables throughout,
+   so the light theme follows. */
 .lp-screen {
-  max-width: 1120px;
+  max-width: 1160px;
   margin: 0 auto;
-  padding: 28px 24px 80px;
+  padding: 24px 32px 88px;
 }
 
+/* ── Top bar ───────────────────────────────────────────────── */
 .lp-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-bottom: 28px;
+  min-height: 48px;
+  padding-bottom: 22px;
   border-bottom: 1px solid var(--rule);
 }
 
@@ -11700,6 +11707,7 @@ a.vp-link:hover {
   letter-spacing: .18em;
   text-transform: uppercase;
   color: var(--text-max);
+  white-space: nowrap;
 }
 
 .lp-word i {
@@ -11711,28 +11719,95 @@ a.vp-link:hover {
 .lp-who {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lp-avatar {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(var(--gold-rgb), .14);
+  border: 1px solid rgba(var(--gold-rgb), .45);
+  color: var(--gold-text);
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: .04em;
 }
 
 .lp-who-name {
-  font-family: 'DM Mono', ui-monospace, monospace;
-  font-size: 11px;
-  letter-spacing: .18em;
-  text-transform: uppercase;
-  color: var(--text-faint);
+  font-size: 14px;
+  color: var(--text-body);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
 }
 
+.lp-new {
+  font-size: 14px;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  background: var(--gold);
+  color: var(--on-gold);
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+
+.lp-btn:hover {
+  background: transparent;
+  color: var(--gold-text);
+}
+
+.lp-btn-ghost {
+  background: transparent;
+  border-color: var(--rule);
+  color: var(--text-mid);
+}
+
+.lp-btn-ghost:hover {
+  border-color: var(--gold);
+  color: var(--gold-text);
+}
+
+.lp-btn:focus-visible,
+a.lp-card:focus-visible {
+  outline: 2px solid var(--gold-text);
+  outline-offset: 3px;
+}
+
+/* ── Lead ──────────────────────────────────────────────────── */
 .lp-lead {
-  padding: 44px 0 8px;
-  max-width: 640px;
+  padding: 48px 0 4px;
+  max-width: 660px;
 }
 
 .lp-title {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: clamp(30px, 5vw, 46px);
+  font-size: clamp(32px, 5vw, 50px);
   font-weight: 400;
-  line-height: 1.12;
-  margin: 8px 0 12px;
+  line-height: 1.1;
+  margin: 10px 0 14px;
   color: var(--text-max);
 }
 
@@ -11742,157 +11817,428 @@ a.vp-link:hover {
 }
 
 .lp-sub {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.7;
   color: var(--text-mid);
   margin: 0;
 }
 
-/* "New here? Create an account" — the one route to /apps/signup from a screen
-   that belongs to no program. .entry-link was written for a <button>, which
-   carries none of an anchor's default decoration, so the two properties an
-   <a> brings with it are turned off here rather than in the shared rule. */
-.lp-signup {
-  margin: 14px 0 0;
-  font-size: 14px;
-  color: var(--text-faint);
-}
-
-.lp-signup .entry-link {
-  padding-left: 0;
-  text-decoration: none;
-  border-bottom: 1px solid rgba(var(--gold-rgb), .5);
-}
-
-.lp-signup .entry-link:hover {
-  border-bottom-color: var(--gold);
-}
-
+/* ── A role's section ──────────────────────────────────────── */
 .lp-role {
-  padding-top: 40px;
+  padding-top: 48px;
+}
+
+.lp-role-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px 24px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--rule);
 }
 
 .lp-role-name {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 24px;
+  font-size: 28px;
   font-weight: 500;
+  line-height: 1.2;
   margin: 0;
   color: var(--text-max);
 }
 
 .lp-role-sub {
-  font-size: 13.5px;
+  font-size: 14px;
+  line-height: 1.55;
   color: var(--text-faint);
   margin: 4px 0 0;
 }
 
+.lp-role-count {
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
 .lp-locked-note {
-  margin-top: 14px;
-  padding: 10px 14px;
+  margin-top: 16px;
+  padding: 12px 16px;
   border-left: 2px solid var(--gold);
+  border-radius: 0 3px 3px 0;
   background: rgba(var(--gold-rgb), .07);
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.55;
   color: var(--text-body);
 }
 
+/* ── Cards ─────────────────────────────────────────────────── */
 .lp-grid {
   margin-top: 20px;
   display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
 }
 
+/* Badge and status on top, name and discipline, then the action at the foot.
+   Grid rows stretch to the tallest card, and the foot is pushed down, so the
+   actions in a row line up whatever the length of the names above them. */
 .lp-card {
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
-  padding: 18px;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "mini status"
+    "body body"
+    "foot foot";
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  gap: 16px 12px;
+  min-height: 188px;
+  padding: 20px 20px 18px;
   border: 1px solid var(--rule);
-  border-radius: 3px;
+  border-radius: 6px;
   background: var(--bg-elev);
   box-shadow: var(--shadow-card);
   text-decoration: none;
+  color: inherit;
+  overflow: hidden;
   transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
 
-a.lp-card:hover {
+/* A thin accent along the top edge that shows on hover and focus: a quiet
+   "this one" rather than a jump in colour. */
+.lp-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 2px;
+  background: var(--gold);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .22s ease;
+}
+
+a.lp-card:hover,
+a.lp-card:focus-visible {
   transform: translateY(-2px);
-  border-color: var(--gold);
+  border-color: rgba(var(--gold-rgb), .6);
   box-shadow: var(--shadow-elev);
 }
 
-.lp-card-soon {
-  opacity: .78;
-}
-
-.lp-card-locked {
-  opacity: .5;
-  cursor: not-allowed;
+a.lp-card:hover::before,
+a.lp-card:focus-visible::before {
+  transform: scaleX(1);
 }
 
 .lp-card-mini {
-  flex: 0 0 auto;
-  width: 38px;
-  height: 38px;
-  display: flex;
+  grid-area: mini;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 2px;
-  background: rgba(var(--fg-rgb), .06);
+  border-radius: 6px;
+  background: rgba(var(--gold-rgb), .1);
+  border: 1px solid rgba(var(--gold-rgb), .25);
   font-family: 'DM Mono', ui-monospace, monospace;
   font-size: 12px;
   letter-spacing: .06em;
-  color: var(--head-blue);
+  color: var(--gold-text);
+}
+
+.lp-card-body {
+  grid-area: body;
+  display: block;
+  min-width: 0;
 }
 
 .lp-card-name {
+  display: block;
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 18px;
-  line-height: 1.25;
+  font-size: 22px;
+  line-height: 1.2;
   font-weight: 600;
   color: var(--text-max);
-}
-
-/* The status pill's own line. Cards stretch to the tallest in their row, so
-   a program with a pill and one without still line up. */
-.lp-card-meta {
-  margin-top: 7px;
-}
-
-.lp-card-sub {
-  margin-top: 3px;
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--text-faint);
 }
 
 /* The discipline line under a program's name — the same mono kicker the
    marketing site sets these twelve in, so the chooser and the site read as
    one list rather than two descriptions of the same thing. */
 .lp-card-tag {
-  margin-top: 4px;
+  display: block;
+  margin-top: 6px;
   font-family: 'DM Mono', ui-monospace, monospace;
   font-size: 11px;
   letter-spacing: .1em;
-  line-height: 1.5;
+  line-height: 1.55;
   text-transform: uppercase;
   color: var(--text-faint);
 }
 
-.lp-tag {
-  font-family: 'DM Mono', ui-monospace, monospace;
-  font-size: 9px;
-  letter-spacing: .16em;
-  text-transform: uppercase;
-  padding: 2px 6px;
+.lp-status {
+  grid-area: status;
+  justify-self: end;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 9px;
   border: 1px solid var(--rule);
-  border-radius: 2px;
+  border-radius: 999px;
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+.lp-status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.lp-status-live {
+  color: var(--ph1-t);
+  border-color: currentColor;
+}
+
+.lp-status-locked {
+  color: var(--gold-text);
+  border-color: rgba(var(--gold-rgb), .5);
+}
+
+.lp-card-foot {
+  grid-area: foot;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--rule);
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--gold-text);
+}
+
+.lp-card-arrow {
+  font-size: 15px;
+  transition: transform .18s ease;
+}
+
+a.lp-card:hover .lp-card-arrow,
+a.lp-card:focus-visible .lp-card-arrow {
+  transform: translateX(4px);
+}
+
+/* In development: there to see, not yet to use. */
+.lp-card-soon {
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.lp-card-soon .lp-card-name {
+  color: var(--text-body);
+}
+
+.lp-card-soon .lp-card-mini {
+  background: rgba(var(--fg-rgb), .05);
+  border-color: var(--rule);
   color: var(--text-faint);
 }
 
-.lp-tag-locked {
-  border-color: var(--gold);
-  color: var(--gold-text);
+.lp-card-soon .lp-card-foot {
+  color: var(--text-faint);
+}
+
+.lp-card-locked {
+  opacity: .55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* The footer under these screens lines up with their column (launchpad.js adds
+   .lp-foot; every program is its own page load, so it never leaks into one). */
+.app-footer.lp-foot .app-footer-inner {
+  max-width: 1160px;
+  padding-left: 32px;
+  padding-right: 32px;
+}
+
+.lp-btn-short {
+  display: none;
+}
+
+/* ── Tablets ───────────────────────────────────────────────── */
+@media (max-width: 900px) {
+  .lp-screen {
+    padding: 20px 24px 72px;
+  }
+
+  .app-footer.lp-foot .app-footer-inner {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+
+  .lp-lead {
+    padding-top: 36px;
+  }
+}
+
+/* ── Phones: one compact row per program ───────────────────── */
+@media (max-width: 600px) {
+  .lp-screen {
+    padding: 14px 16px 56px;
+  }
+
+  .lp-top {
+    padding-bottom: 14px;
+    min-height: 44px;
+  }
+
+  .lp-word {
+    font-size: 16px;
+    letter-spacing: .14em;
+  }
+
+  .lp-who-name,
+  .lp-new {
+    display: none;
+  }
+
+  .lp-btn {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 11px;
+    letter-spacing: .08em;
+  }
+
+  .lp-lead {
+    padding-top: 26px;
+  }
+
+  .lp-title {
+    font-size: 34px;
+    margin: 8px 0 10px;
+  }
+
+  .lp-sub {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .lp-role {
+    padding-top: 34px;
+  }
+
+  .lp-role-name {
+    font-size: 24px;
+  }
+
+  .lp-role-sub {
+    font-size: 13.5px;
+  }
+
+  .lp-grid {
+    gap: 10px;
+    margin-top: 14px;
+  }
+
+  /* Badge | name, discipline and status | arrow. The action's words go; the
+     arrow says the same thing in the space a phone has. */
+  .lp-card {
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "mini body foot"
+      "mini status foot";
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 6px 14px;
+    min-height: 0;
+    padding: 14px 14px 14px 14px;
+    border-radius: 6px;
+  }
+
+  .lp-card::before {
+    inset: 0 auto 0 0;
+    width: 2px;
+    height: auto;
+    transform: scaleY(0);
+    transform-origin: top;
+  }
+
+  a.lp-card:hover::before,
+  a.lp-card:focus-visible::before {
+    transform: scaleY(1);
+  }
+
+  a.lp-card:hover,
+  a.lp-card:focus-visible {
+    transform: none;
+  }
+
+  .lp-card-mini {
+    width: 40px;
+    height: 40px;
+    align-self: start;
+  }
+
+  .lp-card-name {
+    font-size: 19px;
+  }
+
+  .lp-card-tag {
+    margin-top: 3px;
+    font-size: 10px;
+  }
+
+  .lp-status {
+    justify-self: start;
+    padding: 2px 8px;
+    font-size: 9px;
+  }
+
+  .lp-card-foot {
+    padding: 0;
+    border: 0;
+  }
+
+  .lp-card-cta {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .lp-card-arrow {
+    font-size: 18px;
+  }
+
+  .app-footer.lp-foot .app-footer-inner {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+}
+
+/* The narrowest phones: the sign-up button's short label, so it never meets the edge. */
+@media (max-width: 380px) {
+  .lp-btn-long {
+    display: none;
+  }
+
+  .lp-btn-short {
+    display: inline;
+  }
 }
 
 /* ── The "in development" screen a planned module renders
