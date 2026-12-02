@@ -140,7 +140,7 @@
      row the same height. Phones (styles.css): one compact row each, badge,
      name and an arrow, so twelve programs are a short list rather than a long
      scroll. */
-  function moduleCard(m, roleOk) {
+  function moduleCard(m, roleOk, i) {
     var live = m.status === 'live';
     var mine = signedIn();
     /* Signed in, a card opens the program. Signed out, it opens that program's
@@ -153,9 +153,11 @@
        particular program has been granted to whoever is signed in. */
     var open = roleOk && granted(m);
     var cls = 'lp-card' + (live ? '' : ' lp-card-soon') + (open ? '' : ' lp-card-locked');
+    /* A status only when there is something to say (2 Dec 2026, user): a live
+       program you can open needs no label, so "Live" is gone. */
     var status = !roleOk ? ['locked', 'Not in your plan']
       : !open ? ['locked', 'No access']
-        : live ? ['live', 'Live'] : ['soon', 'In development'];
+        : live ? null : ['soon', 'In development'];
     var cta = !open ? '' : (!live ? 'See what is coming' : (mine ? 'Open program' : 'Sign in'));
     /* Name over discipline, the way the marketing site lists these twelve — it
        is where people meet the names first, and a chooser that re-describes
@@ -167,13 +169,19 @@
       '<span class="lp-card-body">' +
       '<span class="lp-card-name">' + esc(m.name) + '</span>' +
       '<span class="lp-card-tag">' + esc(m.tag || m.sub || '') + '</span>' +
+      (status ? '<span class="lp-status lp-status-' + status[0] + '">' + esc(status[1]) + '</span>' : '') +
       '</span>' +
-      '<span class="lp-status lp-status-' + status[0] + '">' + esc(status[1]) + '</span>' +
+      '<span class="lp-card-num" aria-hidden="true">' + ('0' + ((i || 0) + 1)).slice(-2) + '</span>' +
       (cta ? '<span class="lp-card-foot"><span class="lp-card-cta">' + esc(cta) + '</span>' +
         '<span class="lp-card-arrow" aria-hidden="true">&rarr;</span></span>' : '');
+    /* data-prog gives each card its own program's colour (styles.css, the
+       .lp-card[data-prog] list, taken from that program's palette in
+       themes.css). Not data-app: that attribute pulls a program's whole
+       theme, background and all, onto whatever carries it. */
+    var attrs = ' class="' + cls + '" data-prog="' + esc(m.id) + '"';
     return open
-      ? '<a class="' + cls + '" href="' + esc(url) + '">' + body + '</a>'
-      : '<div class="' + cls + '" aria-disabled="true">' + body + '</div>';
+      ? '<a' + attrs + ' href="' + esc(url) + '">' + body + '</a>'
+      : '<div' + attrs + ' aria-disabled="true">' + body + '</div>';
   }
 
   function roleSection(role) {
@@ -183,9 +191,8 @@
        Without this the greyed cards read as broken rather than as unassigned,
        and the person who can fix it — the org administrator — is never named. */
     var withheld = ok && mods.some(function (m) { return !granted(m); });
-    var live = mods.filter(function (m) { return m.status === 'live'; }).length;
-    var soon = mods.length - live;
-    var count = live + ' live' + (soon ? ' · ' + soon + ' in development' : '');
+    var soon = mods.filter(function (m) { return m.status !== 'live'; }).length;
+    var count = mods.length + ' programs' + (soon ? ' · ' + soon + ' in development' : '');
     return '<section class="lp-role">' +
       '<div class="lp-role-head">' +
       '<div class="lp-role-text">' +
@@ -198,7 +205,7 @@
         esc(currentAccountType()) + ' account.</div>') +
       (withheld ? '<div class="lp-locked-note">You have been given access to some of these programs. ' +
         'Your organization administrator can change what you can open.</div>' : '') +
-      '<div class="lp-grid">' + mods.map(function (m) { return moduleCard(m, ok); }).join('') + '</div>' +
+      '<div class="lp-grid">' + mods.map(function (m, i) { return moduleCard(m, ok, i); }).join('') + '</div>' +
       '</section>';
   }
 

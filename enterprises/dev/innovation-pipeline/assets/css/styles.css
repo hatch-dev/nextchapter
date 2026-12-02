@@ -11679,14 +11679,17 @@ a.vp-link:hover {
    they need is here.
    ════════════════════════════════════════════════════════════ */
 /* 2 Dec 2026 redesign: a top bar with the account (or the way to make one),
-   section heads that count what is live, and cards that read as doors: a
-   status, the name over its discipline, and what clicking does. Phones get one
-   compact row per program. Colours are the theme's own variables throughout,
-   so the light theme follows. */
+   section heads that count the programs, and cards that read as doors. Each
+   card wears its own program's colour (the .lp-card[data-prog] list below,
+   taken from that program's palette in themes.css): a bar across the top, a
+   soft glow in the corner, the badge and the action. No "Live" label: only a
+   program that is in development, or one this account cannot open, says so.
+   Phones get one compact row per program. Everything else is the theme's own
+   variables, so the light theme follows. */
 .lp-screen {
-  max-width: 1160px;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 24px 32px 88px;
+  padding: 22px 32px 80px;
 }
 
 /* ── Top bar ───────────────────────────────────────────────── */
@@ -11695,14 +11698,14 @@ a.vp-link:hover {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  min-height: 48px;
-  padding-bottom: 22px;
+  min-height: 44px;
+  padding-bottom: 18px;
   border-bottom: 1px solid var(--rule);
 }
 
 .lp-word {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 500;
   letter-spacing: .18em;
   text-transform: uppercase;
@@ -11719,14 +11722,14 @@ a.vp-link:hover {
 .lp-who {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
 .lp-avatar {
   flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
@@ -11735,21 +11738,21 @@ a.vp-link:hover {
   border: 1px solid rgba(var(--gold-rgb), .45);
   color: var(--gold-text);
   font-family: 'DM Mono', ui-monospace, monospace;
-  font-size: 12px;
+  font-size: 11px;
   letter-spacing: .04em;
 }
 
 .lp-who-name {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-body);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 220px;
+  max-width: 200px;
 }
 
 .lp-new {
-  font-size: 14px;
+  font-size: 13px;
   color: var(--text-faint);
   white-space: nowrap;
 }
@@ -11758,14 +11761,14 @@ a.vp-link:hover {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 38px;
-  padding: 0 16px;
+  min-height: 34px;
+  padding: 0 14px;
   border: 1px solid var(--gold);
   border-radius: 3px;
   background: var(--gold);
   color: var(--on-gold);
   font-family: 'DM Mono', ui-monospace, monospace;
-  font-size: 12px;
+  font-size: 11px;
   letter-spacing: .1em;
   text-transform: uppercase;
   text-decoration: none;
@@ -11796,18 +11799,26 @@ a.lp-card:focus-visible {
   outline-offset: 3px;
 }
 
+.lp-btn-short {
+  display: none;
+}
+
 /* ── Lead ──────────────────────────────────────────────────── */
 .lp-lead {
-  padding: 48px 0 4px;
-  max-width: 660px;
+  padding: 40px 0 0;
+  max-width: 620px;
+}
+
+.lp-lead .login-eyebrow {
+  font-size: 11px;
 }
 
 .lp-title {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: clamp(32px, 5vw, 50px);
+  font-size: clamp(28px, 4vw, 40px);
   font-weight: 400;
   line-height: 1.1;
-  margin: 10px 0 14px;
+  margin: 8px 0 10px;
   color: var(--text-max);
 }
 
@@ -11817,30 +11828,30 @@ a.lp-card:focus-visible {
 }
 
 .lp-sub {
-  font-size: 16px;
-  line-height: 1.7;
+  font-size: 14.5px;
+  line-height: 1.65;
   color: var(--text-mid);
   margin: 0;
 }
 
 /* ── A role's section ──────────────────────────────────────── */
 .lp-role {
-  padding-top: 48px;
+  padding-top: 40px;
 }
 
 .lp-role-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 8px 24px;
+  gap: 6px 24px;
   flex-wrap: wrap;
-  padding-bottom: 14px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--rule);
 }
 
 .lp-role-name {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 28px;
+  font-size: 23px;
   font-weight: 500;
   line-height: 1.2;
   margin: 0;
@@ -11848,15 +11859,15 @@ a.lp-card:focus-visible {
 }
 
 .lp-role-sub {
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--text-faint);
-  margin: 4px 0 0;
+  margin: 3px 0 0;
 }
 
 .lp-role-count {
   font-family: 'DM Mono', ui-monospace, monospace;
-  font-size: 11px;
+  font-size: 10px;
   letter-spacing: .14em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -11864,25 +11875,62 @@ a.lp-card:focus-visible {
 }
 
 .lp-locked-note {
-  margin-top: 16px;
-  padding: 12px 16px;
+  margin-top: 14px;
+  padding: 10px 14px;
   border-left: 2px solid var(--gold);
   border-radius: 0 3px 3px 0;
   background: rgba(var(--gold-rgb), .07);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--text-body);
+}
+
+/* ── Each program's colour ─────────────────────────────────── */
+/* --pa is the program's accent from themes.css. Tints and the readable text
+   colour are mixed from it, darker on the light theme and lighter on the dark
+   one, so the action and the badge stay legible on either. A program not
+   listed here falls back to the suite's own gold. */
+.lp-card {
+  --pa: var(--gold);
+  --pa-text: var(--gold-text);
+}
+.lp-card[data-prog="exec-readiness"]      { --pa: #665A7E; }
+.lp-card[data-prog="pipeline"]            { --pa: #E8621A; }
+.lp-card[data-prog="ai-governance"]       { --pa: #0E7462; }
+.lp-card[data-prog="ai-architecture"]     { --pa: #587B88; }
+.lp-card[data-prog="ai-culture"]          { --pa: #A13848; }
+.lp-card[data-prog="workforce-readiness"] { --pa: #7A4A9E; }
+.lp-card[data-prog="decision-lab"]        { --pa: #B8892A; }
+.lp-card[data-prog="friction-map"]        { --pa: #A6356B; }
+.lp-card[data-prog="connection-practice"] { --pa: #B0492E; }
+.lp-card[data-prog="ethics-engine"]       { --pa: #2E7D46; }
+.lp-card[data-prog="authorship-studio"]   { --pa: #5158B8; }
+.lp-card[data-prog="narrative-forge"]     { --pa: #9A6314; }
+
+@supports (color: color-mix(in srgb, red 50%, white)) {
+  .lp-card[data-prog] {
+    --pa-text: color-mix(in srgb, var(--pa) 78%, #000);
+    --pa-tint: color-mix(in srgb, var(--pa) 12%, transparent);
+    --pa-line: color-mix(in srgb, var(--pa) 38%, transparent);
+    --pa-glow: color-mix(in srgb, var(--pa) 16%, transparent);
+  }
+  [data-theme="dark"] .lp-card[data-prog] {
+    --pa-text: color-mix(in srgb, var(--pa) 55%, #fff);
+    --pa-tint: color-mix(in srgb, var(--pa) 22%, transparent);
+    --pa-line: color-mix(in srgb, var(--pa) 55%, transparent);
+    --pa-glow: color-mix(in srgb, var(--pa) 24%, transparent);
+  }
 }
 
 /* ── Cards ─────────────────────────────────────────────────── */
 .lp-grid {
-  margin-top: 20px;
+  margin-top: 18px;
   display: grid;
-  gap: 16px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
 }
 
-/* Badge and status on top, name and discipline, then the action at the foot.
+/* Badge and number on top, name and discipline, then the action at the foot.
    Grid rows stretch to the tallest card, and the foot is pushed down, so the
    actions in a row line up whatever the length of the names above them. */
 .lp-card {
@@ -11890,63 +11938,76 @@ a.lp-card:focus-visible {
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-areas:
-    "mini status"
+    "mini num"
     "body body"
     "foot foot";
   grid-template-rows: auto 1fr auto;
   align-items: start;
-  gap: 16px 12px;
-  min-height: 188px;
-  padding: 20px 20px 18px;
+  gap: 14px 12px;
+  min-height: 170px;
+  padding: 20px 18px 16px;
   border: 1px solid var(--rule);
-  border-radius: 6px;
-  background: var(--bg-elev);
+  border-radius: 8px;
+  background-color: var(--bg-elev);
+  background-image: radial-gradient(120% 90% at 100% 0%, var(--pa-glow, transparent), transparent 60%);
   box-shadow: var(--shadow-card);
   text-decoration: none;
   color: inherit;
   overflow: hidden;
-  transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
 
-/* A thin accent along the top edge that shows on hover and focus: a quiet
-   "this one" rather than a jump in colour. */
+/* The program's colour along the top edge, always there; it deepens on hover. */
 .lp-card::before {
   content: '';
   position: absolute;
   inset: 0 0 auto 0;
-  height: 2px;
-  background: var(--gold);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform .22s ease;
+  height: 3px;
+  background: var(--pa);
+  opacity: .85;
+  transition: opacity .2s ease, height .2s ease;
 }
 
 a.lp-card:hover,
 a.lp-card:focus-visible {
   transform: translateY(-2px);
-  border-color: rgba(var(--gold-rgb), .6);
+  border-color: var(--pa-line, var(--gold));
   box-shadow: var(--shadow-elev);
 }
 
 a.lp-card:hover::before,
 a.lp-card:focus-visible::before {
-  transform: scaleX(1);
+  opacity: 1;
+  height: 4px;
 }
 
 .lp-card-mini {
   grid-area: mini;
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 6px;
-  background: rgba(var(--gold-rgb), .1);
-  border: 1px solid rgba(var(--gold-rgb), .25);
+  border-radius: 8px;
+  background: var(--pa-tint, rgba(var(--gold-rgb), .1));
+  border: 1px solid var(--pa-line, rgba(var(--gold-rgb), .25));
   font-family: 'DM Mono', ui-monospace, monospace;
-  font-size: 12px;
+  font-size: 11px;
+  font-weight: 500;
   letter-spacing: .06em;
-  color: var(--gold-text);
+  color: var(--pa-text);
+}
+
+/* The program's place in its set, where a status used to sit. */
+.lp-card-num {
+  grid-area: num;
+  justify-self: end;
+  align-self: start;
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: .12em;
+  color: var(--text-faint);
+  opacity: .8;
 }
 
 .lp-card-body {
@@ -11958,7 +12019,7 @@ a.lp-card:focus-visible::before {
 .lp-card-name {
   display: block;
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 22px;
+  font-size: 19px;
   line-height: 1.2;
   font-weight: 600;
   color: var(--text-max);
@@ -11969,27 +12030,26 @@ a.lp-card:focus-visible::before {
    one list rather than two descriptions of the same thing. */
 .lp-card-tag {
   display: block;
-  margin-top: 6px;
+  margin-top: 5px;
   font-family: 'DM Mono', ui-monospace, monospace;
-  font-size: 11px;
+  font-size: 10px;
   letter-spacing: .1em;
   line-height: 1.55;
   text-transform: uppercase;
   color: var(--text-faint);
 }
 
+/* Only for a program that is in development, or that this account cannot open. */
 .lp-status {
-  grid-area: status;
-  justify-self: end;
-  align-self: center;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 4px 9px;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 3px 8px;
   border: 1px solid var(--rule);
   border-radius: 999px;
   font-family: 'DM Mono', ui-monospace, monospace;
-  font-size: 10px;
+  font-size: 9px;
   letter-spacing: .12em;
   text-transform: uppercase;
   color: var(--text-faint);
@@ -11998,15 +12058,10 @@ a.lp-card:focus-visible::before {
 
 .lp-status::before {
   content: '';
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
   background: currentColor;
-}
-
-.lp-status-live {
-  color: var(--ph1-t);
-  border-color: currentColor;
 }
 
 .lp-status-locked {
@@ -12020,18 +12075,18 @@ a.lp-card:focus-visible::before {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 14px;
+  padding-top: 12px;
   border-top: 1px solid var(--rule);
   font-family: 'DM Mono', ui-monospace, monospace;
-  font-size: 11px;
+  font-size: 10px;
   letter-spacing: .12em;
   text-transform: uppercase;
-  color: var(--gold-text);
+  color: var(--pa-text);
 }
 
 .lp-card-arrow {
-  font-size: 15px;
-  transition: transform .18s ease;
+  font-size: 14px;
+  transition: transform .2s ease;
 }
 
 a.lp-card:hover .lp-card-arrow,
@@ -12043,16 +12098,15 @@ a.lp-card:focus-visible .lp-card-arrow {
 .lp-card-soon {
   border-style: dashed;
   box-shadow: none;
+  background-image: none;
+}
+
+.lp-card-soon::before {
+  opacity: .35;
 }
 
 .lp-card-soon .lp-card-name {
   color: var(--text-body);
-}
-
-.lp-card-soon .lp-card-mini {
-  background: rgba(var(--fg-rgb), .05);
-  border-color: var(--rule);
-  color: var(--text-faint);
 }
 
 .lp-card-soon .lp-card-foot {
@@ -12063,49 +12117,50 @@ a.lp-card:focus-visible .lp-card-arrow {
   opacity: .55;
   cursor: not-allowed;
   box-shadow: none;
+  background-image: none;
+}
+
+.lp-card-locked::before {
+  opacity: .3;
 }
 
 /* The footer under these screens lines up with their column (launchpad.js adds
    .lp-foot; every program is its own page load, so it never leaks into one). */
 .app-footer.lp-foot .app-footer-inner {
-  max-width: 1160px;
+  max-width: 1120px;
   padding-left: 32px;
   padding-right: 32px;
-}
-
-.lp-btn-short {
-  display: none;
 }
 
 /* ── Tablets ───────────────────────────────────────────────── */
 @media (max-width: 900px) {
   .lp-screen {
-    padding: 20px 24px 72px;
+    padding: 18px 24px 64px;
+  }
+
+  .lp-lead {
+    padding-top: 32px;
   }
 
   .app-footer.lp-foot .app-footer-inner {
     padding-left: 24px;
     padding-right: 24px;
   }
-
-  .lp-lead {
-    padding-top: 36px;
-  }
 }
 
 /* ── Phones: one compact row per program ───────────────────── */
 @media (max-width: 600px) {
   .lp-screen {
-    padding: 14px 16px 56px;
+    padding: 12px 16px 48px;
   }
 
   .lp-top {
-    padding-bottom: 14px;
-    min-height: 44px;
+    padding-bottom: 12px;
+    min-height: 40px;
   }
 
   .lp-word {
-    font-size: 16px;
+    font-size: 15px;
     letter-spacing: .14em;
   }
 
@@ -12114,70 +12169,83 @@ a.lp-card:focus-visible .lp-card-arrow {
     display: none;
   }
 
+  .lp-avatar {
+    width: 28px;
+    height: 28px;
+    font-size: 10px;
+  }
+
   .lp-btn {
-    min-height: 36px;
-    padding: 0 12px;
-    font-size: 11px;
+    min-height: 32px;
+    padding: 0 11px;
+    font-size: 10px;
     letter-spacing: .08em;
   }
 
   .lp-lead {
-    padding-top: 26px;
+    padding-top: 22px;
+  }
+
+  .lp-lead .login-eyebrow {
+    font-size: 10px;
   }
 
   .lp-title {
-    font-size: 34px;
-    margin: 8px 0 10px;
+    font-size: 28px;
+    margin: 6px 0 8px;
   }
 
   .lp-sub {
-    font-size: 15px;
+    font-size: 13.5px;
     line-height: 1.6;
   }
 
   .lp-role {
-    padding-top: 34px;
+    padding-top: 28px;
   }
 
   .lp-role-name {
-    font-size: 24px;
+    font-size: 20px;
   }
 
   .lp-role-sub {
-    font-size: 13.5px;
+    font-size: 12.5px;
+  }
+
+  .lp-locked-note {
+    font-size: 12.5px;
   }
 
   .lp-grid {
-    gap: 10px;
-    margin-top: 14px;
+    gap: 8px;
+    margin-top: 12px;
   }
 
-  /* Badge | name, discipline and status | arrow. The action's words go; the
-     arrow says the same thing in the space a phone has. */
+  /* Badge | name, discipline (and a status, if any) | arrow. The program's
+     colour runs down the left edge; the action's words go, and the arrow says
+     the same thing in the space a phone has. */
   .lp-card {
     grid-template-columns: auto 1fr auto;
-    grid-template-areas:
-      "mini body foot"
-      "mini status foot";
-    grid-template-rows: auto auto;
+    grid-template-areas: "mini body foot";
+    grid-template-rows: auto;
     align-items: center;
-    gap: 6px 14px;
+    gap: 12px;
     min-height: 0;
-    padding: 14px 14px 14px 14px;
-    border-radius: 6px;
+    padding: 12px 12px 12px 15px;
+    border-radius: 8px;
+    background-image: radial-gradient(80% 140% at 100% 50%, var(--pa-glow, transparent), transparent 70%);
   }
 
   .lp-card::before {
     inset: 0 auto 0 0;
-    width: 2px;
+    width: 3px;
     height: auto;
-    transform: scaleY(0);
-    transform-origin: top;
   }
 
   a.lp-card:hover::before,
   a.lp-card:focus-visible::before {
-    transform: scaleY(1);
+    height: auto;
+    width: 4px;
   }
 
   a.lp-card:hover,
@@ -12185,25 +12253,29 @@ a.lp-card:focus-visible .lp-card-arrow {
     transform: none;
   }
 
+  .lp-card-num {
+    display: none;
+  }
+
   .lp-card-mini {
-    width: 40px;
-    height: 40px;
-    align-self: start;
-  }
-
-  .lp-card-name {
-    font-size: 19px;
-  }
-
-  .lp-card-tag {
-    margin-top: 3px;
+    width: 36px;
+    height: 36px;
     font-size: 10px;
   }
 
-  .lp-status {
-    justify-self: start;
-    padding: 2px 8px;
+  .lp-card-name {
+    font-size: 16.5px;
+  }
+
+  .lp-card-tag {
+    margin-top: 2px;
     font-size: 9px;
+  }
+
+  .lp-status {
+    margin-top: 6px;
+    padding: 2px 7px;
+    font-size: 8.5px;
   }
 
   .lp-card-foot {
@@ -12221,7 +12293,7 @@ a.lp-card:focus-visible .lp-card-arrow {
   }
 
   .lp-card-arrow {
-    font-size: 18px;
+    font-size: 16px;
   }
 
   .app-footer.lp-foot .app-footer-inner {
