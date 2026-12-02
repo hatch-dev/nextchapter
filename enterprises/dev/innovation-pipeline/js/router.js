@@ -54,7 +54,9 @@
   /* ── Building URLs ──────────────────────────────────────── */
   function seg(s) { return encodeURIComponent(String(s)); }
 
-  function launchpadUrl() { return base() || '?'; }
+  /* DEV COPY (2 Dec 2026): this install's root is the Pipeline, so its launchpad has an address of its own
+     (BOOT.launchpad, …/innovation-pipeline/programs — see index.php). Without it, "All programs" opened the Pipeline. */
+  function launchpadUrl() { return BOOT.launchpad || base() || '?'; }
 
   function roleUrl(roleKey) {
     var role = window.Modules && Modules.roleByKey(roleKey);

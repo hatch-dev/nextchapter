@@ -198,10 +198,18 @@ foreach ($DEV_DOORS as $key => $folder) {
     }
 }
 $boot['doors'] = $doorUrls;
+/* DEV COPY, ITS OWN LAUNCHPAD (2 Dec 2026): this install's root IS the Pipeline, so the launchpad live serves at
+   /apps/ (every program, grouped by role) had no address here, and "All programs" in the program menu opened the
+   Pipeline. It answers at …/innovation-pipeline/programs instead; js/router.js reads BOOT.launchpad. `programs` may
+   never be a page id of the pinned program. */
+$DEV_LAUNCHPAD = 'programs';
+$boot['launchpad'] = $base . '/' . $DEV_LAUNCHPAD;
 if ($PINNED) {
     $first = $segments[0] ?? '';
     $isRootAuth = isset($ROOT_AUTH[$first]) && count($segments) === 1;
-    if (!$isRootAuth && !($first !== '' && role_by_slug($roles, $first))) {
+    if ($first === $DEV_LAUNCHPAD && count($segments) === 1) {
+        $segments = [];   /* read as the root, which is the launchpad below */
+    } elseif (!$isRootAuth && !($first !== '' && role_by_slug($roles, $first))) {
         array_unshift($segments, $PINNED['role'], $PINNED['module']);
     } elseif (count($segments) >= 2 && isset($doorUrls[$segments[0] . '/' . $segments[1]])) {
         /* A program that has its own door, reached by its nested address (…/innovation-pipeline/enterprises/
