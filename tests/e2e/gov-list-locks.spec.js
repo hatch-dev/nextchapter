@@ -380,3 +380,42 @@ test('G-07: a scoping judgment not yet recorded keeps a colleague out of the reg
   // Recording takes no lock of its own: B is back within a few seconds, not after a 12 s click hold.
   await expect(otherDevice.locator('#rg_reason')).toBeEnabled({ timeout: 8_000 });
 });
+
+test('G-12: two people logging a monitoring check on the same indicator take turns, and both checks are kept', async ({ page, otherDevice, account }) => {
+  test.setTimeout(240_000);
+  await signIn(page, GOVERNANCE, account);
+  await signIn(otherDevice, GOVERNANCE, account);
+  const id = await addRisk(page, 'Monitored ' + Date.now().toString(36));
+  await page.evaluate((rid) => { const r = data.risks.find((x) => x.id === rid); Object.assign(r, { litL: 2, litI: 2, litT: 2, selection: { decision: 'advance' }, assessRec: { classification: 'monitor', at: Date.now() }, classification: 'monitor', status: 'assessed', monitorPlan: { monitor: 'Owner', frequency: 'review', indicators: [{ indicator: 'Escape rate', owner: 'Owner', threshold: 'Above 2', checks: [] }] } }); saveData(); }, id);
+  const checks = async () => (((((((await serverValue(page, 'ai-governance', 'risks')) || []).find((r) => r.id === id) || {}).monitorPlan || {}).indicators || [])[0] || {}).checks || []).map((c) => c.note);
+  await expect.poll(async () => ((((await serverValue(page, 'ai-governance', 'risks')) || []).find((r) => r.id === id) || {}).classification), { timeout: 20_000 }).toBe('monitor');
+  await expect.poll(() => page.evaluate(() => _clickHold < Date.now() && !_heldLock), { timeout: 30_000 }).toBe(true);
+  for (const p of [page, otherDevice]) {
+    await expect.poll(() => p.evaluate((rid) => ((data.risks || []).find((r) => r.id === rid) || {}).classification, id), { timeout: 30_000 }).toBe('monitor');
+    await p.evaluate(() => go('portfolio', 'manage'));
+    await p.evaluate((rid) => { RG.openMnLanding(rid); RG.pfFocusOpen(rid, 'mnplan', -2); UI.expanded['indt_' + rid + '_0'] = true; render(); }, id);
+    await expect(p.getByRole('button', { name: 'Record check' })).toBeEnabled({ timeout: 30_000 });
+  }
+  // A opens the check form: B's Record check greys out, and a forced open is refused by name.
+  await page.getByRole('button', { name: 'Record check' }).click();
+  await expect(page.locator('#ck_note_' + id + '_0')).toBeVisible();
+  await expect(otherDevice.getByRole('button', { name: 'Record check' })).toBeDisabled({ timeout: 30_000 });
+  const said = alerts(otherDevice);
+  await otherDevice.evaluate((rid) => RG.openCheck(rid, 0), id);
+  expect(said.join(' | ')).toMatch(/is editing/);
+  await expect(otherDevice.locator('#ck_note_' + id + '_0')).toHaveCount(0);
+  // Still A's while A writes the note slowly (past the old focus-only release).
+  await page.locator('#ck_note_' + id + '_0').fill('A: 1.4 per 1,000');
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await page.waitForTimeout(8000);
+  await expect(otherDevice.getByRole('button', { name: 'Record check' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Log check' }).click();
+  await expect.poll(checks, { timeout: 20_000 }).toEqual(['A: 1.4 per 1,000']);
+  // A's form closed with the log; B is back in and logs theirs; both are kept.
+  await expect(page.locator('#ck_note_' + id + '_0')).toHaveCount(0);
+  await expect(otherDevice.getByRole('button', { name: 'Record check' })).toBeEnabled({ timeout: 30_000 });
+  await otherDevice.getByRole('button', { name: 'Record check' }).click();
+  await otherDevice.locator('#ck_note_' + id + '_0').fill('B: no escapes');
+  await otherDevice.getByRole('button', { name: 'Log check' }).click();
+  await expect.poll(checks, { timeout: 20_000 }).toEqual(['A: 1.4 per 1,000', 'B: no escapes']);
+});

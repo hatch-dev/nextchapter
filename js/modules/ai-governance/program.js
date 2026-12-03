@@ -1372,6 +1372,7 @@
        progress note) took no lock, so a colleague could escalate or edit the same risk under an open card and the
        card's draft was lost. They are the register's, like every other risk editor. */
     if(pre==='mgp'||pre==='mga'||pre==='mgem'||pre==='mnic'||pre==='mg'||pre==='mn')return 'risks::'+(UI.mgOpen||UI.mnOpen||'card');
+    if(pre==='ck')return 'risks::'+(UI.mnOpen||'check');/* G-12: a monitoring check's note is the register's too */
     if(pre==='ce'&&UI.cerOpen&&UI.cerOpen.id)return 'risks::'+UI.cerOpen.id;
     if((pre==='sys'||pre==='ex')&&UI.eoSysOpen)return 'systems::'+UI.eoSysOpen;
     if((pre==='sys'||pre==='ex')&&currentPage==='system'&&currentStep)return 'systems::'+currentStep;
@@ -3203,7 +3204,8 @@
   if(o.indexOf('RG.addPartner(')===0||o.indexOf('RG.removePartner(')===0)return ' data-lock="assessmentBattery"';/* 1.1's partner rows belong to the Assessment Battery section */
   /* G-02 (3 Dec 2026): what opens or changes a Manage & Monitor card greys out, with the lock line, while a colleague is in the register */
   if(o.indexOf('RG.dismissRisk(')===0)return ' data-lock-show="risks"';/* a save: greys out, takes no lock */
-  if(/^RG\.(openCeremonyEditor|toggleEscalate|reclassifyRisk|openActCard|editActCard|openMgNote|editMgPlanCard|editMgEmCard|editMnEmCard|editIndCard|openMnPlanEdit|pfAdd[A-Za-z]+)\(/.test(o))return ' data-lock="risks"';
+  if(o.indexOf('RG.logCheck(')===0)return ' data-lock-show="risks"';/* G-12: a save, greys out only */
+  if(/^RG\.(openCheck|openCeremonyEditor|toggleEscalate|reclassifyRisk|openActCard|editActCard|openMgNote|editMgPlanCard|editMgEmCard|editMnEmCard|editIndCard|openMnPlanEdit|pfAdd[A-Za-z]+)\(/.test(o))return ' data-lock="risks"';
   return ''}
 
   function btnAdd(label,onclick,variant,style){var st=_btnKeep(style);return'<button'+_opensList(onclick)+' class="btn add'+(variant?' '+variant:'')+'" onclick="'+esc(onclick||'')+'" style="'+st+'">'+label+'</button>'}
@@ -4609,8 +4611,8 @@
   if(x.description)b+='<div style="font-size:13px;margin-top:3px">'+esc(x.description)+'</div>';
   b+='<div style="font-size:12px;margin-top:4px">'+(x.owner?'<strong>Owner:</strong> '+esc(x.owner):'')+((x.owner&&x.threshold)?' \u00b7 ':'')+(x.threshold?'<strong>Threshold:</strong> '+esc(x.threshold):'')+(((x.owner||x.threshold)&&x.source)?' \u00b7 ':'')+(x.source?'<strong>Data Source:</strong> '+esc(x.source):'')+'</div>';
   var _cko=UI.expanded['ckc_'+r.id+'_'+j];
-  if(!_cko){b+='<div style="margin-top:14px">'+btnG('Record check','UI.expanded[\'ckc_'+r.id+'_'+j+'\']=true;render()',BTN_TINY)+'</div>'}
-  else b+='<div style="display:flex;gap:6px;align-items:center;margin-top:14px">'+btnS('Log check','RG.logCheck(\''+r.id+'\','+j+')','#1E6E6E',CHECK_BTN)+btnG('Cancel','UI.expanded[\'ckc_'+r.id+'_'+j+'\']=false;render()',BTN_TINY)+'<input id="ck_note_'+r.id+'_'+j+'" placeholder="Note (optional)" style="flex:1;'+WB_INP+'"/></div>';
+  if(!_cko){b+='<div style="margin-top:14px">'+btnG('Record check','RG.openCheck(\''+r.id+'\','+j+')',BTN_TINY)+'</div>'}
+  else b+='<div data-lock-hold="risks" style="display:flex;gap:6px;align-items:center;margin-top:14px">'+btnS('Log check','RG.logCheck(\''+r.id+'\','+j+')','#1E6E6E',CHECK_BTN)+btnG('Cancel','UI.expanded[\'ckc_'+r.id+'_'+j+'\']=false;render()',BTN_TINY)+'<input id="ck_note_'+r.id+'_'+j+'" placeholder="Note (optional)" style="flex:1;'+WB_INP+'"/></div>';
   b+=shown.map(function(e){var ci=e.ci;return '<div style="font-size:12px;margin-top:4px;display:flex;gap:6px;align-items:baseline"><span style="flex:1;min-width:0"><strong>'+fmt(ci.at)+' \u2014 '+esc(ci.by||'')+'</strong>'+(ci.note?' \u2014 '+esc(ci.note):'')+'</span><a onclick="RG.removeCheck(\''+r.id+'\','+j+','+e.k+')" title="Remove this check" style="cursor:pointer;color:var(--text-faint)">\u00d7</a></div>'}).join('');
   if(ck.length>1&&!open)b+='<div style="margin-top:4px"><a onclick="UI.expanded[\'ckl_'+r.id+'_'+j+'\']=true;render()" style="cursor:pointer;font-size:12px;color:#1E6E6E">'+(ck.length-1)+' earlier \u25b8'+'<span style="display:none">'+ck.length+' checks</a></div>';
   b+='<div style="font-size:12px;margin-top:6px">'+_mnDueLine(r,x)+'</div>';
@@ -6021,7 +6023,12 @@
   var u=(typeof getCurrentUser==='function')?getCurrentUser():null;
   if(!Array.isArray(ind.checks))ind.checks=[];
   ind.checks.push({at:Date.now(),by:(u&&(u.name||u.username))||'',note:note});
+  UI.expanded['ckc_'+id+'_'+j]=false;/* G-12: the check form closes once logged, so it lets go of the register (it holds it while open) */
   saveData();render()}
+  /* G-12 (3 Dec 2026): two people logging a check on the same indicator at once both saved the register and the second
+     replaced the first, so one check was lost without a word. Opening the check form takes the register's lock, and the
+     open form holds it until the check is logged or cancelled; a colleague is refused by name meanwhile. */
+  function openCheck(id,j){if(!_cardLock())return;UI.expanded['ckc_'+id+'_'+j]=true;render()}
 
   function removeCheck(id,j,k){/* 16 Aug 2026 night ruling: accidental log entries are removable */
   var r=_wbFind(id);if(!r||!r.monitorPlan)return;var ind=(r.monitorPlan.indicators||[])[j];if(!ind||!(ind.checks||[])[k])return;
@@ -7129,6 +7136,7 @@
   RG.rapidSet = rapidSet;
   RG.lockStillWanted = lockStillWanted;
   RG.toggleEscalate = toggleEscalate;
+  RG.openCheck = openCheck;
   RG.openMgNote = openMgNote;
   RG.saveRapidScreenOne = saveRapidScreenOne;
   RG.markScoreReviewed = markScoreReviewed;
