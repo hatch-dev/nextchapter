@@ -4518,7 +4518,20 @@
 
   function addEscCriterion(){if(lockBlocked('ethicalFramework'))return;if(!data.ethicalFramework)data.ethicalFramework={};if(!data.ethicalFramework.board)data.ethicalFramework.board={};harvestEF();var b=data.ethicalFramework.board;if(!b.escalationList)b.escalationList=(b.escalation?[b.escalation]:[]);b.escalationList.push('');saveData();render()}
 
-  function restoreSystem(id){var s=(data.systems||[]).find(function(x){return x.id===id});if(!s||!s.archived)return;if(lockBlocked('systems::'+id))return;delete s.archived;saveData();render()}
+  /* G-13 (3 Dec 2026): restoring a system from the Retirement archive brings it back as a live system, and the risks that
+     were retired WITH it (the exit's cascade: resolution "retired with the system", stamped with the exit's time) return to
+     the portfolios their remaining decisions imply, each with a revive entry, exactly as Revive does one at a time. It only
+     cleared the archive mark: the system came back still retired and its risks stayed archived. Risks dismissed or resolved
+     on their own stay where they are. The exit record is kept on the system (pastExits), never deleted. */
+  function restoreSystem(id){var s=(data.systems||[]).find(function(x){return x.id===id});if(!s||!s.archived)return;if(lockBlocked('systems::'+id))return;
+  var xd=s.exitDecision||null;var ret=(data.risks||[]).filter(function(r){var rs=r&&r.resolution;return r.systemId===id&&rs&&rs.type==='retired with the system'&&(!xd||!xd.completedAt||!rs.at||rs.at===xd.completedAt)});
+  if(ret.length&&lockBlocked('risks'))return;
+  if(!confirm('Restore “'+(s.name||'this system')+'”? It returns to the inventory as a live system'+(ret.length?(', and the '+ret.length+' risk'+(ret.length!==1?'s':'')+' retired with it return'+(ret.length===1?'s':'')+' to the portfolio'+(ret.length!==1?'s':'')+' they came from'):'')+'. The exit stays on the system’s record.'))return;
+  if(ret.length){if(lockBlocked('risks'))return;takeLock('risks')}
+  var u=(typeof getCurrentUser==='function')?getCurrentUser():null;var by=(u&&(u.name||u.username))||'';var at=Date.now();
+  ret.forEach(function(r){pinDecision(r,'revive',{resolution:r.resolution});delete r.resolution});
+  if(xd){if(!Array.isArray(s.pastExits))s.pastExits=[];s.pastExits.push(Object.assign({},xd,{archived:s.archived,restoredAt:at,restoredBy:by}));delete s.exitDecision}
+  delete s.archived;saveData();render()}
 
   function saveSystem(){if(lockBlocked('systems'))return;var s={id:UI.editSys||uid(),name:val('sf_name'),fn:val('sf_fn'),dataUsed:val('sf_dataUsed'),peopleAffected:val('sf_peopleAffected'),owner:val('sf_owner'),govStatus:val('sf_govStatus'),isExternal:val('sf_isExternal')==='external'};if(!s.name)return;if(!data.systems)data.systems=[];if(UI.editSys){data.systems=data.systems.map(function(x){return x.id===UI.editSys?Object.assign(x,s):x})/* G-14 (3 Dec 2026): the form's eight fields go INTO the system; replacing it with them wiped its test plan and evidence, stage, spec document and exit record */}else{data.systems.push(s)}UI.showSysForm=false;UI.editSys=null;saveData();render()}
 

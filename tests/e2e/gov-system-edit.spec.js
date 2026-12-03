@@ -93,3 +93,41 @@ test('G-16: deleting a system leaves its risks saying so, on the card and in the
   await expect.poll(async () => (((await serverValue(page, 'ai-governance', 'risks')) || []).find((x) => x.id === ids.rid) || {}).removedSystem || null, { timeout: 20_000 }).toBe(null);
   await expect(page.locator('#app')).toContainText('AI system: New chatbot');
 });
+
+test('G-13: restoring a system from the Retirement archive brings it and the risks retired with it back intact', async ({ page, account }) => {
+  test.setTimeout(150_000);
+  await signIn(page, GOVERNANCE, account);
+  page.on('dialog', (d) => d.accept().catch(() => {}));
+  const ids = await page.evaluate(() => {
+    const now = Date.now(); const s = { id: 'sy-g13-' + now.toString(36), name: 'Scanner G13', fn: 'x', owner: 'Owner', exitDecision: { rationale: 'Replaced', by: 'Owner', at: now } };
+    const mk = (n, extra) => Object.assign({ id: 'rk-g13-' + n + now.toString(36), name: 'Risk ' + n, description: 'x', source: 'internal', systemId: s.id, status: 'assessed', litL: 3, litI: 4, litT: 2,
+      selection: { decision: 'advance' }, assessRec: { classification: 'manage', at: now }, classification: 'manage',
+      mgmtPlan: { plans: [{ name: 'Plan ' + n, type: 'prevention', owner: 'Owner', actions: [{ action: 'Act ' + n }] }] }, history: [{ kind: 'rapid-screen', pinnedAt: now - 1000, litL: 2, litI: 2, litT: 2 }] }, extra || {});
+    data.systems = (data.systems || []).concat([s]);
+    data.risks = (data.risks || []).concat([mk('a'), mk('b'), mk('c', { dismissed: { by: 'Owner', at: now, reason: 'Duplicate', origin: 'manage' } })]);
+    saveData(); return { sid: s.id, a: 'rk-g13-a' + now.toString(36), b: 'rk-g13-b' + now.toString(36), c: 'rk-g13-c' + now.toString(36) };
+  });
+  await expect.poll(async () => ((await serverValue(page, 'ai-governance', 'systems')) || []).some((s) => s.id === ids.sid), { timeout: 20_000 }).toBe(true);
+  const strip = (r) => { const c = JSON.parse(JSON.stringify(r)); delete c.resolution; delete c.history; return c; };
+  const before = Object.fromEntries(((await serverValue(page, 'ai-governance', 'risks')) || []).filter((r) => [ids.a, ids.b].includes(r.id)).map((r) => [r.id, strip(r)]));
+  // retire: execute the exit (a and b archive with it), archive the system
+  await page.evaluate((i) => { RG.completeExit(i); }, ids.sid);
+  await page.evaluate((i) => RG.archiveSystem(i), ids.sid);
+  await expect.poll(async () => !!(((await serverValue(page, 'ai-governance', 'systems')) || []).find((s) => s.id === ids.sid) || {}).archived, { timeout: 20_000 }).toBe(true);
+  // restore it from 4.3's Retirement archive
+  await page.evaluate(() => go('step', '4.3'));
+  await expect.poll(() => page.evaluate(() => currentPage + ' ' + currentStep)).toBe('step 4.3');
+  await expect.poll(() => page.evaluate(() => _clickHold < Date.now()), { timeout: 20_000 }).toBe(true);
+  await page.getByRole('button', { name: /Retirement archive/ }).click();
+  await page.getByRole('button', { name: 'Restore to the list' }).first().click();
+  await expect.poll(async () => { const s = ((await serverValue(page, 'ai-governance', 'systems')) || []).find((x) => x.id === ids.sid) || {}; return [!!s.archived, !!s.exitDecision, (s.pastExits || []).length].join(','); }, { timeout: 20_000 }).toBe('false,false,1');
+  const risks = (await serverValue(page, 'ai-governance', 'risks')) || [];
+  for (const id of [ids.a, ids.b]) {
+    const r = risks.find((x) => x.id === id);
+    expect(r.resolution).toBeUndefined();
+    expect(strip(r)).toEqual(before[id]);   // scores, plans, actions, attachment all as they were
+    expect((r.history || []).map((h) => h.kind)).toEqual(['rapid-screen', 'revive']);
+  }
+  expect(!!risks.find((x) => x.id === ids.c).dismissed).toBe(true);   // dismissed on its own: stays archived
+  expect(await page.evaluate((i) => RG.getPortfolios().manage.filter((r) => [i.a, i.b].includes(r.id)).length, ids)).toBe(2);
+});
