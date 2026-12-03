@@ -313,3 +313,36 @@ test('G-05: a system\'s exit (or removal) waits while a colleague is editing one
   r = ((await serverValue(page, 'ai-governance', 'risks')) || []).find((x) => x.id === id) || {};
   expect([(r.resolution || {}).type, /Seen on two shifts\./.test(r.description || '')]).toEqual(['retired with the system', true]);
 });
+
+test('G-06: a decision being made on 2.5 (Advance or Defer) keeps a colleague from deciding the same risk', async ({ page, otherDevice, account }) => {
+  test.setTimeout(240_000);
+  await signIn(page, GOVERNANCE, account);
+  await signIn(otherDevice, GOVERNANCE, account);
+  const id = await addRisk(page, 'Decide once ' + Date.now().toString(36));
+  // Screened and its score reviewed (the only Identify risk), so Advance and Defer are open.
+  await page.evaluate((rid) => { const r = data.risks.find((x) => x.id === rid); r.litL = 3; r.litI = 3; r.litT = 3; r.scoreReviewed = { by: 'Tester', at: Date.now() }; saveData(); }, id);
+  await expect.poll(async () => !!((((await serverValue(page, 'ai-governance', 'risks')) || []).find((r) => r.id === id) || {}).scoreReviewed), { timeout: 20_000 }).toBe(true);
+  await expect.poll(() => page.evaluate(() => _clickHold < Date.now() && !_heldLock), { timeout: 30_000 }).toBe(true);
+  for (const p of [page, otherDevice]) {
+    await expect.poll(() => p.evaluate((rid) => !!((data.risks || []).find((r) => r.id === rid) || {}).scoreReviewed, id), { timeout: 30_000 }).toBe(true);
+    await openStep(p, '2.5');
+    await p.evaluate((rid) => { UI.expanded['idc_' + rid] = true; render(); }, id);
+    await expect(p.getByRole('button', { name: 'Advance', exact: true })).toBeEnabled({ timeout: 30_000 });
+  }
+  // A presses Advance and does not type yet: the register is A's from the click.
+  await page.getByRole('button', { name: 'Advance', exact: true }).click();
+  await expect(page.locator('#ce_owner')).toBeVisible();
+  await page.locator('.modal h3').click();   // the cursor stays out of the box
+  await expect(otherDevice.getByRole('button', { name: 'Defer', exact: true })).toBeDisabled({ timeout: 30_000 });
+  const said = alerts(otherDevice);
+  await otherDevice.evaluate((rid) => RG.openCeremonyEditor(rid, 'defer'), id);   // a click that beat the greying out
+  expect(said.join(' | ')).toMatch(/is editing/);
+  await expect(otherDevice.locator('#ce_trigger')).toHaveCount(0);
+  // Well past the old ~4 s release: still A's.
+  await page.waitForTimeout(10000);
+  await expect(otherDevice.getByRole('button', { name: 'Defer', exact: true })).toBeDisabled();
+  // A decides; one decision is on the record.
+  await page.locator('#ce_owner').fill('Risk owner A');
+  await page.locator('.modal').getByRole('button', { name: 'Yes', exact: true }).click();
+  await expect.poll(async () => { const r = ((await serverValue(page, 'ai-governance', 'risks')) || []).find((x) => x.id === id) || {}; return (r.selection || {}).decision + ' ' + (r.history || []).filter((h) => h.kind === 'selection').length; }, { timeout: 20_000 }).toBe('advance 0');
+});

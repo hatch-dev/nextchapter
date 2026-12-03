@@ -3201,7 +3201,7 @@
   if(o.indexOf('RG.toggleRegAdd(')===0&&!UI.regAdd)return ' data-lock="regimes"';
   if(o.indexOf('RG.addPartner(')===0||o.indexOf('RG.removePartner(')===0)return ' data-lock="assessmentBattery"';/* 1.1's partner rows belong to the Assessment Battery section */
   /* G-02 (3 Dec 2026): what opens or changes a Manage & Monitor card greys out, with the lock line, while a colleague is in the register */
-  if(/^RG\.(toggleEscalate|dismissRisk|reclassifyRisk|openActCard|editActCard|openMgNote|editMgPlanCard|editMgEmCard|editMnEmCard|editIndCard|openMnPlanEdit|pfAdd[A-Za-z]+)\(/.test(o))return ' data-lock="risks"';
+  if(/^RG\.(openCeremonyEditor|toggleEscalate|dismissRisk|reclassifyRisk|openActCard|editActCard|openMgNote|editMgPlanCard|editMgEmCard|editMnEmCard|editIndCard|openMnPlanEdit|pfAdd[A-Za-z]+)\(/.test(o))return ' data-lock="risks"';
   return ''}
 
   function btnAdd(label,onclick,variant,style){var st=_btnKeep(style);return'<button'+_opensList(onclick)+' class="btn add'+(variant?' '+variant:'')+'" onclick="'+esc(onclick||'')+'" style="'+st+'">'+label+'</button>'}
@@ -4368,7 +4368,7 @@
 
   function removeRisk(id){if(lockBlocked('risks::'+id))return;var _rr=(data.risks||[]).filter(function(r){return r.id===id})[0];if(!_rr)return;if(!confirm('Remove \u201c'+(_rr.name||'this risk')+'\u201d? The risk card is deleted, not archived. This cannot be undone.'))return;data.risks=(data.risks||[]).filter(function(r){return r.id!==id});saveData();render()}
 
-  function openCeremonyEditor(id,kind){if(currentPage==='step'&&currentStep==='2.5'&&!allScoresReviewed((data.risks||[]).filter(inIdentifyBucket)))return;if(lockBlocked('risks::'+id))return;harvestCer();UI.scrollTo='cerCard';UI.cerOpen={id:id,kind:kind};var r=(data.risks||[]).find(function(x){return x.id===id});var s=(r&&r.selection)||{};UI.cerDraft={owner:s.owner||'',assessors:(s.assessors||[]).slice(),trigger:s.trigger||'',revisit:s.revisit||'Next cadence review',capability:s.capability||'',actionOwner:s.actionOwner||''};render()}
+  function openCeremonyEditor(id,kind){if(currentPage==='step'&&currentStep==='2.5'&&!allScoresReviewed((data.risks||[]).filter(inIdentifyBucket)))return;if(lockBlocked('risks::'+id))return;takeLock('risks');/* G-06 (3 Dec 2026): the register is the decider's from this click until the decision is saved or cancelled (data-lock-hold on the dialog and the form); it was checked here but never taken, and went ~4 s after the cursor left the box, so a colleague's Defer and this Advance both saved */harvestCer();UI.scrollTo='cerCard';UI.cerOpen={id:id,kind:kind};var r=(data.risks||[]).find(function(x){return x.id===id});var s=(r&&r.selection)||{};UI.cerDraft={owner:s.owner||'',assessors:(s.assessors||[]).slice(),trigger:s.trigger||'',revisit:s.revisit||'Next cadence review',capability:s.capability||'',actionOwner:s.actionOwner||''};render()}
 
   function wbTab2(r){var a=r.assess||{};
   var h=naSection(r,'trig','Triggers \u2014 early-warning indicators',
@@ -5740,9 +5740,9 @@
   return h+'</div>'}
 
   function cerAdvanceModal(r){var d=UI.cerDraft||{};
-  return '<div data-ent="'+((r&&r.id)||'')+'" class="modal-bg" onclick="if(event.target===this)RG.cancelCeremonyEditor()"><div class="modal" style="max-width:520px" onclick="event.stopPropagation()"><h3>Advance to Assess Portfolio</h3><p class="t-stone-md" style="margin:10px 0 20px">Advancing this risk to the Assess portfolio means it will no longer be visible on this page. Assign the owner who carries it through assessment. Do you want to continue?</p>'+inp('Risk owner','ce_owner',d.owner,'Who owns this risk through assessment?')+'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">'+btnG('No','RG.cancelCeremonyEditor()')+btn('Yes','RG.saveCeremonyDecision()','#1E6E6E')+'</div></div></div>'}
+  return '<div data-ent="'+((r&&r.id)||'')+'" data-lock-hold="risks" class="modal-bg" onclick="if(event.target===this)RG.cancelCeremonyEditor()"><div class="modal" style="max-width:520px" onclick="event.stopPropagation()"><h3>Advance to Assess Portfolio</h3><p class="t-stone-md" style="margin:10px 0 20px">Advancing this risk to the Assess portfolio means it will no longer be visible on this page. Assign the owner who carries it through assessment. Do you want to continue?</p>'+inp('Risk owner','ce_owner',d.owner,'Who owns this risk through assessment?')+'<div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px">'+btnG('No','RG.cancelCeremonyEditor()')+btn('Yes','RG.saveCeremonyDecision()','#1E6E6E')+'</div></div></div>'}
 
-  function ceremonyEditor(r){var o=UI.cerOpen,d=UI.cerDraft||{};var h='<div id="cerCard" data-ent="'+((r&&r.id)||'')+'" style="padding:12px;border:2px solid #8B4513;border-radius:8px;margin:0 0 8px;background:rgba(139,69,19,.04)">';
+  function ceremonyEditor(r){var o=UI.cerOpen,d=UI.cerDraft||{};var h='<div id="cerCard" data-ent="'+((r&&r.id)||'')+'" data-lock-hold="risks" style="padding:12px;border:2px solid #8B4513;border-radius:8px;margin:0 0 8px;background:rgba(139,69,19,.04)">';
   if(o.kind==='advance'){h+='<p style="font-size:13px;font-weight:600;margin:0 0 8px">Advance to assessment</p>'+inp('Risk owner','ce_owner',d.owner,'Who owns this risk through assessment?')
   }
   if(o.kind==='defer'){h+='<p style="font-size:13px;font-weight:600;margin:0 0 8px">Defer with a holding action</p>'+inp('Named monitoring trigger','ce_trigger',d.trigger,'What event or threshold reopens this?')+inp('Revisit horizon','ce_revisit',d.revisit,'Next cadence review')}
