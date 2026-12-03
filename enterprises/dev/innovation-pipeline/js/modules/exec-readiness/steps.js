@@ -3416,8 +3416,26 @@
 
   function printMgmtAnalytics(){printDocument('Module Management',mgmtHubDoc(),'')}
 
+  /* E-11 (3 Dec 2026): the personal steps' boxes are drawn for one leader; when this account's link changed under an
+     open page, the next save wrote what was on screen into the NEWLY linked leader (a copy of the old leader's
+     reflection, or blanks over the new one's, since its own work had not been read yet). Until the page has been drawn
+     again for the leader it is linked to now, personal writes go nowhere, and a change of this account's own link
+     reloads the page, once its saves are out, so it reads that leader's work from the server. */
+  var _indivDrawnFor, _indivReloading = false;
+  function indivAfterPaint() {
+    var ml = getMyLeader(), now = ml ? ml.id : null;
+    if (_indivDrawnFor && now !== _indivDrawnFor && !_indivReloading) {
+      _indivReloading = true;
+      try { if (typeof showToast === 'function') showToast(ml ? ('Your account is now linked to ' + ml.name + '. Reloading to show that leader\u2019s own work\u2026') : 'Your account is no longer linked to a leader. Reloading\u2026'); } catch (e) { }
+      var again = function () { try { location.reload(); } catch (e) { } };
+      try { if (window.Store && Store.flushNow) Store.flushNow(function () { setTimeout(again, 400); }); else setTimeout(again, 1200); } catch (e) { setTimeout(again, 1200); }
+      return;
+    }
+    if (!_indivReloading) _indivDrawnFor = now;
+  }
   function myIndivStore(name) {
     var ml = getMyLeader(); if (!ml) return null;
+    if ((_indivDrawnFor && _indivDrawnFor !== ml.id) || _indivReloading) return {};   /* E-11: drawn for another leader: nowhere */
     if (!data[name]) data[name] = {};
     if (!data[name][ml.id]) data[name][ml.id] = {};
     return data[name][ml.id];
@@ -3856,8 +3874,15 @@
 
   function removeOrgValue(idx) {
     if (lockBlocked('valuesArch')) return;
+    /* E-08 (3 Dec 2026): roles carry the principles they are tagged with, so a colleague in the role editor (the chart's
+       lock) keeps a principle from being removed under them; and a removed principle comes off every role, never left
+       behind as a tag that points at nothing. */
+    if (lockBlocked('orgChart')) return;
     if (!confirm('Remove this principle?')) return;
+    if (lockBlocked('orgChart')) return;
+    var _gone = ((data.orgValues || [])[idx] || {}).id;
     (data.orgValues || []).splice(idx, 1);
+    if (_gone) (data.orgChart || []).forEach(function (r) { if (Array.isArray(r.taggedValues) && r.taggedValues.indexOf(_gone) >= 0) r.taggedValues = r.taggedValues.filter(function (v) { return v !== _gone; }); });
     saveData(); render();
   }
 
@@ -4474,7 +4499,7 @@
           oopts+='<option value="'+esc(l.id)+'"'+((r.occupantLeaderId||(occ||{}).id)===l.id?' selected':'')+'>'+esc(l.name)+' \u2014 '+esc(leaderRoleName(l))+'</option>';
         });
         h+='<div style="padding:12px 14px;background:rgba(var(--fg-rgb),.03);border:1px solid rgba(var(--fg-rgb),.06);border-radius:8px;margin-bottom:8px">';
-        h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div style="font-size:14px;font-weight:600;color:var(--paper);flex:1">'+esc(r.name||'Role')+(occ?'':' <span style="font-family:var(--mono);font-size:10px;color:var(--stone);font-weight:400">\u00B7 vacant</span>')+'</div><button onclick="UI.orgEditId=\''+r.id+'\';UI.orgAddForm=false;UI.orgSelected=null;UI.scrollTo=\'orgEditCard\';render()" style="padding:4px 10px;font-size:11px;font-family:var(--mono);background:rgba(var(--fg-rgb),.05);border:1px solid rgba(var(--fg-rgb),.15);border-radius:6px;color:var(--stone);cursor:pointer">Edit role</button></div>';
+        h+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div style="font-size:14px;font-weight:600;color:var(--paper);flex:1">'+esc(r.name||'Role')+(occ?'':' <span style="font-family:var(--mono);font-size:10px;color:var(--stone);font-weight:400">\u00B7 vacant</span>')+'</div><button data-lock="orgChart" onclick="if(lockBlocked(\'orgChart\'))return;takeLock(\'orgChart\');UI.orgEditId=\''+r.id+'\';UI.orgAddForm=false;UI.orgSelected=null;UI.scrollTo=\'orgEditCard\';render()" style="padding:4px 10px;font-size:11px;font-family:var(--mono);background:rgba(var(--fg-rgb),.05);border:1px solid rgba(var(--fg-rgb),.15);border-radius:6px;color:var(--stone);cursor:pointer">Edit role</button></div>';
         h+='<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">';
         h+='<div style="display:flex;align-items:center;gap:6px"><span style="font-size:12px;color:var(--text-body)">reports to</span>';
         h+='<select class="assign-sel" onchange="ER.assignRoleParent(\''+r.id+'\',this.value)" style="padding:6px 10px;background:rgba(var(--fg-rgb),.06);border:1px solid rgba(var(--fg-rgb),.12);border-radius:6px;font-size:13px;font-family:var(--sans);max-width:220px">'+popts+'</select></div>';
@@ -4635,7 +4660,7 @@
     h+='<div style="font-family:var(--serif);font-size:22px;font-weight:300;font-style:italic;margin-bottom:4px;color:var(--paper)">'+esc(r.name)+'</div>';
     if(parentRole)h+='<div style="font-size:12px;color:var(--text-body)">Reports to: '+esc(parentRole.name)+'</div>';
     h+='</div><div style="display:flex;gap:8px">';
-    h+='<button onclick="UI.orgEditId=\''+r.id+'\';UI.orgAddForm=false;UI.scrollTo=\'orgEditCard\';render()" style="padding:6px 14px;font-size:11px;background:transparent;border:1px solid rgba(var(--fg-rgb),.12);color:var(--text-body);cursor:pointer;font-family:var(--mono)">Edit</button>';
+    h+='<button data-lock="orgChart" onclick="if(lockBlocked(\'orgChart\'))return;takeLock(\'orgChart\');UI.orgEditId=\''+r.id+'\';UI.orgAddForm=false;UI.scrollTo=\'orgEditCard\';render()" style="padding:6px 14px;font-size:11px;background:transparent;border:1px solid rgba(var(--fg-rgb),.12);color:var(--text-body);cursor:pointer;font-family:var(--mono)">Edit</button>';
     h+='<button onclick="UI.orgSelected=null;render()" title="Close" style="padding:6px 14px;font-size:11px;background:transparent;border:1px solid rgba(var(--fg-rgb),.12);color:var(--text-body);cursor:pointer;font-family:var(--mono)">\u00D7</button>';
     h+='</div></div>';
     h+='<div style="padding:24px">';
@@ -5011,6 +5036,10 @@
 
   function assignRoleParent(roleId, parentId) {
     if (lockBlocked('orgChart')) return;
+    /* E-04 (3 Dec 2026): two people each set one of two roles to report to the other at the same moment, each page's
+       loop check passed on its own copy, and the chart was stored with a loop. Taking the chart's lock here, as the role
+       form now does when Edit is pressed, makes the second person wait and check against the first one's change. */
+    if (typeof takeLock === 'function') takeLock('orgChart');
     var roles = data.orgChart || [];
     var rolesById = {}; roles.forEach(function (r) { rolesById[r.id] = r; });
     if (roleParentWouldCycle(roleId, parentId, rolesById)) { alert('That would create a reporting loop.'); return; }
@@ -5543,7 +5572,7 @@
       parentId: val('org_parent') || '',
       occupantLeaderId: val('org_leader') !== '' ? val('org_leader') : null,
       guidingConcepts: val('org_concepts') || '',
-      taggedValues: (_orgTaggedValues && _orgTagKey === String(existingId || 'new')) ? _orgTaggedValues : (prev.taggedValues || []),   /* an edit that touched no tick keeps the role's own (19 Nov 2026) */
+      taggedValues: ((_orgTaggedValues && _orgTagKey === String(existingId || 'new')) ? _orgTaggedValues : (prev.taggedValues || [])).filter(function (v) { return (data.orgValues || []).some(function (o) { return o && o.id === v; }); }),   /* E-08: never a principle that has been removed */   /* an edit that touched no tick keeps the role's own (19 Nov 2026) */
       members: existingId ? (prev.members || []) : [],
       source: prev.source || (/^ldr_/.test(existingId || '') ? 'leader' : undefined)
     };
@@ -5955,6 +5984,7 @@
   ER.vizStatStrip = vizStatStrip;
   ER.mgSteps = mgSteps;
   ER.isIndividualStep = function (id) { return !!INDIVIDUAL_TRACK_STEPS[id]; };   /* E-05: module.js personalStep hook */
+  ER.indivAfterPaint = indivAfterPaint;   /* E-11: module.js afterPaint */
   ER.renderStep11 = renderStep11;
   ER.saveSection = saveSection;
   ER.renderStep12 = renderStep12;

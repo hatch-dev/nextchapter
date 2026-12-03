@@ -216,6 +216,9 @@
     /* The individual track's steps are each leader's own, never assigned; the assignment rule leaves them alone and
        indivGate() (an account linked to a leader) decides who writes them (E-05, 3 Dec 2026). */
     personalStep: function (sid) { return !!(ER.isIndividualStep && ER.isIndividualStep(sid)); },
+    /* After every paint: notes which leader the personal steps were drawn for, and reloads when this account's own link
+       has changed under the open page (E-11, 3 Dec 2026). */
+    afterPaint: function () { if (ER.indivAfterPaint) ER.indivAfterPaint(); },
 
     /* This program's textareas do not save per keystroke: the reference harvests
        whatever is on screen at the moment of navigation instead, which is why

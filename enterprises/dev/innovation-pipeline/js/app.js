@@ -5203,7 +5203,20 @@ function render() {
    rebuilt. */
 var ORG_LEVEL_KEYS = ['roster', 'members', 'enterprise', 'orgSetup', 'settings', 'termsLog', 'termsOrg'];   /* P-08: the record of who accepted the Terms of Use stays with the roster that says they did */   /* settings: the AI switches (Part 2) survive a reset (Part 4.2.2) */
 
+/* E-07 (3 Dec 2026): Import and Reset replace the whole program, so they wait while a colleague is part-way through an
+   edit (holds a lock). The import went ahead under a colleague's open form, and their save then landed on the imported
+   data, a mix of both. Says who is editing; false when the way is clear. */
+function replaceBlockedByEditors(what) {
+  try {
+    var others = (window.Collab && Collab.othersLocks) ? Collab.othersLocks() : [];
+    if (!others || !others.length) return false;
+    var names = []; others.forEach(function (h) { var n = h && h.name; if (n && names.indexOf(n) < 0) names.push(n); });
+    alert(what + ' replaces everything in this program, and ' + (names.length ? names.join(', ') : 'a colleague') + (names.length === 1 ? ' is' : ' are') + ' editing it right now. Try again when nobody is part-way through an edit.');
+    return true;
+  } catch (e) { return false; }
+}
 function clearData() { if (!canManageOrg()) return;   /* Sweep 4R item 10: resetting the program's data is for administrators; it checks its caller itself */
+  if (replaceBlockedByEditors('Reset')) return;
   if (!confirm('Reset all ' + stateModuleName() + ' progress for this organization?\n\n'
     + 'Your organization, your team and your sign-in are kept — only this program’s work is cleared. This cannot be undone.')) return;
   var keep = {};
@@ -5300,7 +5313,9 @@ function applyImportedState(text) {
   }
   if (parsed && parsed.schema && parsed.schema !== 'pipeline-v3') { if (!confirm('This file was exported from a different schema (' + parsed.schema + '). Import anyway?')) return; }
   if (!currentOrgId) { alert('Open a workspace before importing a state.'); return; }
+  if (replaceBlockedByEditors('An import')) return;   /* E-07 */
   if (!confirm('Import this state? It replaces the current workspace\u2019s data. Export first if you want to keep it.')) return;
+  if (replaceBlockedByEditors('An import')) return;   /* somebody may have started while the question was open */
   try {
     Store.writeOrg(currentOrgId, d);
     loadData(); applyTeamRoster();
