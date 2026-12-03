@@ -77,6 +77,21 @@ test('Pipeline 3.3 (P-02): a project a colleague is entering cannot be advanced 
   expect(await otherDevice.evaluate(() => (data.expSelected || []).indexOf(2))).toBe(before.indexOf(2));
 });
 
+test('Pipeline 4.4 (P-04): pressing Buy / Sell / Hold holds the review, so a colleague on Navigate cannot flip it back', async ({ page, otherDevice, account }) => {
+  test.setTimeout(150_000);
+  await signIn(page, PL, account);
+  await signIn(otherDevice, PL, account);
+  const said = alerts(otherDevice);
+  await openStep(page, '4.4');
+  await otherDevice.evaluate(() => go('review'));
+  await expect.poll(() => otherDevice.evaluate(() => typeof setReviewDecision === 'function')).toBe(true);
+  await page.evaluate(() => { const it = ((data.review || {}).items || {})[0]; if (it && it.decision === 'buy') delete it.decision; setReviewDecision(0, 'buy'); });
+  await expect.poll(() => otherDevice.evaluate(() => !!Collab.lockedByOther('review')), { timeout: 30_000 }).toBe(true);
+  await otherDevice.evaluate(() => setReviewDecision(0, 'hold'));
+  expect(said.join(' | ')).toMatch(/is editing/);
+  await expect.poll(async () => (((await serverValue(page, 'pipeline', 'review')) || {}).items || {})[0]?.decision, { timeout: 20_000 }).toBe('buy');
+});
+
 test('Executive Readiness 5.1: while a colleague adds a role, the chart\'s buttons are greyed out and a saved state is refused', async ({ page: a, otherDevice: b, account }) => {
   test.setTimeout(150_000);
   await signIn(a, ER, account);
