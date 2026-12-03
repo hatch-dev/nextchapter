@@ -134,3 +134,24 @@ test('E-11: re-linking to another leader does not carry the first leader\'s refl
   const leaders = (await serverValue(page, 'exec-readiness', 'leaders')) || [];
   expect(leaders.find((l) => l.id === 'L2').userId).toBeTruthy();
 });
+
+test('E-04 (server): two saves that would make a reporting loop at the same moment: the second is refused and its writer told', async ({ page, otherDevice, account }) => {
+  test.setTimeout(150_000);
+  await signIn(page, ER, account); await signIn(otherDevice, ER, account);
+  await seedChart(page);
+  await expect.poll(() => otherDevice.evaluate(() => (data.orgChart || []).length), { timeout: 30_000 }).toBe(3);
+  const saidA = alerts(page), saidB = alerts(otherDevice);
+  // straight into the documents, past every lock and every page's own check, at once
+  await Promise.all([
+    page.evaluate(() => { data.orgChart.find((r) => r.id === 'rx').parentId = 'ry'; saveData(); Store.flushNow(); }),
+    otherDevice.evaluate(() => { data.orgChart.find((r) => r.id === 'ry').parentId = 'rx'; saveData(); Store.flushNow(); }),
+  ]);
+  await expect.poll(() => saidA.concat(saidB).join(' | '), { timeout: 30_000 }).toMatch(/reporting loop/);
+  const chart = (await serverValue(page, 'exec-readiness', 'orgChart')) || [];
+  const p = Object.fromEntries(chart.map((r) => [r.id, r.parentId]));
+  expect(p.rx === 'ry' && p.ry === 'rx').toBe(false);
+  expect([p.rx, p.ry].filter((v) => v !== 'board').length).toBe(1);   // exactly one of the two changes stands
+  // and the refused page now shows the stored chart
+  const refused = saidA.some((m) => /reporting loop/.test(m)) ? page : otherDevice;
+  await expect.poll(() => refused.evaluate(() => { const m = {}; data.orgChart.forEach((r) => { m[r.id] = r.parentId; }); return m.rx === 'ry' && m.ry === 'rx'; }), { timeout: 20_000 }).toBe(false);
+});

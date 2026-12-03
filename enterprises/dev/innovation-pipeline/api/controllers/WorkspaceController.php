@@ -405,6 +405,7 @@ class WorkspaceController extends Controller
            contention, and a section rebuilt from a copy read earlier in this
            request would put that earlier copy back over whoever committed in
            between — the exact loss the patch endpoint exists to prevent. */
+        $why = [];   /* sections the server would not take, with the reason the writer is told (E-04) */
         $result = (new Workspace())->patch(
             (int) $org['id'],
             $sections,
@@ -412,12 +413,22 @@ class WorkspaceController extends Controller
             $actor['public_id'],
             $schemaVersion,
             $module,
-            static function (object $sections, ?object $stored) use ($privacy, $module, $records): object {
+            static function (object $sections, ?object $stored) use ($privacy, $module, $records, &$why): object {
                 /* Row deltas become whole lists here, against the document as stored at
                    this instant, so the privacy filter and everything after see what they
                    always saw. */
                 $sections = self::withRecords($sections, $records, $stored);
                 $out = $privacy->forPatch($sections, $stored);
+                /* E-04 (3 Dec 2026): Executive Readiness's org chart never stores a reporting loop. Each page checks its
+                   own copy, so two people who each set one of two roles to report to the other at the same moment both
+                   passed and the loop was saved. Here, against the chart as stored at this instant, the second change
+                   is refused: the stored chart stands and the writer is told why. */
+                $why = [];
+                if ($module === 'exec-readiness' && isset($out->orgChart) && is_array($out->orgChart) && self::chartHasLoop($out->orgChart)) {
+                    if ($stored !== null && isset($stored->orgChart)) { $out->orgChart = json_decode((string) json_encode($stored->orgChart)); }
+                    else { unset($out->orgChart); }
+                    $why['orgChart'] = 'Not saved: that would create a reporting loop. A colleague changed a reporting line at the same moment; the chart is shown as it now stands.';
+                }
                 return $stored === null ? self::withAiDefaults($out, $module) : $out;
             }
         );
@@ -442,7 +453,28 @@ class WorkspaceController extends Controller
 
         $this->projectAnswers($org, $module, $result['doc']);
         $refused = $privacy->refused();
-        Response::success(['rev' => $result['rev'], 'module' => $module] + ($refused !== [] ? ['refused' => $refused] : []));
+        $why = isset($why) && is_array($why) ? $why : [];
+        if ($why !== []) { $refused = array_values(array_unique(array_merge($refused, array_keys($why)))); }
+        Response::success(['rev' => $result['rev'], 'module' => $module] + ($refused !== [] ? ['refused' => $refused] : []) + ($why !== [] ? ['why' => $why] : []));
+    }
+
+    /** A role that reaches itself by following "reports to" (E-04). 'board' and '' end a chain. */
+    private static function chartHasLoop(array $roles): bool
+    {
+        $parent = [];
+        foreach ($roles as $r) {
+            if (is_object($r) && isset($r->id) && is_scalar($r->id)) {
+                $parent[(string) $r->id] = (isset($r->parentId) && is_scalar($r->parentId)) ? (string) $r->parentId : '';
+            }
+        }
+        foreach (array_keys($parent) as $start) {
+            $cur = $parent[$start]; $steps = 0;
+            while ($cur !== '' && $cur !== 'board' && isset($parent[$cur]) && $steps++ <= count($parent)) {
+                if ($cur === $start) { return true; }
+                $cur = $parent[$cur];
+            }
+        }
+        return false;
     }
 
     /**

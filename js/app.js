@@ -1143,7 +1143,7 @@ var Store = (function () {
             noteAuthored(confirmedNow, sent);
             setBase(id, sent, true);   // the server now holds exactly this
           }
-          if (Array.isArray(res.body.data.refused) && res.body.data.refused.length) notMine(id, res.body.data.refused);
+          if (Array.isArray(res.body.data.refused) && res.body.data.refused.length) notMine(id, res.body.data.refused, res.body.data.why);
           _dirty = {};
           /* Anything typed while the request was in flight is, by definition,
              not in what we sent. Queue it rather than wait for the next edit to
@@ -1183,7 +1183,7 @@ var Store = (function () {
   /* The server kept these sections as they were: they belong to steps this person is not assigned to (P-17 part 2). The
      usual way here is an assignment that has just moved on. What is stored replaces what is here, so the page stops saying
      it was saved, and their own words are shown to them, to copy. */
-  function notMine(id, sections) {
+  function notMine(id, sections, why) {
     getJSON('/workspace?org=' + encodeURIComponent(id) + modQ(id), function (w) {
       if (!w || !w.doc) return;
       var mine = localDoc(id), base = cloneDoc(getBase(id)) || {}, lost = [];
@@ -1194,7 +1194,7 @@ var Store = (function () {
       });
       setBase(id, base, true);
       adoptDoc(id, w.doc, w.rev, w.updated_by);
-      try { if (typeof onNotMine === 'function') onNotMine(lost); } catch (e) { }
+      try { if (typeof onNotMine === 'function') onNotMine(lost, why); } catch (e) { }
     });
   }
 
@@ -2380,9 +2380,12 @@ function onSyncConflict(conflicts) {
    once the program is on screen, and again on each load until it is dismissed or put back: the store keeps it. */
 /* Words the server did not take, because the step is not theirs (Store, notMine). Nothing to say when there were none: a
    page tidying its own record is not somebody's work. */
-function onNotMine(lost) {
-  if (!lost || !lost.length) return;
+function onNotMine(lost, why) {
+  /* The server may say WHY a section was not taken (E-04: a reporting loop); then that is what the writer is told. */
+  var reasons = []; try { if (why && typeof why === 'object') Object.keys(why).forEach(function (k) { if (why[k]) reasons.push(String(why[k])); }); } catch (e) { }
+  if ((!lost || !lost.length) && !reasons.length) return;
   try { repaintAfterSync(); } catch (e) { }
+  if (reasons.length) { try { alert(reasons.join('\n\n')); } catch (e) { } return; }
   if (typeof showToast === 'function') showToast('Not saved: this step is not assigned to you. What you wrote is shown so you can copy it.', 'error');
   if (typeof showSyncReport === 'function') showSyncReport(lost.slice(0, 12).map(function (c) {
     return { kind: 'refused', label: (typeof collabPathLabel === 'function') ? collabPathLabel(c.path) : c.path, keys: null, mine: c.mine, theirs: undefined };
