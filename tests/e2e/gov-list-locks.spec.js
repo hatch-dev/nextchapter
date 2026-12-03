@@ -208,4 +208,24 @@ test('G-01: a Rapid Risk Screen scored and not yet confirmed keeps the register 
   await expect.poll(async () => { const r = ((await serverValue(page, 'ai-governance', 'risks')) || []).find((x) => x.id === id) || {}; return [r.litL, r.litI, r.litT].join('/'); }, { timeout: 20_000 }).toBe('3/4/2');
   await expect(otherDevice.locator('#pfrs_' + id + '_L')).toBeEnabled({ timeout: 30_000 });
   await expect(otherDevice.locator('#pfrs_' + id + '_L')).toHaveValue('3');
+
+  // A drafts again and leaves the page without confirming: the lock goes with the page.
+  const a = page.locator('#pfrs_' + id + '_L');
+  await a.click({ position: { x: 7, y: 10 } }); await a.fill('1'); await a.press('Tab');
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await expect(otherDevice.locator('#pfrs_' + id + '_L')).toBeDisabled({ timeout: 30_000 });
+  await page.evaluate(() => go('home'));
+  await expect(otherDevice.locator('#pfrs_' + id + '_L')).toBeEnabled({ timeout: 30_000 });
+  // B re-scores and confirms.
+  const b = otherDevice.locator('#pfrs_' + id + '_T');
+  await b.click({ position: { x: 7, y: 10 } }); await b.fill('5'); await b.press('Tab');
+  await otherDevice.getByRole('button', { name: 'Confirm Re-score' }).click();
+  await expect.poll(async () => { const r = ((await serverValue(page, 'ai-governance', 'risks')) || []).find((x) => x.id === id) || {}; return [r.litL, r.litI, r.litT].join('/'); }, { timeout: 20_000 }).toBe('3/4/5');
+  // A comes back: B's stored score shows, not A's old draft, and there is nothing to confirm over it.
+  await expect.poll(() => page.evaluate((rid) => (data.risks.find((r) => r.id === rid) || {}).litT, id), { timeout: 30_000 }).toBe(5);
+  await openStep(page, '1.3');
+  await page.evaluate((rid) => { UI.expanded['idc_' + rid] = true; render(); }, id);
+  await expect(page.locator('#pfrs_' + id + '_L')).toHaveValue('3');
+  await expect(page.locator('#pfrs_' + id + '_T')).toHaveValue('5');
+  expect(await page.evaluate((rid) => !!(UI.rapidDraft || {})[rid], id)).toBe(false);
 });

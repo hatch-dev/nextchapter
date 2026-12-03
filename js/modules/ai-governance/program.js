@@ -4318,7 +4318,7 @@
   h+='</div>'+(r.loggedBy?'<p class="t-faint-sm" style="margin:0">Logged by '+esc(r.loggedBy)+(r.loggedAt?' \u00b7 '+esc(r.loggedAt):'')+'</p>':'')+'</div>';
   return h}
 
-  function pfRapidScreen(r,withReview){var s=(UI.rapidDraft||{})[r.id]||{L:r.litL||'',I:r.litI||'',T:r.litT||''};var c=(+s.L||0)+(+s.I||0)+(+s.T||0);var full=s.L&&s.I&&s.T;
+  function pfRapidScreen(r,withReview){var s=rapidDraftOf(r)||{L:r.litL||'',I:r.litI||'',T:r.litT||''};var c=(+s.L||0)+(+s.I||0)+(+s.T||0);var full=s.L&&s.I&&s.T;
   var screened=!!(r.litL&&r.litI&&r.litT);
   var changed=(+s.L)!==(+r.litL||0)||(+s.I)!==(+r.litI||0)||(+s.T)!==(+r.litT||0);
   var h='<div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(var(--fg-rgb),.08)"><p style="font-size:14px;font-weight:700;margin:0 0 8px">Rapid Risk Screen</p><div style="display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap">';
@@ -5011,7 +5011,7 @@
   function pfScoreGlance(list){if(!list.length)return'';
   var td=function(v,c,b){return '<td style="text-align:'+(c?'center':'left')+';padding:4px '+(c?'6px':'10px 4px 0')+';font-size:12px'+(b?';font-weight:700':'')+'">'+v+'</td>'};
   var rows=list.slice().sort(function(a,b){return compositeOf(b)-compositeOf(a)}).map(function(r){
-  var s=(UI.rapidDraft||{})[r.id]||{L:r.litL||'',I:r.litI||'',T:r.litT||''};var c=(+s.L||0)+(+s.I||0)+(+s.T||0);var full=s.L&&s.I&&s.T;var screened=!!(r.litL&&r.litI&&r.litT);var changed=(+s.L)!==(+r.litL||0)||(+s.I)!==(+r.litI||0)||(+s.T)!==(+r.litT||0);
+  var s=rapidDraftOf(r)||{L:r.litL||'',I:r.litI||'',T:r.litT||''};var c=(+s.L||0)+(+s.I||0)+(+s.T||0);var full=s.L&&s.I&&s.T;var screened=!!(r.litL&&r.litI&&r.litT);var changed=(+s.L)!==(+r.litL||0)||(+s.I)!==(+r.litI||0)||(+s.T)!==(+r.litT||0);
   var inp=function(k){return '<input type="number" min="1" max="5" id="pfsg_'+r.id+'_'+k+'" value="'+(s[k]||'')+'" onchange="var v=Math.round(+this.value);RG.rapidSet(\''+r.id+'\',\''+k+'\',(v>=1&&v<=5)?v:\'\')" style="width:44px;padding:3px 4px;text-align:center;border:1px solid rgba(var(--fg-rgb),.15);border-radius:6px;background:var(--bg-elev);color:var(--paper);font-size:12px"/>'};
   var _gb=function(l,oc,bg,dis){return '<button'+(dis?' disabled':'')+' onclick="'+oc+'" style="font-size:10px;font-weight:600;padding:3px 8px;border-radius:6px;border:none;cursor:'+(dis?'default':'pointer')+';font-family:inherit;background:'+bg+';color:#fff;opacity:'+(dis===true?'.45':'1')+';white-space:nowrap">'+l+'</button>'};
   var _conf=(UI.rescoreConfirmed||{})[r.id];
@@ -5690,14 +5690,20 @@
      on Confirm, when the draft is put back to the stored score, or when the page is left (the boxes are gone). */
   function rapidDraftOpen(){var d=UI.rapidDraft||{};for(var id in d){if(!Object.prototype.hasOwnProperty.call(d,id))continue;
     if(!document.getElementById('pfrs_'+id+'_L')&&!document.getElementById('pfsg_'+id+'_L'))continue;
-    var r=(data.risks||[]).find(function(x){return x.id===id});if(!r)continue;var s=d[id]||{};
+    var r=(data.risks||[]).find(function(x){return x.id===id});if(!r)continue;var s=rapidDraftOf(r);if(!s)continue;
     if((+s.L||0)!==(+r.litL||0)||(+s.I||0)!==(+r.litI||0)||(+s.T||0)!==(+r.litT||0))return true}
     return false}
   function lockStillWanted(rk){return rk==='risks'&&rapidDraftOpen()}
+  /* A draft holds only against the score it was started from. Left on the page and come back to after a colleague
+     re-scored the risk, it showed the old draft over their stored score, Confirm live, and would have saved over it
+     (G-01 re-run, 3 Dec 2026). Once the stored score has changed under it, the draft goes and the stored score shows. */
+  function rapidDraftOf(r){var d=UI.rapidDraft&&UI.rapidDraft[r.id];if(!d)return null;var b=d._base;
+    if(b&&((+b.L||0)!==(+r.litL||0)||(+b.I||0)!==(+r.litI||0)||(+b.T||0)!==(+r.litT||0))){delete UI.rapidDraft[r.id];return null}
+    return d}
 
-  function rapidSet(id,k,v){if(!UI.rapidDraft)UI.rapidDraft={};var r=(data.risks||[]).find(function(x){return x.id===id})||{};if(!UI.rapidDraft[id])UI.rapidDraft[id]={L:r.litL||'',I:r.litI||'',T:r.litT||''};UI.rapidDraft[id][k]=v;render()}
+  function rapidSet(id,k,v){if(!UI.rapidDraft)UI.rapidDraft={};var r=(data.risks||[]).find(function(x){return x.id===id})||{};if(r.id)rapidDraftOf(r);if(!UI.rapidDraft[id])UI.rapidDraft[id]={L:r.litL||'',I:r.litI||'',T:r.litT||'',_base:{L:r.litL||'',I:r.litI||'',T:r.litT||''}};UI.rapidDraft[id][k]=v;render()}
 
-  function saveRapidScreenOne(id){var r=_wbFind(id);if(!r)return;if(lockBlocked('risks::'+id))return;var s=(UI.rapidDraft||{})[id];if(!s)return;var L=+s.L,I=+s.I,T=+s.T;if(!(L&&I&&T))return;if(r.litL&&r.litI&&r.litT&&(r.litL!==L||r.litI!==I||r.litT!==T))pinDecision(r,'rapid-screen',{litL:r.litL,litI:r.litI,litT:r.litT});var _vch=(r.litL!==L||r.litI!==I||r.litT!==T);r.litL=L;r.litI=I;r.litT=T;if(_vch){delete r.scoreReviewed;if(!UI.rescoreConfirmed)UI.rescoreConfirmed={};UI.rescoreConfirmed[id]=true}delete UI.rapidDraft[id];saveData();render()}
+  function saveRapidScreenOne(id){var r=_wbFind(id);if(!r)return;if(lockBlocked('risks::'+id))return;var s=rapidDraftOf(r);if(!s){render();return}var L=+s.L,I=+s.I,T=+s.T;if(!(L&&I&&T))return;if(r.litL&&r.litI&&r.litT&&(r.litL!==L||r.litI!==I||r.litT!==T))pinDecision(r,'rapid-screen',{litL:r.litL,litI:r.litI,litT:r.litT});var _vch=(r.litL!==L||r.litI!==I||r.litT!==T);r.litL=L;r.litI=I;r.litT=T;if(_vch){delete r.scoreReviewed;if(!UI.rescoreConfirmed)UI.rescoreConfirmed={};UI.rescoreConfirmed[id]=true}delete UI.rapidDraft[id];saveData();render()}
 
   function markScoreReviewed(id){var r=_wbFind(id);if(!r)return;if(lockBlocked('risks::'+id))return;if(!(r.litL&&r.litI&&r.litT))return;var u=(typeof getCurrentUser==='function')?getCurrentUser():null;r.scoreReviewed={by:(u&&(u.name||u.username))||'',at:Date.now()};saveData();render()}
 
