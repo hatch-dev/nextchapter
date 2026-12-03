@@ -47,12 +47,12 @@ function alerts(page) {
 test('every lock on an entry of these lists is the whole list\'s', async ({ page, account }) => {
   await signIn(page, GOVERNANCE, account);
   const keys = await page.evaluate(() => ({
-    rf: idToRecordKey('rf_name'), rce: idToRecordKey('rce_r-12_name'), pfrs: idToRecordKey('pfrs_r-12_L'), pfsg: idToRecordKey('pfsg_r-12_T'),
+    rf: idToRecordKey('rf_name'), rce: idToRecordKey('rce_r-12_name'), pfrs: idToRecordKey('pfrs_r-12_L'), pfsg: idToRecordKey('pfsg_r-12_T'), escWhat: idToRecordKey('esc_what'), escRow: idToRecordKey('esc_0'), mgp: idToRecordKey('mgp_name_1'), mga: idToRecordKey('mga_act_1'), mnic: idToRecordKey('mnic_name_1'),
     sf: idToRecordKey('sf_name'), ng: idToRecordKey('ng_name'), pt: idToRecordKey('pt_0_name'),
     scope: [lockScope('risks::r-1'), lockScope('systems::s-1'), lockScope('regimes::g-1'), lockScope('roster::x'), lockScope('ethicalFramework')],
   }));
   expect(keys).toEqual({
-    rf: 'risks', rce: 'risks', pfrs: 'risks', pfsg: 'risks', sf: 'systems', ng: 'regimes', pt: 'assessmentBattery',
+    rf: 'risks', rce: 'risks', pfrs: 'risks', pfsg: 'risks', escWhat: 'risks', escRow: 'ethicalFramework', mgp: 'risks', mga: 'risks', mnic: 'risks', sf: 'systems', ng: 'regimes', pt: 'assessmentBattery',
     scope: ['risks', 'systems', 'regimes', 'roster::x', 'ethicalFramework'],
   });
 });
@@ -228,4 +228,50 @@ test('G-01: a Rapid Risk Screen scored and not yet confirmed keeps the register 
   await expect(page.locator('#pfrs_' + id + '_L')).toHaveValue('3');
   await expect(page.locator('#pfrs_' + id + '_T')).toHaveValue('5');
   expect(await page.evaluate((rid) => !!(UI.rapidDraft || {})[rid], id)).toBe(false);
+});
+
+test('G-02/G-03/G-04: a management plan being written keeps a colleague from escalating the risk until it is saved', async ({ page, otherDevice, account }) => {
+  test.setTimeout(240_000);
+  await signIn(page, GOVERNANCE, account);
+  await signIn(otherDevice, GOVERNANCE, account);
+  const name = 'Plan vs escalation ' + Date.now().toString(36);
+  const id = await addRisk(page, name);
+  // Into Manage, as 2.5's Advance and Assess's Confirm (classify as Manage) leave it.
+  await page.evaluate((rid) => { const r = data.risks.find((x) => x.id === rid); r.litL = 3; r.litI = 4; r.litT = 3; r.selection = { decision: 'advance' }; r.assessRec = { litL: 3, litI: 4, litT: 3, classification: 'manage', plan: '', at: Date.now() }; r.classification = 'manage'; r.status = 'assessed'; saveData(); }, id);
+  await expect.poll(async () => (((await serverValue(page, 'ai-governance', 'risks')) || []).find((r) => r.id === id) || {}).classification, { timeout: 20_000 }).toBe('manage');
+  await expect.poll(() => page.evaluate(() => _clickHold < Date.now()), { timeout: 20_000 }).toBe(true);
+  const said = alerts(page);
+  for (const p of [page, otherDevice]) {
+    await p.evaluate(() => go('portfolio', 'manage'));
+    await expect.poll(() => p.evaluate((rid) => (data.risks || []).some((r) => r.id === rid && r.classification === 'manage'), id), { timeout: 30_000 }).toBe(true);
+    await p.evaluate((rid) => RG.openMgLanding(rid), id);
+  }
+  // B starts a management plan (once B's page has A's add, and the register is free) and pauses out of the boxes.
+  await expect.poll(() => otherDevice.evaluate(() => !Collab.lockedByOther('risks')), { timeout: 30_000 }).toBe(true);
+  await otherDevice.locator('div[onclick*="pfAddMgPlan"]').first().click();
+  await otherDevice.locator('[id^="mgp_name_"]').fill('Contain the drift');
+  await otherDevice.locator('body').click({ position: { x: 5, y: 5 } });
+  // A's Escalate is refused by name and opens no form; a forced save is refused too.
+  await page.waitForTimeout(6000);
+  await page.getByRole('button', { name: 'Escalate', exact: true }).first().click();
+  await expect.poll(() => said.join(' | '), { timeout: 10_000 }).toMatch(/is editing/);
+  await expect(page.locator('#esc_what')).toHaveCount(0);
+  // Well past the old release: B's card is still there, still B's.
+  await page.waitForTimeout(8000);
+  await expect(otherDevice.locator('[id^="mgp_name_"]')).toHaveValue('Contain the drift');
+  // B finishes and saves: the plan is stored and the register is free again.
+  await otherDevice.locator('[id^="mgp_type_"]').selectOption('prevention');
+  await otherDevice.getByRole('button', { name: 'Save plan' }).click();
+  await expect.poll(async () => ((((await serverValue(page, 'ai-governance', 'risks')) || []).find((r) => r.id === id) || {}).mgmtPlan || { plans: [] }).plans.map((p) => p.name).join(','), { timeout: 20_000 }).toBe('Contain the drift');
+  // Now A escalates; the Escalate form holds the register (B cannot open a card meanwhile).
+  await expect.poll(async () => { await page.getByRole('button', { name: 'Escalate', exact: true }).first().click(); return page.locator('#esc_what').count(); }, { timeout: 40_000, intervals: [3000] }).toBe(1);
+  await page.locator('#esc_what').fill('Customers report escapes');
+  await page.locator('#esc_lead').fill('On-call lead');
+  const saidB = alerts(otherDevice);
+  await expect.poll(async () => { await otherDevice.evaluate((rid) => RG.pfAddMgPlan(rid), id); return saidB.join(' | '); }, { timeout: 30_000, intervals: [2000] }).toMatch(/is editing/);
+  page.removeAllListeners('dialog');
+  page.once('dialog', (d) => d.accept());
+  await page.getByRole('button', { name: 'Escalate', exact: true }).last().click();
+  // Both land: the escalation and B's plan.
+  await expect.poll(async () => { const r = ((await serverValue(page, 'ai-governance', 'risks')) || []).find((x) => x.id === id) || {}; return !!r.escalation + ' ' + ((r.mgmtPlan || {}).plans || []).length; }, { timeout: 20_000 }).toBe('true 1');
 });

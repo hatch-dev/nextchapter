@@ -1345,6 +1345,10 @@
       rc:'reviewCadence',rcl:'reviewCadence',gr:'govRhythm',grl:'govRhythm',
       bd:'ethicalFramework',bm:'ethicalFramework',esc:'ethicalFramework',
       ethrev:'reviewLog'};
+    /* G-03 (3 Dec 2026): esc_0, esc_1… are the board's escalation rows (Ethical Framework); the Escalate form's own
+       boxes (esc_what, esc_lead, esc_empick) escalate a risk, so they are the register's. They took the Ethical
+       Framework's lock and left the risk open to a colleague. */
+    if(pre==='esc'&&!/^\d+$/.test(f))return 'risks::'+(UI.escOpen||'escalate');
     if(singles[pre])return singles[pre];
     /* Per-record, id embedded in the field id. */
     if(pre==='ru')return 'roster::'+f.slice(0,f.lastIndexOf('_'));
@@ -1364,6 +1368,10 @@
     if((pre==='wb'||pre==='band'||pre==='whe')&&UI.wbOpen)return 'risks::'+UI.wbOpen;
     if(pre==='mnci')return 'risks::'+f.slice(0,f.lastIndexOf('_'));
     if(pre==='mn'&&f.indexOf('dir_')===0)return 'risks::'+f.slice(4);
+    /* G-02 (3 Dec 2026): the Manage & Monitor cards (plan, action, emergency, indicator, the monitoring plan's owner,
+       progress note) took no lock, so a colleague could escalate or edit the same risk under an open card and the
+       card's draft was lost. They are the register's, like every other risk editor. */
+    if(pre==='mgp'||pre==='mga'||pre==='mgem'||pre==='mnic'||pre==='mg'||pre==='mn')return 'risks::'+(UI.mgOpen||UI.mnOpen||'card');
     if(pre==='ce'&&UI.cerOpen&&UI.cerOpen.id)return 'risks::'+UI.cerOpen.id;
     if((pre==='sys'||pre==='ex')&&UI.eoSysOpen)return 'systems::'+UI.eoSysOpen;
     if((pre==='sys'||pre==='ex')&&currentPage==='system'&&currentStep)return 'systems::'+currentStep;
@@ -1996,9 +2004,15 @@
   if(_st){UI.mnCards=_st.cards||{ind:null,em:null};UI.mnScalar=_st.scalar||null;delete UI.mnStash[id];render();return}
   UI.mnCards={ind:null,em:null};UI.mnScalar=null;render()}
 
-  function pfAddMgEm(rid){UI.planFocus={rid:rid,kind:'mgers',idx:-2};openMgEmCard(rid)}
+  /* G-02 (3 Dec 2026): opening a Manage & Monitor card (or the Escalate form, or a progress note) takes the register's
+     lock at the click, as "Add New Risk" does, and is refused by name while a colleague holds it. The card's
+     data-lock-hold keeps the lock until it is saved, cancelled or left. */
+  function _cardLock(){if(lockBlocked('risks'))return false;takeLock('risks');return true}
+  function toggleEscalate(id){if(UI.escOpen===id){UI.escOpen=null;render();return}if(!_cardLock())return;UI.escOpen=id;render()}
+  function openMgNote(id){if(!_cardLock())return;UI.expanded['ntc_'+id]=true;render()}
+  function pfAddMgEm(rid){if(!_cardLock())return;UI.planFocus={rid:rid,kind:'mgers',idx:-2};openMgEmCard(rid)}
 
-  function pfAddMnEm(rid){UI.planFocus={rid:rid,kind:'mners',idx:-2};openMnEmCard(rid)}
+  function pfAddMnEm(rid){if(!_cardLock())return;UI.planFocus={rid:rid,kind:'mners',idx:-2};openMnEmCard(rid)}
 
   function printEthicsReview(){printPage('Responsible AI Board Review',ethicsReviewDoc())}
 
@@ -2540,7 +2554,7 @@
   if(open){body+=riskCardFold(r,'pfrc')+assessCardFold(r,'pfac')+riskTestFold(r,'pftf');
   if(_mt==='manage')body+=mgSurface(r);
   else{body+=mnSurface(r)}/* round 38: the inline workbench mount retired \u2014 the assessment card's Edit is the editor */
-  body+='<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'+btnS('Escalate','UI.escOpen=UI.escOpen===\''+r.id+'\'?null:\''+r.id+'\';render()','#B03030','font-size:12px;padding:4px 10px')+btnS('Dismiss','RG.dismissRisk(\''+r.id+'\')','#6B7F8D','font-size:12px;padding:4px 10px')+'</div>'}
+  body+='<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'+btnS('Escalate','RG.toggleEscalate(\''+r.id+'\')','#B03030','font-size:12px;padding:4px 10px')+btnS('Dismiss','RG.dismissRisk(\''+r.id+'\')','#6B7F8D','font-size:12px;padding:4px 10px')+'</div>'}
   if(UI.escOpen===r.id)body+='<div style="margin-top:8px">'+escalateForm(r)+'</div>';
   body+='</div>'}
   return card(head+body,'border-left:4px solid '+(warn?'#C8860A':(_mt==='monitor'?'#1E6E6E':'#9B2D3F'))+';margin-bottom:10px'+(open?'':';cursor:pointer'),'data-ent="'+r.id+'" '+(open?'':'onclick="RG.pfOpenRow(event,\''+r.id+'\',\''+mode+'\')"'))};
@@ -2980,12 +2994,12 @@
 
   function _mnStashCur(){if(UI.mnOpen&&(UI.mnScalar||(UI.mnCards&&(UI.mnCards.ind||UI.mnCards.em)))){if(!UI.mnStash)UI.mnStash={};UI.mnStash[UI.mnOpen]={cards:UI.mnCards||{ind:null,em:null},scalar:UI.mnScalar||null}}}
 
-  function openMgEmCard(id){if(!UI.mgCards)UI.mgCards={plan:null,act:null,em:null};var d={name:'',triggers:'',firstMoves:'',lead:'',standDown:'',n:++_cardSeq};
+  function openMgEmCard(id){if(!_cardLock())return;if(!UI.mgCards)UI.mgCards={plan:null,act:null,em:null};var d={name:'',triggers:'',firstMoves:'',lead:'',standDown:'',n:++_cardSeq};
   var r=_wbFind(id);var ems=(r&&r.mgmtPlan&&Array.isArray(r.mgmtPlan.emergencies))?r.mgmtPlan.emergencies:[];
   if(!ems.length&&r){var ps=r.history||[];for(var i=ps.length-1;i>=0;i--){if(ps[i].kind==='de-escalation'&&ps[i].plan){var e=ps[i].plan;d.name=e.name||'Emergency response';d.triggers=e.triggers||'';d.firstMoves=e.firstMoves||'';d.lead=e.lead||'';d.standDown=e.standDown||'';break}}}
   UI.mgCards.em={idx:-1,d:d};render()}
 
-  function openMnEmCard(id){if(!UI.mnCards)UI.mnCards={ind:null,em:null};UI.mnCards.em={idx:-1,d:{name:'',triggers:'',firstMoves:'',lead:'',standDown:'',n:++_cardSeq}};render()}
+  function openMnEmCard(id){if(!_cardLock())return;if(!UI.mnCards)UI.mnCards={ind:null,em:null};UI.mnCards.em={idx:-1,d:{name:'',triggers:'',firstMoves:'',lead:'',standDown:'',n:++_cardSeq}};render()}
 
   function ethicsReviewDoc(){var ef=data.ethicalFramework||{};var bd=ef.board||{};var risks=data.risks||[];var prsA=ef.principles||[];var C='#7B4F8A';
     var lastEth=0;(data.reviewLog||[]).forEach(function(e){if(e.kind==='ethics'&&e.at>lastEth)lastEth=e.at});
@@ -3470,7 +3484,7 @@
   function mnSurface(r){if(!_pfFocus(r.id)&&UI.mnScalar)return mnFocusBody(r);return _pfSurface(r,'monitor')}
 
   function escalateForm(r){var ems=emergenciesOf(r);var em=ems[0]||{};
-  var h='<div style="padding:14px;border:1px solid rgba(176,48,48,.4);border-radius:0;margin:0 0 8px;background:rgba(176,48,48,.04)">';
+  var h='<div data-lock-hold="risks" style="padding:14px;border:1px solid rgba(176,48,48,.4);border-radius:0;margin:0 0 8px;background:rgba(176,48,48,.04)">';
   h+='<p style="font-size:13px;font-weight:700;margin:0 0 8px;color:#B03030">Escalate to Emergency Response</p>';
   if(ems.length>1)h+='<div class="mb-4"><label class="form-label">Which emergency plan is this?</label><select id="esc_empick" class="sel-helper" onchange="RG.escPickEm(\''+r.id+'\',this)">'+ems.map(function(e,i){return '<option value="'+i+'"'+(i===0?' selected':'')+'>'+esc(e.name||'Emergency response')+'</option>'}).join('')+'</select></div>';
   h+=ta('What is happening?','esc_what','','A line or two \u2014 it gets written on a bad day',2);
@@ -4559,7 +4573,7 @@
   h+='<div style="margin:0 0 10px"><a onclick="RG.pfFocusBack()" style="cursor:pointer;font-size:13px;color:var(--text-faint)">\u2190 All plans</a></div>';
   if(S&&_fm){
   h+='<div style="display:flex;align-items:center;gap:8px;margin:0 0 10px"><p style="font-size:16px;font-weight:700;margin:0">Monitoring plan</p></div>';
-  h+='<div style="display:flex;gap:8px;align-items:flex-end;margin:0 0 10px">';
+  h+='<div data-lock-hold="risks" style="display:flex;gap:8px;align-items:flex-end;margin:0 0 10px">';
   h+='<div style="flex:1"><label style="'+CARD_LBL+'">Owner</label><input id="mn_owner_'+(S.n||0)+'" oninput="RG.mnF(\'monitor\',this)" value="'+esc(S.monitor||'')+'" placeholder="Who owns this monitoring plan" style="width:100%;box-sizing:border-box;'+WB_INP+'"/></div>';
   h+='</div>';/* the scalar row closes here (22 Aug 2026): its closer was lost with the frequency field's cutline */
   h+='<div style="margin:0 0 12px">'+btnS('Save monitoring plan','RG.saveMnLanding(\''+r.id+'\')','#1E6E6E',CARD_BTN)+' '+btnG('Cancel','RG.cancelMnPlanEdit(\''+r.id+'\')',CARD_BTN)+'</div>';
@@ -5864,7 +5878,7 @@
   h+=plans.map(function(p,pi){if(f.idx>-2&&f.idx!==pi)return'';var tl=(MG_TYPES.find(function(t){return t.v===p.type})||{}).l||p.type;
   var b='<div style="padding:10px 12px;border:1px solid rgba(var(--fg-rgb),.12);margin:0 0 10px">';
   if(C.plan&&C.plan.idx===pi){var dp=C.plan.d||{};var np=dp.n||0;
-  b+='<div style="display:flex;gap:8px;align-items:flex-end;margin:0 0 8px">';
+  b+='<div data-lock-hold="risks" style="display:flex;gap:8px;align-items:flex-end;margin:0 0 8px">';
   b+='<div style="flex:2"><label style="'+CARD_LBL+'">Plan name</label><input id="mgp_name_'+np+'" oninput="RG.mgPlF(\'name\',this)" value="'+esc(dp.name||'')+'" placeholder="e.g., Close the recall gap" style="width:100%;box-sizing:border-box;'+WB_INP+'"/></div>';
   b+='<div style="flex:1"><label style="'+CARD_LBL+'">Owner</label><input id="mgp_owner_'+np+'" oninput="RG.mgPlF(\'owner\',this)" value="'+esc(dp.owner||'')+'" placeholder="Who runs this plan?" style="'+WB_INP+';width:100%"/></div>';
   b+='<div style="flex:1"><label style="'+CARD_LBL+'">Plan type</label><select id="mgp_type_'+np+'" onchange="RG.mgPlF(\'type\',this)" style="width:100%;box-sizing:border-box;'+WB_INP+'">'+[{v:'',l:'Select...'}].concat(MG_TYPES).map(function(o){return '<option value="'+esc(o.v)+'"'+(dp.type===o.v?' selected':'')+'>'+esc(o.l)+'</option>'}).join('')+'</select></div></div>';
@@ -5897,7 +5911,7 @@
   else if(!(C.act&&C.act.pi===pi))b+='<div style="margin:6px 0 0">'+btnAdd('+ Add action','RG.openActCard(\''+r.id+'\','+pi+')',null,CARD_BTN)+'</div>';
   return b+'</div>'}).join('');
   if(C.plan&&C.plan.idx===-1){var dn=C.plan.d||{};var nn2=dn.n||0;
-  h+='<div style="padding:10px 12px;border:1px solid rgba(155,45,63,.25);margin:0 0 10px;background:rgba(155,45,63,.02)">';
+  h+='<div data-lock-hold="risks" style="padding:10px 12px;border:1px solid rgba(155,45,63,.25);margin:0 0 10px;background:rgba(155,45,63,.02)">';
   h+='<div style="display:flex;gap:8px;align-items:flex-end;margin:0 0 8px">';
   h+='<div style="flex:2"><label style="'+CARD_LBL+'">Plan name</label><input id="mgp_name_'+nn2+'" oninput="RG.mgPlF(\'name\',this)" value="'+esc(dn.name||'')+'" placeholder="e.g., Close the recall gap" style="width:100%;box-sizing:border-box;'+WB_INP+'"/></div>';
   h+='<div style="flex:1"><label style="'+CARD_LBL+'">Owner</label><input id="mgp_owner_'+nn2+'" oninput="RG.mgPlF(\'owner\',this)" value="'+esc(dn.owner||'')+'" placeholder="Who runs this plan?" style="'+WB_INP+';width:100%"/></div>';/* BUG@mgplan-form-owner fix (R1, 24 Aug 2026): the new-plan form carries Owner like the edit form — checklist item 23 */
@@ -5921,7 +5935,7 @@
   function hadRecentIncident(r){var ps=r.history||[];for(var i=ps.length-1;i>=0;i--){if(ps[i].kind==='de-escalation')return (Date.now()-ps[i].pinnedAt)<90*86400000}return false}
 
   function _indForm(id,d,editing,j){var n=(d&&d.n)||0;
-  var b='<div style="padding:12px;border:1px solid rgba(30,110,110,.25);margin:0 0 12px;background:rgba(30,110,110,.02)">';
+  var b='<div data-lock-hold="risks" style="padding:12px;border:1px solid rgba(30,110,110,.25);margin:0 0 12px;background:rgba(30,110,110,.02)">';
   b+='<div style="display:flex;gap:8px;margin:0 0 8px"><div style="flex:2"><label style="'+CARD_LBL+'">Indicator name</label><input id="mnic_name_'+n+'" oninput="RG.indF(\'indicator\',this)" value="'+esc(d.indicator||'')+'" placeholder="e.g., Customer complaints naming the system" style="width:100%;box-sizing:border-box;'+WB_INP+'"/></div>';
   b+='<div style="flex:1"><label style="'+CARD_LBL+'">Owner</label><input id="mnic_own_'+n+'" oninput="RG.indF(\'owner\',this)" value="'+esc(d.owner||'')+'" placeholder="Who owns this reading" style="width:100%;box-sizing:border-box;'+WB_INP+'"/></div></div>';
   b+='<div style="margin:0 0 8px"><label style="'+CARD_LBL+'">Description</label><textarea id="mnic_desc_'+n+'" rows="2" oninput="RG.indF(\'description\',this);this.style.height=\'auto\';this.style.height=this.scrollHeight+\'px\'" placeholder="e.g., What the reading is and why movement in it matters" style="width:100%;box-sizing:border-box;resize:vertical;'+WB_INP+'">'+esc(d.description||'')+'</textarea></div>';
@@ -5941,7 +5955,7 @@
   function pfGhost(label,onclick){return '<div onclick="'+onclick+'" style="cursor:pointer;flex:1 1 190px;min-width:170px;max-width:260px;padding:14px;border-radius:8px;border:2px dashed rgba(var(--fg-rgb),.28);color:var(--text-faint);display:flex;align-items:center;justify-content:center;font-size:12px;background:transparent">'+label+'</div>'}
 
   function _emCardForm(d,pre,fw,saveCall,cancelCall,color,removeCall){var n=d.n||0;
-  var b='<div style="padding:12px;border:1px solid '+color+'40;margin:0 0 12px">';
+  var b='<div data-lock-hold="risks" style="padding:12px;border:1px solid '+color+'40;margin:0 0 12px">';
   b+='<div style="margin:0 0 8px"><label style="'+CARD_LBL+'">Emergency name</label><input id="'+pre+'_name_'+n+'" oninput="'+fw+'(\'name\',this)" value="'+esc(d.name||'')+'" placeholder="e.g., Confirmed paste of customer data into a public tool" style="width:100%;box-sizing:border-box;'+WB_INP+'"/></div>';
   b+='<div style="margin:0 0 8px"><label style="'+CARD_LBL+'">What would trigger emergency action?</label><textarea id="'+pre+'_trig_'+n+'" rows="2" oninput="'+fw+'(\'triggers\',this);this.style.height=\'auto\';this.style.height=this.scrollHeight+\'px\'" placeholder="e.g., Two consecutive checks past threshold, or any customer-facing failure" style="width:100%;box-sizing:border-box;resize:vertical;'+WB_INP+'">'+esc(d.triggers||'')+'</textarea></div>';
   b+='<div style="margin:0 0 8px"><label style="'+CARD_LBL+'">First moves</label><textarea id="'+pre+'_moves_'+n+'" rows="2" oninput="'+fw+'(\'firstMoves\',this);this.style.height=\'auto\';this.style.height=this.scrollHeight+\'px\'" placeholder="e.g., Pull the system from the customer flow, convene the lead and the system owner" style="width:100%;box-sizing:border-box;resize:vertical;'+WB_INP+'">'+esc(d.firstMoves||'')+'</textarea></div>';
@@ -5974,9 +5988,9 @@
 
   function cancelMnPlanEdit(id){UI.mnScalar=null;render()}
 
-  function openMnPlanEdit(id){var r=_wbFind(id);var pl=(r&&r.monitorPlan)||null;UI.mnScalar={monitor:(pl&&pl.monitor)||'',frequency:(pl&&pl.frequency)||'review',n:++_cardSeq};render()}
+  function openMnPlanEdit(id){if(!_cardLock())return;var r=_wbFind(id);var pl=(r&&r.monitorPlan)||null;UI.mnScalar={monitor:(pl&&pl.monitor)||'',frequency:(pl&&pl.frequency)||'review',n:++_cardSeq};render()}
 
-  function editIndCard(id,j){var r=_wbFind(id);var x=(r&&r.monitorPlan&&(r.monitorPlan.indicators||[])[j])||null;if(!x)return;if(!UI.mnCards)UI.mnCards={ind:null,em:null};UI.mnCards.ind={idx:j,d:{indicator:x.indicator||'',owner:x.owner||'',description:x.description||'',threshold:x.threshold||'',source:x.source||'',frequency:x.frequency||'',n:++_cardSeq}};render()}
+  function editIndCard(id,j){if(!_cardLock())return;var r=_wbFind(id);var x=(r&&r.monitorPlan&&(r.monitorPlan.indicators||[])[j])||null;if(!x)return;if(!UI.mnCards)UI.mnCards={ind:null,em:null};UI.mnCards.ind={idx:j,d:{indicator:x.indicator||'',owner:x.owner||'',description:x.description||'',threshold:x.threshold||'',source:x.source||'',frequency:x.frequency||'',n:++_cardSeq}};render()}
 
   function logCheck(id,j){/* the working control on a saved indicator card: appends to its own dated archive; no pin, like the done toggles */
   var r=_wbFind(id);if(!r||!r.monitorPlan)return;var ind=(r.monitorPlan.indicators||[])[j];if(!ind)return;
@@ -5993,7 +6007,7 @@
   if(lockBlocked('risks::'+id))return;
   ind.checks.splice(k,1);saveData();render()}
 
-  function openIndCard(id){if(!UI.mnCards)UI.mnCards={ind:null,em:null};UI.mnCards.ind={idx:-1,d:{indicator:'',owner:'',description:'',threshold:'',source:'',n:++_cardSeq}};render()}
+  function openIndCard(id){if(!_cardLock())return;if(!UI.mnCards)UI.mnCards={ind:null,em:null};UI.mnCards.ind={idx:-1,d:{indicator:'',owner:'',description:'',threshold:'',source:'',n:++_cardSeq}};render()}
 
   function saveMnEmCard(id){var r=_wbFind(id);if(!r)return;var c=UI.mnCards&&UI.mnCards.em;if(!c)return;var d=c.d||{};
   var emOk=['name','triggers','firstMoves','lead','standDown'].every(function(k){return !!String(d[k]||'').replace(/^\s+|\s+$/g,'')});
@@ -6016,7 +6030,7 @@
   var c=UI.mnCards&&UI.mnCards.em;if(c){if(c.idx===j)UI.mnCards.em=null;else if(c.idx>j)c.idx--}
   _stampMn(r);saveData();render()}
 
-  function editMnEmCard(id,j){var r=_wbFind(id);var x=(r&&r.monitorPlan&&Array.isArray(r.monitorPlan.emergencies)&&r.monitorPlan.emergencies[j])||null;if(!x)return;if(!UI.mnCards)UI.mnCards={ind:null,em:null};UI.mnCards.em={idx:j,d:{name:x.name||'',triggers:x.triggers||'',firstMoves:x.firstMoves||'',lead:x.lead||'',standDown:x.standDown||'',n:++_cardSeq}};render()}
+  function editMnEmCard(id,j){if(!_cardLock())return;var r=_wbFind(id);var x=(r&&r.monitorPlan&&Array.isArray(r.monitorPlan.emergencies)&&r.monitorPlan.emergencies[j])||null;if(!x)return;if(!UI.mnCards)UI.mnCards={ind:null,em:null};UI.mnCards.em={idx:j,d:{name:x.name||'',triggers:x.triggers||'',firstMoves:x.firstMoves||'',lead:x.lead||'',standDown:x.standDown||'',n:++_cardSeq}};render()}
 
   function postiTag(cat){var p=POSTI.find(function(x){return x.key===cat});return p?badge(p.name,p.color):badge(cat||'\u2014','var(--text-faint)')}
 
@@ -6352,8 +6366,8 @@
   var nn=(pl.notes||[]);var last=nn.length?nn[nn.length-1]:null;var open=UI.expanded['ntc_'+r.id];
   var h='<div style="display:flex;gap:8px;align-items:center;margin:10px 0 0"><span style="font-size:13px;font-weight:600">Progress notes</span>';
   if(last)h+='<span style="font-size:12px;color:var(--text-muted);flex:1;min-width:0">'+esc(last.text)+(nn.length>1?' \u00b7 '+(nn.length-1)+' earlier':'')+'</span>';else h+='<span style="flex:1"></span>';
-  if(open)h+='<input id="mg_note" placeholder="Progress note" style="flex:2;'+WB_INP+'"/>'+btnS('Save note','RG.addMgNote(\''+r.id+'\')','#9B2D3F',CARD_BTN)+btnG('Cancel','UI.expanded[\'ntc_'+r.id+'\']=false;render()',CARD_BTN);
-  else h+=btnAdd('+ Note','UI.expanded[\'ntc_'+r.id+'\']=true;render()',null,CARD_BTN);
+  if(open)h+='<input id="mg_note" data-lock-hold="risks" placeholder="Progress note" style="flex:2;'+WB_INP+'"/>'+btnS('Save note','RG.addMgNote(\''+r.id+'\')','#9B2D3F',CARD_BTN)+btnG('Cancel','UI.expanded[\'ntc_'+r.id+'\']=false;render()',CARD_BTN);
+  else h+=btnAdd('+ Note','RG.openMgNote(\''+r.id+'\')',null,CARD_BTN);
   return h+'</div>'}
 
   function reclassifyRisk(id){var r=_wbFind(id);if(!r)return;if(lockBlocked('risks::'+id))return;var cur=cardClass(r);if(!cur||cur==='archive')return;
@@ -6367,14 +6381,14 @@
 
   function pfFocusOpen(rid,kind,idx){UI.planFocus={rid:rid,kind:kind,idx:(idx==null?-2:idx)};render()}
 
-  function pfAddMgPlan(rid){UI.planFocus={rid:rid,kind:'mgplan',idx:-1};openMgPlanCard(rid)}
+  function pfAddMgPlan(rid){if(!_cardLock())return;UI.planFocus={rid:rid,kind:'mgplan',idx:-1};openMgPlanCard(rid)}
 
-  function pfAddMnPlan(rid){UI.planFocus={rid:rid,kind:'mnplan',idx:-2};openMnPlanEdit(rid)}
+  function pfAddMnPlan(rid){if(!_cardLock())return;UI.planFocus={rid:rid,kind:'mnplan',idx:-2};openMnPlanEdit(rid)}
 
   function mgFaintPrior(r){var ps=r.history||[];for(var i=ps.length-1;i>=0;i--){if(ps[i].kind==='de-escalation'&&ps[i].plan)return '<p style="font-size:12px;color:var(--text-faint);margin:0 0 8px">A prior emergency plan from the stand-down is available as a starting point when you add an emergency plan.</p>'}return ''}
 
   function _actForm(id,pi,d,editing,j){var n=(d&&d.n)||0;
-  var b='<div style="padding:10px 12px;border:1px solid rgba(155,45,63,.25);margin:6px 0;background:rgba(155,45,63,.02)">';
+  var b='<div data-lock-hold="risks" style="padding:10px 12px;border:1px solid rgba(155,45,63,.25);margin:6px 0;background:rgba(155,45,63,.02)">';
   b+='<div style="margin:0 0 8px"><label style="'+CARD_LBL+'">Action</label><input id="mga_act_'+n+'" oninput="RG.actF(\'action\',this)" value="'+esc(d.action||'')+'" placeholder="e.g., Contract the independent bias auditor" style="width:100%;box-sizing:border-box;'+WB_INP+'"/></div>';
   b+='<div style="margin:0 0 8px"><label style="'+CARD_LBL+'">Description</label><textarea id="mga_desc_'+n+'" rows="2" oninput="RG.actF(\'description\',this);this.style.height=\'auto\';this.style.height=this.scrollHeight+\'px\'" placeholder="e.g., What this action covers and what done looks like" style="width:100%;box-sizing:border-box;resize:vertical;'+WB_INP+'">'+esc(d.description||'')+'</textarea></div>';
   b+='<div style="display:flex;gap:8px;align-items:flex-end;margin:0 0 8px">';
@@ -6407,14 +6421,14 @@
   if(c.act&&c.act.pi===j)c.act=null;else if(c.act&&c.act.pi>j)c.act.pi--}
   _stampMg(r);saveData();render()}
 
-  function editMgPlanCard(id,j){var r=_wbFind(id);var p=(r&&r.mgmtPlan&&(r.mgmtPlan.plans||[])[j])||null;if(!p)return;if(!UI.mgCards)UI.mgCards={plan:null,act:null,em:null};UI.mgCards.plan={idx:j,d:{name:p.name||'',type:p.type||'',n:++_cardSeq}};render()}
+  function editMgPlanCard(id,j){if(!_cardLock())return;var r=_wbFind(id);var p=(r&&r.mgmtPlan&&(r.mgmtPlan.plans||[])[j])||null;if(!p)return;if(!UI.mgCards)UI.mgCards={plan:null,act:null,em:null};UI.mgCards.plan={idx:j,d:{name:p.name||'',type:p.type||'',n:++_cardSeq}};render()}
 
   function pfActClose(id,pi,j){var r=_wbFind(id);var c=UI.mgCards&&UI.mgCards.act;if(!r||!c){cancelActCard(id);return}
   var a=(((r.mgmtPlan||{}).plans||[])[pi]||{actions:[]}).actions[j]||{};var d=c.d||{};
   var same=String(d.action||'')===String(a.action||'')&&String(d.description||'')===String(a.description||'')&&String(d.owner||'')===String(a.owner||'')&&String(d.timeframe||'')===String(a.timeframe||'')&&((d.recur==='periodic')===(!!a.recur));/* the composer stores the select string; the record stores the boolean (corrected 22 Aug 2026) */
   if(same||confirm('Discard the changes to this action?'))cancelActCard(id)}
 
-  function editActCard(id,pi,j){var r=_wbFind(id);var a=(r&&r.mgmtPlan&&((r.mgmtPlan.plans||[])[pi]||{}).actions||[])[j];if(!a)return;if(!UI.mgCards)UI.mgCards={plan:null,act:null,em:null};UI.mgCards.act={pi:pi,idx:j,d:{action:a.action||'',description:a.description||'',owner:a.owner||'',timeframe:a.timeframe||'',recur:a.recur?'periodic':'one',n:++_cardSeq}};render()}
+  function editActCard(id,pi,j){if(!_cardLock())return;var r=_wbFind(id);var a=(r&&r.mgmtPlan&&((r.mgmtPlan.plans||[])[pi]||{}).actions||[])[j];if(!a)return;if(!UI.mgCards)UI.mgCards={plan:null,act:null,em:null};UI.mgCards.act={pi:pi,idx:j,d:{action:a.action||'',description:a.description||'',owner:a.owner||'',timeframe:a.timeframe||'',recur:a.recur?'periodic':'one',n:++_cardSeq}};render()}
 
   function undoActionDone(id,pi,j){var r=_wbFind(id);if(!r||!r.mgmtPlan)return;if(lockBlocked('risks::'+id))return;var p=((r.mgmtPlan.plans)||[])[pi];var a=p&&(p.actions||[])[j];if(!a)return;
   a.doneAt=0;a.doneBy='';if(!a.recur)a.done=false;
@@ -6426,7 +6440,7 @@
   a.doneAt=Date.now();a.doneBy=(u&&(u.name||u.username))||'';if(!a.recur)a.done=true;
   saveData();render()}
 
-  function openActCard(id,pi){if(!UI.mgCards)UI.mgCards={plan:null,act:null,em:null};UI.mgCards.act={pi:pi,idx:-1,d:{action:'',description:'',owner:'',timeframe:'',recur:'one',n:++_cardSeq}};render()}
+  function openActCard(id,pi){if(!_cardLock())return;if(!UI.mgCards)UI.mgCards={plan:null,act:null,em:null};UI.mgCards.act={pi:pi,idx:-1,d:{action:'',description:'',owner:'',timeframe:'',recur:'one',n:++_cardSeq}};render()}
 
   function mgEmNaCommit(id,el){var r=_wbFind(id);if(!r){render();return}
   if(lockBlocked('risks::'+id)){render();return}
@@ -6459,7 +6473,7 @@
   var c=UI.mgCards&&UI.mgCards.em;if(c){if(c.idx===j)UI.mgCards.em=null;else if(c.idx>j)c.idx--}
   _stampMg(r);saveData();render()}
 
-  function editMgEmCard(id,j){var r=_wbFind(id);var x=(r&&r.mgmtPlan&&Array.isArray(r.mgmtPlan.emergencies)&&r.mgmtPlan.emergencies[j])||null;if(!x)return;if(!UI.mgCards)UI.mgCards={plan:null,act:null,em:null};UI.mgCards.em={idx:j,d:{name:x.name||'',triggers:x.triggers||'',firstMoves:x.firstMoves||'',lead:x.lead||'',standDown:x.standDown||'',n:++_cardSeq}};render()}
+  function editMgEmCard(id,j){if(!_cardLock())return;var r=_wbFind(id);var x=(r&&r.mgmtPlan&&Array.isArray(r.mgmtPlan.emergencies)&&r.mgmtPlan.emergencies[j])||null;if(!x)return;if(!UI.mgCards)UI.mgCards={plan:null,act:null,em:null};UI.mgCards.em={idx:j,d:{name:x.name||'',triggers:x.triggers||'',firstMoves:x.firstMoves||'',lead:x.lead||'',standDown:x.standDown||'',n:++_cardSeq}};render()}
 
   function indF(f,el){var c=UI.mnCards&&UI.mnCards.ind;if(!c)return;c.d[f]=el.value}
 
@@ -6576,7 +6590,7 @@
   var u=(typeof getCurrentUser==='function')?getCurrentUser():null;
   if(!r.mgmtPlan.notes)r.mgmtPlan.notes=[];r.mgmtPlan.notes.push({text:t,by:(u&&(u.name||u.username))||'',at:Date.now()});saveData();render()}
 
-  function openMgPlanCard(id){if(!UI.mgCards)UI.mgCards={plan:null,act:null,em:null};UI.mgCards.plan={idx:-1,d:{name:'',type:'',owner:'',n:++_cardSeq}};render()}
+  function openMgPlanCard(id){if(!_cardLock())return;if(!UI.mgCards)UI.mgCards={plan:null,act:null,em:null};UI.mgCards.plan={idx:-1,d:{name:'',type:'',owner:'',n:++_cardSeq}};render()}
 
   function actF(f,el){var c=UI.mgCards&&UI.mgCards.act;if(!c)return;c.d[f]=el.value}
 
@@ -7092,6 +7106,8 @@
   RG.rcEthSet = rcEthSet;
   RG.rapidSet = rapidSet;
   RG.lockStillWanted = lockStillWanted;
+  RG.toggleEscalate = toggleEscalate;
+  RG.openMgNote = openMgNote;
   RG.saveRapidScreenOne = saveRapidScreenOne;
   RG.markScoreReviewed = markScoreReviewed;
   RG.pinContentBlock = pinContentBlock;
