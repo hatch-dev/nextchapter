@@ -3199,10 +3199,11 @@
   if(o.indexOf('RG.showRiskForm(')===0)return ' data-lock="risks"';
   if(o.indexOf('RG.openSysForm(')===0||o.indexOf('RG.editSystem(')===0)return ' data-lock="systems"';
   if(o.indexOf('RG.toggleRegAdd(')===0&&!UI.regAdd)return ' data-lock="regimes"';
-  if(o.indexOf('RG.setScoping(')===0||o.indexOf('RG.saveRegime(')===0)return ' data-lock="regimes"';/* G-07: Record and Save grey out under a colleague's regimes lock */
+  if(o.indexOf('RG.setScoping(')===0||o.indexOf('RG.saveRegime(')===0)return ' data-lock-show="regimes"';/* G-07: Record and Save grey out under a colleague's regimes lock; a save takes no lock (data-lock would hold it 12 s after) */
   if(o.indexOf('RG.addPartner(')===0||o.indexOf('RG.removePartner(')===0)return ' data-lock="assessmentBattery"';/* 1.1's partner rows belong to the Assessment Battery section */
   /* G-02 (3 Dec 2026): what opens or changes a Manage & Monitor card greys out, with the lock line, while a colleague is in the register */
-  if(/^RG\.(openCeremonyEditor|toggleEscalate|dismissRisk|reclassifyRisk|openActCard|editActCard|openMgNote|editMgPlanCard|editMgEmCard|editMnEmCard|editIndCard|openMnPlanEdit|pfAdd[A-Za-z]+)\(/.test(o))return ' data-lock="risks"';
+  if(o.indexOf('RG.dismissRisk(')===0)return ' data-lock-show="risks"';/* a save: greys out, takes no lock */
+  if(/^RG\.(openCeremonyEditor|toggleEscalate|reclassifyRisk|openActCard|editActCard|openMgNote|editMgPlanCard|editMgEmCard|editMnEmCard|editIndCard|openMnPlanEdit|pfAdd[A-Za-z]+)\(/.test(o))return ' data-lock="risks"';
   return ''}
 
   function btnAdd(label,onclick,variant,style){var st=_btnKeep(style);return'<button'+_opensList(onclick)+' class="btn add'+(variant?' '+variant:'')+'" onclick="'+esc(onclick||'')+'" style="'+st+'">'+label+'</button>'}

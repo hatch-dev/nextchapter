@@ -377,5 +377,6 @@ test('G-07: a scoping judgment not yet recorded keeps a colleague out of the reg
   // A records: the judgment on the record is A's own, and B is back in.
   await record(page).click();
   await expect.poll(async () => { const g = ((await serverValue(page, 'ai-governance', 'regimes')) || []).find((x) => x.id === gid) || {}; return JSON.stringify([(g.scoping || {}).judgment, (g.scoping || {}).reason]); }, { timeout: 20_000 }).toBe(JSON.stringify(['investigate', 'Unclear whether our QC counts']));
-  await expect(otherDevice.locator('#rg_reason')).toBeEnabled({ timeout: 30_000 });
+  // Recording takes no lock of its own: B is back within a few seconds, not after a 12 s click hold.
+  await expect(otherDevice.locator('#rg_reason')).toBeEnabled({ timeout: 8_000 });
 });

@@ -3175,9 +3175,9 @@ function applyLockUI(force) {
        those would put a field on a step this member may not edit back within
        reach, one beat after somebody else let go of it. */
     var wasLocked = root.querySelectorAll('[data-collab-locked]'); for (var j = 0; j < wasLocked.length; j++) { if (!wasLocked[j].getAttribute('data-assign-locked')) wasLocked[j].disabled = false; wasLocked[j].removeAttribute('data-collab-locked'); }
-    var seen = {}, onPage = [], fields = root.querySelectorAll('input,select,textarea,[data-lock]');   /* [data-lock]: the 1-5 scales (19 Nov 2026) */
+    var seen = {}, onPage = [], fields = root.querySelectorAll('input,select,textarea,[data-lock],[data-lock-show]');   /* [data-lock]: the 1-5 scales (19 Nov 2026); [data-lock-show]: a button that saves greys out but takes no lock when pressed (3 Dec 2026) */
     for (var k = 0; k < fields.length; k++) {
-      var el = fields[k], rk = lockScope((el.getAttribute && el.getAttribute('data-lock')) || idToRecordKey(el.id)); if (!rk) continue; var h = lockMap[rk]; if (!h) continue;
+      var el = fields[k], rk = lockScope((el.getAttribute && (el.getAttribute('data-lock') || el.getAttribute('data-lock-show'))) || idToRecordKey(el.id)); if (!rk) continue; var h = lockMap[rk]; if (!h) continue;
       el.disabled = true; el.setAttribute('data-collab-locked', '1');
       if (!seen[rk]) {
         seen[rk] = true;
