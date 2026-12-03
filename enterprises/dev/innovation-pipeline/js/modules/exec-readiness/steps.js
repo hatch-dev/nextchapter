@@ -4534,13 +4534,13 @@
   function layoutOrgTreeScreen(roles){return layoutOrgTreeFitted(roles,1000,650,{BW:180,BH:76,GX:24,GY:48,IND:20,GYH:12,FW:220})}
 
   function orgSavedStatesControls() {
-    var states = data.orgSavedStates || [];
+    var states = orgStatesUnique();
     if (!states.length) return '';
     var h = '<div style="display:flex;align-items:center;gap:6px;margin-left:auto">';
     h += '<span style="font-family:var(--mono);font-size:10px;color:var(--text-body);letter-spacing:.06em">SAVED</span>';
     h += '<select id="orgStateSel" class="assign-sel" style="padding:6px 10px;background:rgba(var(--fg-rgb),.06);border:1px solid rgba(var(--fg-rgb),.12);border-radius:6px;font-size:12px;font-family:var(--sans);max-width:200px">';
     h += '<option value="">Load a saved state\u2026</option>';
-    states.forEach(function (s, i) { h += '<option value="' + i + '">' + esc(s.name) + '</option>'; });
+    states.forEach(function (s) { h += '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>'; });
     h += '</select>';
     h += '<button onclick="var el=document.getElementById(\'orgStateSel\');if(el)ER.loadOrgState(el.value)" title="Load selected saved state" style="padding:6px 10px;border:1px solid rgba(var(--fg-rgb),.12);background:rgba(var(--fg-rgb),.03);color:var(--paper);font-size:11px;cursor:pointer;font-family:var(--mono)">Load</button>';
     h += '<button onclick="var el=document.getElementById(\'orgStateSel\');if(el&&el.value!==\'\')ER.deleteOrgState(el.value)" title="Delete selected saved state" style="width:28px;height:28px;border:1px solid rgba(155,45,63,.4);background:rgba(155,45,63,.08);color:#d98b97;font-size:14px;cursor:pointer;font-family:var(--sans);border-radius:6px">\u2715</button>';
@@ -5080,6 +5080,20 @@
     return !!roleOccupant(role);
   }
 
+  /* E-02 (3 Dec 2026): the saved chart states were a list with no ids, which the sync treats as "rows added at the end":
+     a page that sent a state again appended it again, and one Save became five identical copies. Every state now carries
+     an id, the same on every device (its save time and name), so the list syncs row by row and a state can only be there
+     once; copies already stored (same name, same save time) are folded into one the next time a state is saved, loaded or
+     deleted, and the list shows each state once meanwhile. */
+  function orgStateId(st) { return 'os_' + String((st && st.savedAt) || 0) + '_' + String((st && st.name) || '').replace(/[^A-Za-z0-9]+/g, '').slice(0, 32); }
+  function orgStatesUnique() {
+    var seen = {}, out = [];
+    (data.orgSavedStates || []).forEach(function (st) { if (!st || typeof st !== 'object') return; var id = st.id || orgStateId(st); if (seen[id]) return; seen[id] = 1; out.push(st.id === id ? st : Object.assign({}, st, { id: id })); });
+    return out;
+  }
+  function orgStatesTidy() { var u = orgStatesUnique(); var was = data.orgSavedStates || []; if (u.length !== was.length || u.some(function (st, i) { return st !== was[i]; })) data.orgSavedStates = u; return data.orgSavedStates; }
+  function orgStateIndex(key) { var L = data.orgSavedStates || []; for (var i = 0; i < L.length; i++) { if (L[i] && L[i].id === key) return i; } var n = parseInt(key, 10); return (String(n) === String(key) && L[n]) ? n : -1; }
+
   function saveOrgState() {
     if (lockBlocked('orgChart')) return;   /* 2 Dec 2026: the saved chart states belong to the org chart */
     var name = prompt('Name this saved chart state:', '');
@@ -5087,13 +5101,14 @@
     name = name.trim();
     if (!name) { alert('Please enter a name.'); return; }
     if (!data.orgSavedStates) data.orgSavedStates = [];
-    var snap = orgSnapshot(); snap.name = name; snap.savedAt = Date.now();
+    orgStatesTidy();
+    var snap = orgSnapshot(); snap.name = name; snap.savedAt = Date.now(); snap.id = orgStateId(snap);
     // Overwrite if a state with the same name exists, else add.
     var existing = -1;
     for (var i = 0; i < data.orgSavedStates.length; i++) { if (data.orgSavedStates[i].name === name) { existing = i; break; } }
     if (existing >= 0) {
       if (!confirm('A saved state named \u201C' + name + '\u201D already exists. Overwrite it?')) return;
-      data.orgSavedStates[existing] = snap;
+      snap.id = data.orgSavedStates[existing].id || snap.id; data.orgSavedStates[existing] = snap;
     } else {
       data.orgSavedStates.push(snap);
     }
@@ -5460,8 +5475,10 @@
 
   function loadOrgState(idx) {
     if (lockBlocked('leaders') || lockBlocked('orgChart')) return;
-    var i = parseInt(idx);
-    if (isNaN(i)) return;
+    if (idx === '' || idx == null) return;
+    orgStatesTidy();
+    var i = orgStateIndex(idx);
+    if (i < 0) return;
     var states = data.orgSavedStates || [];
     var s = states[i];
     if (!s) return;
@@ -5474,8 +5491,10 @@
 
   function deleteOrgState(idx) {
     if (lockBlocked('orgChart')) return;
-    var i = parseInt(idx);
-    if (isNaN(i)) return;
+    if (idx === '' || idx == null) return;
+    orgStatesTidy();
+    var i = orgStateIndex(idx);
+    if (i < 0) return;
     var states = data.orgSavedStates || [];
     var s = states[i];
     if (!s) return;

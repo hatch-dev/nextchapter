@@ -766,7 +766,10 @@ var Store = (function () {
     for (k in doc) {
       if (!has(doc, k) || MERGE_SKIP[k]) continue;
       if (!has(base, k) || !deepEq(base[k], doc[k])) {
-        var rd = has(base, k) ? (recordDelta(base[k], doc[k]) || fieldDelta(k, base[k], doc[k]) || pathDelta(base[k], doc[k]) || rowDelta(base[k], doc[k])) : (pathDelta({}, doc[k]) || rowDelta([], doc[k]));
+        /* A list with ids that this page has not had before goes as its rows (upserts), not whole (3 Dec 2026, E-02): sent
+           whole it replaced the list a colleague had just started, so of two people saving the first chart states at
+           once, one person's state was gone. */
+        var rd = has(base, k) ? (recordDelta(base[k], doc[k]) || fieldDelta(k, base[k], doc[k]) || pathDelta(base[k], doc[k]) || rowDelta(base[k], doc[k])) : ((Array.isArray(doc[k]) && doc[k].length ? recordDelta([], doc[k]) : null) || pathDelta({}, doc[k]) || rowDelta([], doc[k]));
         if (rd) records[k] = rd; else sections[k] = doc[k];
         n++;
       }
