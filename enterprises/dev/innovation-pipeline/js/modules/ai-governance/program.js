@@ -4518,7 +4518,7 @@
 
   function restoreSystem(id){var s=(data.systems||[]).find(function(x){return x.id===id});if(!s||!s.archived)return;if(lockBlocked('systems::'+id))return;delete s.archived;saveData();render()}
 
-  function saveSystem(){if(lockBlocked('systems'))return;var s={id:UI.editSys||uid(),name:val('sf_name'),fn:val('sf_fn'),dataUsed:val('sf_dataUsed'),peopleAffected:val('sf_peopleAffected'),owner:val('sf_owner'),govStatus:val('sf_govStatus'),isExternal:val('sf_isExternal')==='external'};if(!s.name)return;if(!data.systems)data.systems=[];if(UI.editSys){data.systems=data.systems.map(function(x){return x.id===UI.editSys?s:x})}else{data.systems.push(s)}UI.showSysForm=false;UI.editSys=null;saveData();render()}
+  function saveSystem(){if(lockBlocked('systems'))return;var s={id:UI.editSys||uid(),name:val('sf_name'),fn:val('sf_fn'),dataUsed:val('sf_dataUsed'),peopleAffected:val('sf_peopleAffected'),owner:val('sf_owner'),govStatus:val('sf_govStatus'),isExternal:val('sf_isExternal')==='external'};if(!s.name)return;if(!data.systems)data.systems=[];if(UI.editSys){data.systems=data.systems.map(function(x){return x.id===UI.editSys?Object.assign(x,s):x})/* G-14 (3 Dec 2026): the form's eight fields go INTO the system; replacing it with them wiped its test plan and evidence, stage, spec document and exit record */}else{data.systems.push(s)}UI.showSysForm=false;UI.editSys=null;saveData();render()}
 
   function sevBucket(r){var b=sevBand(r);return b==='critical'?'high':b}
 
