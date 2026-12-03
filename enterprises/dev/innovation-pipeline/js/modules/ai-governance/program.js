@@ -3186,7 +3186,7 @@
 
   function scopeBadge(g){var sc=g.scoping;if(!sc||!sc.judgment)return badge('Scoping needed','#B03030');if(sc.judgment==='applies')return'';if(sc.judgment==='na')return badge('Does not apply','#6B7F8D');return badge('Investigate','#C8860A')}
 
-  function regimeDocChip(g){if(!g||!g.doc)return'';return '<button class="btn-ghost pad-chip-sm" style="margin-bottom:0" onclick="RG.viewRegimeDoc(\''+g.id+'\')" title="Open the uploaded standards PDF">\u2b07 '+esc(g.doc.name)+'</button>'}
+  function regimeDocChip(g){if(!g||!g.doc)return'';return '<button class="btn-ghost pad-chip-sm" style="margin-bottom:0" onclick="RG.viewRegimeDoc(\''+g.id+'\')" title="Open or download the uploaded standards document">\u2b07 '+esc(g.doc.name)+'</button>'}
 
   function isEthDesignated(r){var s=ethStatusOf(r);return s==='potential'||s==='confirmed'}
 
@@ -4303,7 +4303,12 @@
 
   function addGovRaciAct(){if(lockBlocked('raci'))return;ensureGovRaciModel();data.raciActs.push({id:'ra-'+Math.random().toString(36).substr(2,9),name:''});saveData();render()}
 
-  function viewRegimeDoc(gid){var g=(data.regimes||[]).find(function(x){return x.id===gid});if(!g||!g.doc)return;if(g.doc.url){window.open(g.doc.url,'_blank');return}try{var b64=String(g.doc.data).split(',')[1];var bin=atob(b64);var arr=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);var url=URL.createObjectURL(new Blob([arr],{type:'application/pdf'}));window.open(url,'_blank')}catch(e){alert('Could not open the PDF.')}}
+  /* G-08 (3 Dec 2026): the picker takes PDF and Word, but every document was opened as a PDF, so a Word document showed
+     "Failed to load PDF document". The stored data URL says what the file is: a PDF opens in a tab as before; anything
+     else downloads under the name it was uploaded with. */
+  function viewRegimeDoc(gid){var g=(data.regimes||[]).find(function(x){return x.id===gid});if(!g||!g.doc)return;if(g.doc.url){window.open(g.doc.url,'_blank');return}try{var src=String(g.doc.data);var m=src.match(/^data:([^;,]+)/);var mime=(m&&m[1])||'application/octet-stream';var b64=src.split(',')[1];var bin=atob(b64);var arr=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);var url=URL.createObjectURL(new Blob([arr],{type:mime}));
+    if(mime==='application/pdf'){window.open(url,'_blank')}else{var a=document.createElement('a');a.href=url;a.download=g.doc.name||'document';a.style.display='none';document.body.appendChild(a);a.click();document.body.removeChild(a)}
+    setTimeout(function(){try{URL.revokeObjectURL(url)}catch(e){}},120000)}catch(e){alert('Could not open the document.')}}
 
   function riskCardRO(r){var f=function(l,v){return'<div><div class="u-b25d981">'+l+'</div><div class="u-2ad7718">'+(v?v:'\u2014')+'</div></div>'};
   var sys=(data.systems||[]).find(function(s){return s.id===r.systemId});var p=POSTI.find(function(x){return x.key===r.category});var s=r.selection||{};var nd=r.needs||{};var EFFL={conversation:'a conversation','half-day':'half a day','few-days':'a few days','week-plus':'a week or more'};var e=ethStatusOf(r);
