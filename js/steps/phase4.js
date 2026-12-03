@@ -111,7 +111,7 @@ function expPortBody(i) { /* the Exploration Portfolio card body, extracted July
       if (!graded) return '<span class="t-faint-sm">Set all three grades to advance.</span>';
       var capx = data.capital || {}; var _brX = capBreaches([capAssumedExtra(i)]);
       if (_brX.overCapMonth && !String(capx.reallocation || '').trim() && !String(capx.gapPlan || '').trim()) return '<span class="t-faint-sm">Would cross cumulative capacity (Month ' + _brX.overCapMonth + ') \u2013 complete the funding plan at Step 3.3.</span>';
-      return btn('Advance to Development Portfolio \u2192', 'advanceWithGates(' + i + ')', 'bp', 'font-size:13px')
+      return btn('Advance to Development Portfolio \u2192', 'advanceWithGates(' + i + ')', 'bp', 'font-size:13px').replace('<button ', '<button data-lock-show="projects::' + i + '" ')
     })()
     + archBtn(i) + '</div></div>'
 }

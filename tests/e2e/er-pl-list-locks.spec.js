@@ -60,6 +60,23 @@ test('Pipeline 1.2: "+ New Idea" keeps a colleague out of the use-case list whil
   await expect.poll(async () => ((await serverValue(page, 'pipeline', 'ideas')) || []).map((i) => i && i.name), { timeout: 20_000 }).toContain('Claims triage assistant');
 });
 
+test('Pipeline 3.3 (P-02): a project a colleague is entering cannot be advanced to Development', async ({ page, otherDevice, account }) => {
+  test.setTimeout(150_000);
+  await signIn(page, PL, account);
+  await signIn(otherDevice, PL, account);
+  const said = alerts(otherDevice);
+  await openStep(page, '3.3');
+  await openStep(otherDevice, '3.3');
+  const before = (await serverValue(page, 'pipeline', 'expSelected')) || [];
+  await page.evaluate(() => Collab.acquire('projects::2'));   // what focusing the project's start date does
+  await expect.poll(() => otherDevice.evaluate(() => !!Collab.lockedByOther('projects::2')), { timeout: 30_000 }).toBe(true);
+  await otherDevice.evaluate(() => advanceWithGates(2));        // forced past the greyed-out button
+  expect(said.join(' | ')).toMatch(/is editing/);
+  await otherDevice.waitForTimeout(2_000);
+  expect((await serverValue(page, 'pipeline', 'expSelected')) || []).toEqual(before);
+  expect(await otherDevice.evaluate(() => (data.expSelected || []).indexOf(2))).toBe(before.indexOf(2));
+});
+
 test('Executive Readiness 5.1: while a colleague adds a role, the chart\'s buttons are greyed out and a saved state is refused', async ({ page: a, otherDevice: b, account }) => {
   test.setTimeout(150_000);
   await signIn(a, ER, account);
