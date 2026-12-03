@@ -47,12 +47,12 @@ function alerts(page) {
 test('every lock on an entry of these lists is the whole list\'s', async ({ page, account }) => {
   await signIn(page, GOVERNANCE, account);
   const keys = await page.evaluate(() => ({
-    rf: idToRecordKey('rf_name'), rce: idToRecordKey('rce_r-12_name'), pfrs: idToRecordKey('pfrs_r-12_L'),
+    rf: idToRecordKey('rf_name'), rce: idToRecordKey('rce_r-12_name'), pfrs: idToRecordKey('pfrs_r-12_L'), pfsg: idToRecordKey('pfsg_r-12_T'),
     sf: idToRecordKey('sf_name'), ng: idToRecordKey('ng_name'), pt: idToRecordKey('pt_0_name'),
     scope: [lockScope('risks::r-1'), lockScope('systems::s-1'), lockScope('regimes::g-1'), lockScope('roster::x'), lockScope('ethicalFramework')],
   }));
   expect(keys).toEqual({
-    rf: 'risks', rce: 'risks', pfrs: 'risks', sf: 'systems', ng: 'regimes', pt: 'assessmentBattery',
+    rf: 'risks', rce: 'risks', pfrs: 'risks', pfsg: 'risks', sf: 'systems', ng: 'regimes', pt: 'assessmentBattery',
     scope: ['risks', 'systems', 'regimes', 'roster::x', 'ethicalFramework'],
   });
 });
@@ -176,4 +176,36 @@ test('1.1\'s partner rows: typing in one greys out "+ Add a partner" and × for 
 
   await box.blur();   // leaves the section: the lock goes
   await expect(otherDevice.getByRole('button', { name: '+ Add a partner' })).toBeEnabled({ timeout: 30_000 });
+});
+
+test('G-01: a Rapid Risk Screen scored and not yet confirmed keeps the register until Confirm', async ({ page, otherDevice, account }) => {
+  test.setTimeout(180_000);
+  await signIn(page, GOVERNANCE, account);
+  await signIn(otherDevice, GOVERNANCE, account);
+  const id = await addRisk(page, 'Rapid screen race ' + Date.now().toString(36));
+  for (const p of [page, otherDevice]) {
+    await openStep(p, '1.3');
+    await p.evaluate((rid) => { UI.expanded['idc_' + rid] = true; render(); }, id);
+    await expect(p.locator('#pfrs_' + id + '_L')).toBeVisible({ timeout: 30_000 });
+  }
+  // The Add form's click hold (12 s) must be over first, or it, not the open screen, keeps the lock.
+  await expect.poll(() => page.evaluate(() => _clickHold < Date.now()), { timeout: 20_000 }).toBe(true);
+  // A scores all three (each change repaints) and leaves the boxes for the Confirm button, without pressing it.
+  for (const [k, v] of [['L', '3'], ['I', '4'], ['T', '2']]) {
+    const b = page.locator('#pfrs_' + id + '_' + k);
+    await b.click({ position: { x: 7, y: 10 } });
+    await b.fill(v);
+    await b.press('Tab');
+  }
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await expect(otherDevice.locator('#pfrs_' + id + '_L')).toBeDisabled({ timeout: 30_000 });
+  // Well past the old release (at once, then B's next look at the locks): still A's, and B's boxes stay read-only.
+  await page.waitForTimeout(12000);
+  await expect(otherDevice.locator('#pfrs_' + id + '_L')).toBeDisabled();
+  await expect(otherDevice.locator('.collab-lock-mark').first()).toContainText('is editing');
+  // A confirms: the score is stored, the lock goes, and B is back in, seeing A's score.
+  await page.getByRole('button', { name: 'Confirm Score' }).click();
+  await expect.poll(async () => { const r = ((await serverValue(page, 'ai-governance', 'risks')) || []).find((x) => x.id === id) || {}; return [r.litL, r.litI, r.litT].join('/'); }, { timeout: 20_000 }).toBe('3/4/2');
+  await expect(otherDevice.locator('#pfrs_' + id + '_L')).toBeEnabled({ timeout: 30_000 });
+  await expect(otherDevice.locator('#pfrs_' + id + '_L')).toHaveValue('3');
 });

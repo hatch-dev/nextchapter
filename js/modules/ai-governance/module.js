@@ -306,6 +306,9 @@
       var i = rk.indexOf('::'), c = i > 0 ? rk.slice(0, i) : '';
       return (c === 'risks' || c === 'systems' || c === 'regimes') ? c : rk;
     },
+    /* A Rapid Risk Screen scored and not yet confirmed keeps the register's lock while it is on the page (G-01,
+       3 Dec 2026); the shell's _lockStillWanted asks. */
+    lockStillWanted: function (rk) { return RG.lockStillWanted(rk); },
 
     /* ── The same question, one level finer ──────────────────────
        idToRecordKey above says which RECORD a field belongs to, which is what a

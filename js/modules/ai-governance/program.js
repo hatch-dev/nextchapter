@@ -1349,6 +1349,7 @@
     /* Per-record, id embedded in the field id. */
     if(pre==='ru')return 'roster::'+f.slice(0,f.lastIndexOf('_'));
     if(pre==='pfrs')return 'risks::'+f.slice(0,f.lastIndexOf('_'));
+    if(pre==='pfsg')return 'risks::'+f.slice(0,f.lastIndexOf('_'));/* 3 Dec 2026 (G-01): 2.5's Scores at a Glance boxes had no id, so they took no lock and showed none */
     /* 2 Dec 2026: the risk card's own editor (1.3, 2.5 and the Identify portfolio) and the 1.1 partner rows took no lock
        at all, so two people typed into the same boxes and the second save went over the first. */
     if(pre==='rce')return 'risks::'+f.slice(0,f.lastIndexOf('_'));
@@ -5011,7 +5012,7 @@
   var td=function(v,c,b){return '<td style="text-align:'+(c?'center':'left')+';padding:4px '+(c?'6px':'10px 4px 0')+';font-size:12px'+(b?';font-weight:700':'')+'">'+v+'</td>'};
   var rows=list.slice().sort(function(a,b){return compositeOf(b)-compositeOf(a)}).map(function(r){
   var s=(UI.rapidDraft||{})[r.id]||{L:r.litL||'',I:r.litI||'',T:r.litT||''};var c=(+s.L||0)+(+s.I||0)+(+s.T||0);var full=s.L&&s.I&&s.T;var screened=!!(r.litL&&r.litI&&r.litT);var changed=(+s.L)!==(+r.litL||0)||(+s.I)!==(+r.litI||0)||(+s.T)!==(+r.litT||0);
-  var inp=function(k){return '<input type="number" min="1" max="5" value="'+(s[k]||'')+'" onchange="var v=Math.round(+this.value);RG.rapidSet(\''+r.id+'\',\''+k+'\',(v>=1&&v<=5)?v:\'\')" style="width:44px;padding:3px 4px;text-align:center;border:1px solid rgba(var(--fg-rgb),.15);border-radius:6px;background:var(--bg-elev);color:var(--paper);font-size:12px"/>'};
+  var inp=function(k){return '<input type="number" min="1" max="5" id="pfsg_'+r.id+'_'+k+'" value="'+(s[k]||'')+'" onchange="var v=Math.round(+this.value);RG.rapidSet(\''+r.id+'\',\''+k+'\',(v>=1&&v<=5)?v:\'\')" style="width:44px;padding:3px 4px;text-align:center;border:1px solid rgba(var(--fg-rgb),.15);border-radius:6px;background:var(--bg-elev);color:var(--paper);font-size:12px"/>'};
   var _gb=function(l,oc,bg,dis){return '<button'+(dis?' disabled':'')+' onclick="'+oc+'" style="font-size:10px;font-weight:600;padding:3px 8px;border-radius:6px;border:none;cursor:'+(dis?'default':'pointer')+';font-family:inherit;background:'+bg+';color:#fff;opacity:'+(dis===true?'.45':'1')+';white-space:nowrap">'+l+'</button>'};
   var _conf=(UI.rescoreConfirmed||{})[r.id];
   var acts='<div style="display:inline-flex;flex-direction:column;gap:3px;align-items:stretch;vertical-align:middle">'+((full&&changed)?_gb((screened?'Confirm Re-score':'Confirm Score'),'RG.saveRapidScreenOne(\''+r.id+'\')','#C8860A',false):((_conf&&!changed)?_gb('\u2713 Re-score confirmed','','#1B6B5A','done'):_gb((screened?'Confirm Re-score':'Confirm Score'),'RG.saveRapidScreenOne(\''+r.id+'\')','#C8860A',true)))+((r.scoreReviewed&&!changed)?_gb('\u2713 Score Reviewed','','#1B6B5A','done'):_gb('Review Score','RG.markScoreReviewed(\''+r.id+'\')','#C8860A',!screened||changed))+'</div>';
@@ -5682,6 +5683,17 @@
   function rcFld(id,f,v){var r=_wbFind(id);if(!r)return;if(lockBlocked('risks::'+id)){render();return}if(f==='owner'){if(r.selection)r.selection.owner=v;else if(v)r.selection={decision:null,owner:v}}else if(f==='systemId')r[f]=(v||null);else if(f==='needsExpertise'){if(!r.needs)r.needs={};r.needs.expertise=String(v||'').split(',').map(function(x){return x.trim()}).filter(Boolean)}else if(f==='needsEffort'){if(!r.needs)r.needs={};r.needs.effort=v}else r[f]=v;saveData();setTimeout(render,0)/* copy-pass item 11 (21 Aug 2026, ruled): derived surfaces repaint on commit, per the app's dominant save-and-render pattern */}
 
   function rcEthSet(id,v){var r=_wbFind(id);if(!r)return;if(lockBlocked('risks::'+id))return;if(v===false&&r.ethStatus==='confirmed'){alert('The flag on this card has already been tested \u2014 change the outcome through the screening on the Responsible AI tab.');return}if(v===true&&r.ethStatus==='cleared'){ethReopen(id);return}r.ethicalFlag=v;saveData();render()}
+
+  /* G-01 (3 Dec 2026): a Rapid Risk Screen part-scored and not yet confirmed keeps the register's lock while it is on
+     the page. The lock went ~4 s after the cursor left the three boxes (for the Confirm button, or a pause), so a
+     colleague could score the same risk and the first person's Confirm then saved over theirs without a word. It goes
+     on Confirm, when the draft is put back to the stored score, or when the page is left (the boxes are gone). */
+  function rapidDraftOpen(){var d=UI.rapidDraft||{};for(var id in d){if(!Object.prototype.hasOwnProperty.call(d,id))continue;
+    if(!document.getElementById('pfrs_'+id+'_L')&&!document.getElementById('pfsg_'+id+'_L'))continue;
+    var r=(data.risks||[]).find(function(x){return x.id===id});if(!r)continue;var s=d[id]||{};
+    if((+s.L||0)!==(+r.litL||0)||(+s.I||0)!==(+r.litI||0)||(+s.T||0)!==(+r.litT||0))return true}
+    return false}
+  function lockStillWanted(rk){return rk==='risks'&&rapidDraftOpen()}
 
   function rapidSet(id,k,v){if(!UI.rapidDraft)UI.rapidDraft={};var r=(data.risks||[]).find(function(x){return x.id===id})||{};if(!UI.rapidDraft[id])UI.rapidDraft[id]={L:r.litL||'',I:r.litI||'',T:r.litT||''};UI.rapidDraft[id][k]=v;render()}
 
@@ -7073,6 +7085,7 @@
   RG.rcFld = rcFld;
   RG.rcEthSet = rcEthSet;
   RG.rapidSet = rapidSet;
+  RG.lockStillWanted = lockStillWanted;
   RG.saveRapidScreenOne = saveRapidScreenOne;
   RG.markScoreReviewed = markScoreReviewed;
   RG.pinContentBlock = pinContentBlock;
