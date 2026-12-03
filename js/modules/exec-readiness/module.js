@@ -213,6 +213,9 @@
        asks here rather than walking PH itself, whose phase spine includes them
        (js/features/my-assignments.js). */
     assignSteps: function () { return ER.mgSteps(); },
+    /* The individual track's steps are each leader's own, never assigned; the assignment rule leaves them alone and
+       indivGate() (an account linked to a leader) decides who writes them (E-05, 3 Dec 2026). */
+    personalStep: function (sid) { return !!(ER.isIndividualStep && ER.isIndividualStep(sid)); },
 
     /* This program's textareas do not save per keystroke: the reference harvests
        whatever is on screen at the moment of navigation instead, which is why

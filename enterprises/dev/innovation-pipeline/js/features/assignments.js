@@ -129,6 +129,10 @@ function stepAssignRefusal(stepId) {
   if (typeof currentUserId === 'undefined' || !currentUserId) return null;
   if (!(window.Modules && Modules.PH && Modules.PH().length)) return null;
   if (canAssign()) return null;                      // app admin / org admin
+  /* A program's PERSONAL steps (Executive Readiness's individual track: 1.4, 2.4, 3.5, 4.4) belong to each leader, not
+     to an assignee: they are never offered for assignment, so "unassigned = administrators only" made them read-only for
+     every member for ever (E-05, 3 Dec 2026). The program's own gate (an account linked to a leader) decides instead. */
+  try { var _pers = window.Modules && Modules.hook && Modules.hook('personalStep'); if (_pers && _pers(stepId)) return null; } catch (e) { }
 
   var assigns = getAssigns(stepId);
   if (assigns.indexOf(currentUserId) >= 0) return null;  // assigned to me

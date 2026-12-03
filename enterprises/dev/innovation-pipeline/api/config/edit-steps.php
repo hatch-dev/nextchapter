@@ -31,7 +31,10 @@ return [
         'governance'        => ['4.2'],
         'stress'            => ['4.3'],
     ],
-    'exec-readiness'  => ['*' => ['review', 'capital']],
+    /* indivDone and practiceLog (E-05, 3 Dec 2026): a member's own individual-track completion and monthly-practice marks,
+       kept per person; a member who holds no shared step still writes their own. (The private reflections themselves are
+       byLeader sections, always open to their own leader: config/privacy.php.) */
+    'exec-readiness'  => ['*' => ['review', 'capital', 'indivDone', 'practiceLog']],
     'ai-governance'   => ['*' => ['review', 'capital', 'raciPeople', 'raciActs', 'raci', 'snapshots', 'nistSeeded']],
     'ai-architecture' => ['*' => ['review', 'capital', 'archReviewLog', 'judgmentPractices', 'dataGovernance', 'identityPlan', 'computePlan', 'reviewBoard', 'rbOrg', 'rbRaci',
         'skillsInventory', 'printOpts']],

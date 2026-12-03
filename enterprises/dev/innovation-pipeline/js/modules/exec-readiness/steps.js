@@ -5954,6 +5954,7 @@
   ER.vizTimeline = vizTimeline;
   ER.vizStatStrip = vizStatStrip;
   ER.mgSteps = mgSteps;
+  ER.isIndividualStep = function (id) { return !!INDIVIDUAL_TRACK_STEPS[id]; };   /* E-05: module.js personalStep hook */
   ER.renderStep11 = renderStep11;
   ER.saveSection = saveSection;
   ER.renderStep12 = renderStep12;
