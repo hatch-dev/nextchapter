@@ -277,3 +277,39 @@ test('G-02/G-03/G-04: a management plan being written keeps a colleague from esc
   // Both land: the escalation and B's plan.
   await expect.poll(async () => { const r = ((await serverValue(page, 'ai-governance', 'risks')) || []).find((x) => x.id === id) || {}; return !!r.escalation + ' ' + ((r.mgmtPlan || {}).plans || []).length; }, { timeout: 20_000 }).toBe('true 1');
 });
+
+test('G-05: a system\'s exit (or removal) waits while a colleague is editing one of its risks', async ({ page, otherDevice, account }) => {
+  test.setTimeout(240_000);
+  await signIn(page, GOVERNANCE, account);
+  await signIn(otherDevice, GOVERNANCE, account);
+  const id = await addRisk(page, 'Retiring system risk ' + Date.now().toString(36));
+  // A system in shutdown (its exit decided) with this risk attached.
+  const sid = await page.evaluate((rid) => { const s = { id: 'sys-g05-' + Date.now().toString(36), name: 'Line scanner', exitDecision: { rationale: 'Replaced', by: 'Tester', at: Date.now() } }; data.systems = (data.systems || []).concat([s]); data.risks.find((r) => r.id === rid).systemId = s.id; saveData(); return s.id; }, id);
+  await expect.poll(async () => (((await serverValue(page, 'ai-governance', 'risks')) || []).find((r) => r.id === id) || {}).systemId, { timeout: 20_000 }).toBe(sid);
+  await expect.poll(() => page.evaluate(() => _clickHold < Date.now() && !_heldLock), { timeout: 30_000 }).toBe(true);
+  // B edits the risk's description and stays in the box.
+  await expect.poll(() => otherDevice.evaluate((rid) => (data.risks || []).some((r) => r.id === rid), id), { timeout: 30_000 }).toBe(true);
+  await openStep(otherDevice, '1.3');
+  await otherDevice.evaluate((rid) => { UI.expanded['idc_' + rid] = true; render(); }, id);
+  const box = otherDevice.locator('#rce_' + id + '_description');
+  await expect(box).toBeEnabled({ timeout: 30_000 });
+  await box.click();
+  await box.press('End');
+  await box.pressSequentially(' Seen on two shifts.', { delay: 30 });
+  await expect.poll(() => page.evaluate(() => !!Collab.lockedByOther('risks')), { timeout: 30_000 }).toBe(true);
+  // A marks the exit executed, and tries removing the system: both refused by name, nothing changes.
+  const said = [];
+  page.on('dialog', (d) => { said.push(d.message()); if (d.type() === 'confirm') d.accept().catch(() => {}); else d.dismiss().catch(() => {}); });
+  await page.evaluate((s) => RG.completeExit(s), sid);
+  await page.evaluate((s) => RG.removeSystem(s), sid);
+  expect(said.filter((m) => /is editing/.test(m)).length).toBe(2);
+  expect(said.join(' | ')).not.toMatch(/Mark the exit executed|Remove /);
+  let r = ((await serverValue(page, 'ai-governance', 'risks')) || []).find((x) => x.id === id) || {};
+  expect([!!r.resolution, r.systemId]).toEqual([false, sid]);
+  // B finishes; then the exit goes through and the risk archives with B's edit in it.
+  await box.blur();
+  await expect.poll(async () => (((await serverValue(page, 'ai-governance', 'risks')) || []).find((x) => x.id === id) || {}).description || '', { timeout: 20_000 }).toMatch(/Seen on two shifts\./);
+  await expect.poll(async () => { await page.evaluate((s) => RG.completeExit(s), sid); return ((((await serverValue(page, 'ai-governance', 'systems')) || []).find((s) => s.id === sid) || {}).exitDecision || {}).completedAt ? 'done' : 'not yet'; }, { timeout: 60_000, intervals: [3000] }).toBe('done');
+  r = ((await serverValue(page, 'ai-governance', 'risks')) || []).find((x) => x.id === id) || {};
+  expect([(r.resolution || {}).type, /Seen on two shifts\./.test(r.description || '')]).toEqual(['retired with the system', true]);
+});

@@ -4740,8 +4740,13 @@
   var live=(data.risks||[]).filter(function(r){return r&&r.systemId===id&&!isArchivedRisk(r)});
   var _esc180=live.filter(function(r){return !!r.escalation});/* ruled 16 Aug 2026: an exit cannot complete over a live emergency */
   if(_esc180.length){alert(_esc180.length===1?'One attached risk is in Emergency Response. Stand it down first \u2014 the de-escalation writes the outcome on the record \u2014 then mark the exit complete.':_esc180.length+' attached risks are in Emergency Response. Stand each one down first \u2014 the de-escalation writes the outcome on the record \u2014 then mark the exit complete.');return}
+  /* G-05 (3 Dec 2026): the attached risks archive with the system, so a colleague editing one of them (the register's
+     lock) keeps the exit from completing until they finish; it was checked against the system's lock only, and their
+     open edit vanished as the risk archived under them. */
+  if(live.length&&lockBlocked('risks'))return;
   if(!confirm('Mark the exit executed? '+live.length+' attached live risk'+(live.length!==1?'s':'')+' archive together \u2014 retired with the system, each individually revivable.'))return;
   var u=(typeof getCurrentUser==='function')?getCurrentUser():null;var by=(u&&(u.name||u.username))||'';var at=Date.now();
+  if(live.length){if(lockBlocked('risks'))return;takeLock('risks')}
   s.exitDecision.completedAt=at;
   live.forEach(function(r){r.resolution={type:'retired with the system',rationale:'System \u201c'+s.name+'\u201d exited',by:by,at:at}});
   saveData();render()}
@@ -5690,7 +5695,7 @@
   function editSystem(id){if(lockBlocked('systems'))return;takeLock('systems');UI.editSys=id;UI.showSysForm=true;render()}
   function openSysForm(){if(lockBlocked('systems'))return;takeLock('systems');/* 2 Dec 2026: the inventory is the reader's from this click until the form closes */UI.showSysForm=true;UI.editSys=null;render()}
 
-  function removeSystem(id){if(lockBlocked('systems::'+id))return;var _rs=(data.systems||[]).filter(function(s){return s.id===id})[0];if(!_rs)return;var _ra=(data.risks||[]).filter(function(r){return r&&r.systemId===id}).length;if(!confirm('Remove \u201c'+(_rs.name||'this system')+'\u201d from the inventory?'+(_ra?' '+_ra+(_ra===1?' risk is':' risks are')+' attached to it and will no longer be linked to a system.':'')+' This cannot be undone.'))return;(data.risks||[]).forEach(function(r){if(r&&r.systemId===id)r.systemId=null});data.systems=(data.systems||[]).filter(function(s){return s.id!==id});saveData();render()}
+  function removeSystem(id){if(lockBlocked('systems::'+id))return;var _rs=(data.systems||[]).filter(function(s){return s.id===id})[0];if(!_rs)return;var _ra=(data.risks||[]).filter(function(r){return r&&r.systemId===id}).length;if(_ra&&lockBlocked('risks'))return;/* G-05: its risks are unlinked, so not under a colleague's register lock */if(!confirm('Remove \u201c'+(_rs.name||'this system')+'\u201d from the inventory?'+(_ra?' '+_ra+(_ra===1?' risk is':' risks are')+' attached to it and will no longer be linked to a system.':'')+' This cannot be undone.'))return;if(_ra){if(lockBlocked('risks'))return;takeLock('risks')}(data.risks||[]).forEach(function(r){if(r&&r.systemId===id)r.systemId=null});data.systems=(data.systems||[]).filter(function(s){return s.id!==id});saveData();render()}
 
   function removePrinciple(i){harvestEF();(data.ethicalFramework.principles||[]).splice(i,1);UI.ethRetest=Date.now();saveData();render()}
 
