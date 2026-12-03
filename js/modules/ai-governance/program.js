@@ -3199,6 +3199,7 @@
   if(o.indexOf('RG.showRiskForm(')===0)return ' data-lock="risks"';
   if(o.indexOf('RG.openSysForm(')===0||o.indexOf('RG.editSystem(')===0)return ' data-lock="systems"';
   if(o.indexOf('RG.toggleRegAdd(')===0&&!UI.regAdd)return ' data-lock="regimes"';
+  if(o.indexOf('RG.setScoping(')===0||o.indexOf('RG.saveRegime(')===0)return ' data-lock="regimes"';/* G-07: Record and Save grey out under a colleague's regimes lock */
   if(o.indexOf('RG.addPartner(')===0||o.indexOf('RG.removePartner(')===0)return ' data-lock="assessmentBattery"';/* 1.1's partner rows belong to the Assessment Battery section */
   /* G-02 (3 Dec 2026): what opens or changes a Manage & Monitor card greys out, with the lock line, while a colleague is in the register */
   if(/^RG\.(openCeremonyEditor|toggleEscalate|dismissRisk|reclassifyRisk|openActCard|editActCard|openMgNote|editMgPlanCard|editMgEmCard|editMnEmCard|editIndCard|openMnPlanEdit|pfAdd[A-Za-z]+)\(/.test(o))return ' data-lock="risks"';
@@ -5714,7 +5715,15 @@
     var r=(data.risks||[]).find(function(x){return x.id===id});if(!r)continue;var s=rapidDraftOf(r);if(!s)continue;
     if((+s.L||0)!==(+r.litL||0)||(+s.I||0)!==(+r.litI||0)||(+s.T||0)!==(+r.litT||0))return true}
     return false}
-  function lockStillWanted(rk){return rk==='risks'&&rapidDraftOpen()}
+  /* G-07 (3 Dec 2026): an open regime whose boxes hold what is not stored yet (a scoping judgment not recorded, or the
+     register entry's summary, link, owner or revisit not saved) keeps the regimes lock while it is on the page. The lock
+     went ~4 s after the cursor left the boxes; a colleague then recorded their judgment, the first person's screen took
+     it over their own unrecorded one, and their Record stored the colleague's judgment under their own name. Merely
+     having a regime open holds nothing. */
+  function regDraftOpen(){var id=UI.regOpen;if(!id)return false;var g=(data.regimes||[]).find(function(x){return x.id===id});if(!g)return false;var sc=g.scoping||{};
+    var diff=function(eid,v){var e=document.getElementById(eid);return !!e&&String(e.value||'')!==String(v||'')};
+    return diff('rg_judgment',sc.judgment)||diff('rg_reason',sc.reason)||diff('rg_summary',g.summary)||diff('rg_link',g.link)||diff('rg_owner',g.owner)||diff('rg_revisit',g.revisit)}
+  function lockStillWanted(rk){return (rk==='risks'&&rapidDraftOpen())||(rk==='regimes'&&regDraftOpen())}
   /* A draft holds only against the score it was started from. Left on the page and come back to after a colleague
      re-scored the risk, it showed the old draft over their stored score, Confirm live, and would have saved over it
      (G-01 re-run, 3 Dec 2026). Once the stored score has changed under it, the draft goes and the stored score shows. */

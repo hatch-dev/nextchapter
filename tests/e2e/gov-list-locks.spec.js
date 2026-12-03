@@ -346,3 +346,36 @@ test('G-06: a decision being made on 2.5 (Advance or Defer) keeps a colleague fr
   await page.locator('.modal').getByRole('button', { name: 'Yes', exact: true }).click();
   await expect.poll(async () => { const r = ((await serverValue(page, 'ai-governance', 'risks')) || []).find((x) => x.id === id) || {}; return (r.selection || {}).decision + ' ' + (r.history || []).filter((h) => h.kind === 'selection').length; }, { timeout: 20_000 }).toBe('advance 0');
 });
+
+test('G-07: a scoping judgment not yet recorded keeps a colleague out of the regime until it is recorded', async ({ page, otherDevice, account }) => {
+  test.setTimeout(240_000);
+  await signIn(page, GOVERNANCE, account);
+  await signIn(otherDevice, GOVERNANCE, account);
+  const gid = 'reg-g07-' + Date.now().toString(36);
+  await page.evaluate((g) => { data.regimes = (data.regimes || []).concat([{ id: g, name: 'Scoping race regime', type: 'regulation', summary: '', obligations: [] }]); saveData(); }, gid);
+  await expect.poll(async () => ((await serverValue(page, 'ai-governance', 'regimes')) || []).some((g) => g.id === gid), { timeout: 20_000 }).toBe(true);
+  for (const p of [page, otherDevice]) {
+    await expect.poll(() => p.evaluate((g) => (data.regimes || []).some((x) => x.id === g), gid), { timeout: 30_000 }).toBe(true);
+    await openStep(p, '2.4');
+    await p.evaluate((g) => { UI.regOpen = g; render(); }, gid);
+    await expect(p.locator('#rg_reason')).toBeVisible({ timeout: 30_000 });
+  }
+  const record = (p) => p.getByRole('button', { name: 'Record the scoping judgment' }).first();
+  // A picks a judgment, writes a reason, and leaves the boxes without recording.
+  await page.locator('#rg_judgment').selectOption('investigate');
+  await page.locator('#rg_reason').fill('Unclear whether our QC counts');
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await expect(otherDevice.locator('#rg_reason')).toBeDisabled({ timeout: 30_000 });
+  await expect(record(otherDevice)).toBeDisabled();
+  // Well past the old ~4 s release: still A's; a forced Record from B is refused by name.
+  await page.waitForTimeout(10000);
+  await expect(otherDevice.locator('#rg_reason')).toBeDisabled();
+  const said = alerts(otherDevice);
+  await otherDevice.evaluate((g) => RG.setScoping(g), gid);
+  expect(said.join(' | ')).toMatch(/is editing/);
+  await expect(page.locator('#rg_reason')).toHaveValue('Unclear whether our QC counts');
+  // A records: the judgment on the record is A's own, and B is back in.
+  await record(page).click();
+  await expect.poll(async () => { const g = ((await serverValue(page, 'ai-governance', 'regimes')) || []).find((x) => x.id === gid) || {}; return JSON.stringify([(g.scoping || {}).judgment, (g.scoping || {}).reason]); }, { timeout: 20_000 }).toBe(JSON.stringify(['investigate', 'Unclear whether our QC counts']));
+  await expect(otherDevice.locator('#rg_reason')).toBeEnabled({ timeout: 30_000 });
+});
