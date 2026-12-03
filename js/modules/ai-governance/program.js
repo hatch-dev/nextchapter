@@ -3200,6 +3200,8 @@
   if(o.indexOf('RG.openSysForm(')===0||o.indexOf('RG.editSystem(')===0)return ' data-lock="systems"';
   if(o.indexOf('RG.toggleRegAdd(')===0&&!UI.regAdd)return ' data-lock="regimes"';
   if(o.indexOf('RG.addPartner(')===0||o.indexOf('RG.removePartner(')===0)return ' data-lock="assessmentBattery"';/* 1.1's partner rows belong to the Assessment Battery section */
+  /* G-02 (3 Dec 2026): what opens or changes a Manage & Monitor card greys out, with the lock line, while a colleague is in the register */
+  if(/^RG\.(toggleEscalate|dismissRisk|reclassifyRisk|openActCard|editActCard|openMgNote|editMgPlanCard|editMgEmCard|editMnEmCard|editIndCard|openMnPlanEdit|pfAdd[A-Za-z]+)\(/.test(o))return ' data-lock="risks"';
   return ''}
 
   function btnAdd(label,onclick,variant,style){var st=_btnKeep(style);return'<button'+_opensList(onclick)+' class="btn add'+(variant?' '+variant:'')+'" onclick="'+esc(onclick||'')+'" style="'+st+'">'+label+'</button>'}
@@ -5952,7 +5954,7 @@
   var due=(last||r.monitorPlan.at||Date.now())+per*86400000;
   return lastTxt+' \u00b7 '+(last?'Next check due: ':'First check due: ')+fmt(due)}
 
-  function pfGhost(label,onclick){return '<div onclick="'+onclick+'" style="cursor:pointer;flex:1 1 190px;min-width:170px;max-width:260px;padding:14px;border-radius:8px;border:2px dashed rgba(var(--fg-rgb),.28);color:var(--text-faint);display:flex;align-items:center;justify-content:center;font-size:12px;background:transparent">'+label+'</div>'}
+  function pfGhost(label,onclick){return '<div'+_opensList(onclick)+' onclick="'+onclick+'" style="cursor:pointer;flex:1 1 190px;min-width:170px;max-width:260px;padding:14px;border-radius:8px;border:2px dashed rgba(var(--fg-rgb),.28);color:var(--text-faint);display:flex;align-items:center;justify-content:center;font-size:12px;background:transparent">'+label+'</div>'}
 
   function _emCardForm(d,pre,fw,saveCall,cancelCall,color,removeCall){var n=d.n||0;
   var b='<div data-lock-hold="risks" style="padding:12px;border:1px solid '+color+'40;margin:0 0 12px">';

@@ -253,7 +253,9 @@ test('G-02/G-03/G-04: a management plan being written keeps a colleague from esc
   await otherDevice.locator('body').click({ position: { x: 5, y: 5 } });
   // A's Escalate is refused by name and opens no form; a forced save is refused too.
   await page.waitForTimeout(6000);
-  await page.getByRole('button', { name: 'Escalate', exact: true }).first().click();
+  await expect(page.getByRole('button', { name: 'Escalate', exact: true }).first()).toBeDisabled({ timeout: 30_000 });
+  await expect(page.locator('div[onclick*="pfAddMgPlan"]').first()).toHaveAttribute('data-collab-locked', '1');
+  await page.evaluate((rid) => RG.toggleEscalate(rid), id);   // a click that got there before the button greyed out
   await expect.poll(() => said.join(' | '), { timeout: 10_000 }).toMatch(/is editing/);
   await expect(page.locator('#esc_what')).toHaveCount(0);
   // Well past the old release: B's card is still there, still B's.
