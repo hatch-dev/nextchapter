@@ -199,6 +199,23 @@ test('Pipeline 3.2 (P-10): two people adopting the same legacy item at once add 
   await page.evaluate((n) => { const j = data.ideas.findIndex((x) => x && x.name === n); if (j === data.ideas.length - 1) { data.ideas.pop(); ['selected', 'expSelected'].forEach((c) => { if (Array.isArray(data[c])) data[c] = data[c].filter((x) => x !== j); }); if (data.projects) delete data.projects[j]; } data.audit = data.audit.filter((x) => !(x && x.name === n)); saveData(); }, NAME);
 });
 
+test('Pipeline (P-11): reviving a killed project puts back the status it had', async ({ page, account }) => {
+  test.setTimeout(120_000);
+  await signIn(page, PL, account);
+  await openStep(page, '4.4');
+  page.on('dialog', (d) => d.accept().catch(() => {}));
+  const out = await page.evaluate(() => {
+    data.tracking = data.tracking || {};
+    data.tracking[960] = { status: 'paused' }; data.tracking[961] = { status: 'running' };
+    fldSave('trk_960_status', 'killed'); const k1 = data.tracking[960].status; reviveProject(960); const r1 = data.tracking[960].status;
+    setReviewDecision(961, 'sell'); const k2 = data.tracking[961].status; UI._revCyc = null; Collab.release('review'); reviveReviewItem(961); const r2 = data.tracking[961].status;
+    const left = [data.tracking[960].preKill, data.tracking[961].preKill];
+    delete data.tracking[960]; delete data.tracking[961]; if (data.review && data.review.items) delete data.review.items[961]; saveData();
+    return [k1, r1, k2, r2, left];
+  });
+  expect(out).toEqual(['killed', 'paused', 'killed', 'running', [undefined, undefined]]);
+});
+
 test('Executive Readiness 5.1: while a colleague adds a role, the chart\'s buttons are greyed out and a saved state is refused', async ({ page: a, otherDevice: b, account }) => {
   test.setTimeout(150_000);
   await signIn(a, ER, account);
