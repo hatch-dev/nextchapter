@@ -84,3 +84,54 @@ test('"+ Add an API" on 2.3: the register is the adder\'s while the new card is 
   await expect(addB).toBeEnabled({ timeout: 30_000 });
   expect(await otherDevice.evaluate(() => (data.integrations || []).some((c) => c.name === 'Sneaked in'))).toBe(false);
 });
+
+test('Architecture 3.2 (AR-04): a fix and a new failure logged at the same time both stay, and the newer one decides', async ({ page, otherDevice, account }) => {
+  test.setTimeout(150_000);
+  await signIn(page, ARCH, account);
+  await signIn(otherDevice, ARCH, account);
+  await openStep(page, '3.2');
+  await openStep(otherDevice, '3.2');
+  page.on('dialog', (d) => d.accept().catch(() => {})); otherDevice.on('dialog', (d) => d.accept().catch(() => {}));
+  const rec = () => serverValue(page, 'ai-architecture', 'securityTests.0');
+  // an open item: the first area failed, its remediation not done
+  await page.evaluate(() => { data.securityTests = data.securityTests || []; data.securityTests[0] = { status: 'Fail', findings: 'Shared service key', severity: 'Critical' }; Store.commit('securityTests'); saveData(); });
+  await expect.poll(async () => ((await rec()) || {}).status, { timeout: 30_000 }).toBe('Fail');
+  await expect.poll(() => otherDevice.evaluate(() => ((data.securityTests || [])[0] || {}).status), { timeout: 30_000 }).toBe('Fail');
+  await page.waitForTimeout(13_000);
+  // B marks it fixed; a moment later A logs a new failure for the same area (neither page has the other's change yet)
+  await otherDevice.evaluate(() => ARC.fldSave('sec_remStatus_0', 'Done'));
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { data.securityTests[0].findings = 'The key came back after rotation'; ARC.logNewFailure('sec', '0'); });
+  await expect.poll(async () => (((await rec()) || {}).history || []).map((e) => e.kind).sort().join(','), { timeout: 30_000 }).toBe('failed,fixed');
+  await expect.poll(() => otherDevice.evaluate(() => ARC.remStatusOf((data.securityTests || [])[0])), { timeout: 30_000 }).toBe('');
+  expect(await page.evaluate(() => ARC.remStatusOf((data.securityTests || [])[0]))).toBe('');
+  // marking it fixed again afterwards closes it, with a third entry
+  await page.waitForTimeout(13_000);
+  await otherDevice.evaluate(() => ARC.fldSave('sec_remStatus_0', 'Done'));
+  await expect.poll(async () => { const t = (await rec()) || {}; return (t.history || []).length + ':' + t.remStatus; }, { timeout: 30_000 }).toBe('3:Done');
+  await expect.poll(() => page.evaluate(() => ARC.remStatusOf((data.securityTests || [])[0])), { timeout: 30_000 }).toBe('Done');
+  await page.evaluate(() => { data.securityTests[0] = {}; Store.commit('securityTests'); saveData(); });
+});
+
+test('Architecture 1.2 (AR-05): one person at a time sets the Review Board grid, and an activity keeps one Accountable person', async ({ page, otherDevice, account }) => {
+  test.setTimeout(150_000);
+  await signIn(page, ARCH, account);
+  await signIn(otherDevice, ARCH, account);
+  await openStep(page, '1.2');
+  await openStep(otherDevice, '1.2');
+  const saidB = []; otherDevice.on('dialog', (d) => { saidB.push(d.message()); d.accept().catch(() => {}); });
+  const saidA = []; page.on('dialog', (d) => { saidA.push(d.message()); d.accept().catch(() => {}); });
+  const row = async () => { const g = ((await serverValue(page, 'ai-architecture', 'rbRaci')) || {}).grid || {}; return Object.keys(g).filter((k) => k.indexOf('ar05_') === 0 && g[k]).sort().map((k) => k.slice(5) + ':' + g[k]).join(' '); };
+  await page.evaluate(() => { ARC.rbEnsure ? ARC.rbEnsure() : null; data.rbRaci = data.rbRaci || { activities: [], grid: {} }; data.rbRaci.activities = (data.rbRaci.activities || []).filter((a) => a.id !== 'ar05').concat([{ id: 'ar05', name: 'AR-05 activity' }]); data.rbRaci.grid = data.rbRaci.grid || {}; data.rbRaci.grid.ar05_x = 'A'; data.rbRaci.grid.ar05_y = 'R'; Store.commit('rbRaci'); saveData(); });
+  await expect.poll(row, { timeout: 30_000 }).toBe('x:A y:R');
+  await expect.poll(() => otherDevice.evaluate(() => (((data.rbRaci || {}).grid) || {}).ar05_x || ''), { timeout: 30_000 }).toBe('A');
+  // A moves y on to Accountable (asked, and accepts); B, a moment later, is told A is in the grid
+  await page.evaluate(() => ARC.rbCycle('ar05', 'y'));
+  await expect.poll(() => page.evaluate(() => data.rbRaci.grid.ar05_y), { timeout: 15_000 }).toBe('A');
+  await otherDevice.evaluate(() => ARC.rbCycle('ar05', 'z'));
+  await expect.poll(() => saidB.join(' | '), { timeout: 15_000 }).toMatch(/is editing the Review Board grid/);
+  expect(saidA.join(' | ')).toMatch(/one Accountable person/);
+  await expect.poll(row, { timeout: 30_000 }).toBe('x:R y:A');
+  // tidy
+  await page.evaluate(() => { data.rbRaci.activities = data.rbRaci.activities.filter((a) => a.id !== 'ar05'); Object.keys(data.rbRaci.grid).forEach((k) => { if (k.indexOf('ar05_') === 0) delete data.rbRaci.grid[k]; }); Store.commit('rbRaci'); saveData(); });
+});

@@ -878,7 +878,7 @@ var Store = (function () {
     return true;
   }
   function rowsAligned(b, d) {
-    if (!b.length || !idRows(b) || !idRows(d)) return false;
+    if (!idRows(b) || !idRows(d) || !d.length) return false;   /* AR-04: an empty list too, so two people adding the first rows both keep theirs */
     var inB = {}, inD = {}; b.forEach(function (r) { inB[String(r.id)] = 1; }); d.forEach(function (r) { inD[String(r.id)] = 1; });
     var cb = b.map(function (r) { return String(r.id); }).filter(function (k) { return inD[k]; });
     var dk = d.map(function (r) { return String(r.id); }), cd = dk.filter(function (k) { return inB[k]; });
@@ -897,10 +897,10 @@ var Store = (function () {
         if (has(x, k) && deepEq(was, now)) return;
         if (now === undefined) { if (has(x, k)) paths.push({ at: here, gone: 1 }); return; }   // JSON carries no undefined
         if (isPlainObj(now) && Object.keys(now).length && here.length < PATH_DEPTH && (isPlainObj(was) || was === undefined)) { walk(was || {}, now, here); return; }
-        if (Array.isArray(now) && Array.isArray(was) && here.length < PATH_DEPTH && rowsAligned(was, now)) {
-          var byId = {}, nowIds = {}; was.forEach(function (r) { byId[String(r.id)] = r; });
+        if (Array.isArray(now) && (Array.isArray(was) || was === undefined) && here.length < PATH_DEPTH && rowsAligned(was || [], now)) {
+          var byId = {}, nowIds = {}; (was || []).forEach(function (r) { byId[String(r.id)] = r; });
           now.forEach(function (r) { var id = String(r.id); nowIds[id] = 1; if (!has(byId, id)) paths.push({ at: here.concat(ROW + id), v: r }); else if (!deepEq(byId[id], r)) walk(byId[id], r, here.concat(ROW + id)); });
-          was.forEach(function (r) { var id = String(r.id); if (!nowIds[id]) paths.push({ at: here.concat(ROW + id), gone: 1 }); });
+          (was || []).forEach(function (r) { var id = String(r.id); if (!nowIds[id]) paths.push({ at: here.concat(ROW + id), gone: 1 }); });
           return;
         }
         paths.push({ at: here, v: now });
@@ -948,7 +948,7 @@ var Store = (function () {
           if (isRow(seg)) { if (!Array.isArray(cur)) return; j = rowIndex(cur, seg); if (j < 0) return; cur = cur[j]; continue; }   /* a row someone removed: dropped */
           var rowNext = isRow(p.at[i + 1]);
           if (!isPlainObj(cur)) return;
-          if (!has(cur, seg) || (rowNext ? !Array.isArray(cur[seg]) : !isPlainObj(cur[seg]))) { if (p.gone || rowNext) return; cur[seg] = {}; }
+          if (!has(cur, seg) || (rowNext ? !Array.isArray(cur[seg]) : !isPlainObj(cur[seg]))) { if (p.gone) return; if (rowNext) { if (i + 1 !== n || has(cur, seg)) return; cur[seg] = []; } else cur[seg] = {}; }   /* AR-04: a row set into a list not there yet starts the list */
           cur = cur[seg];
         }
         seg = p.at[n];
@@ -2795,7 +2795,8 @@ var Collab = (function () {
        written in the meantime: their text was replaced by a stranger's four letters. Put back, nothing is sent. */
     var before = null; try { before = Store.recordGet(rk); } catch (e) { }
     delete _letGo[rk];
-    L[rk] = { id: me(), sid: sid(), name: u.name || 'Someone', at: Date.now() };
+    var _ok = !!(L[rk] && L[rk].sid === sid() && L[rk].ok);   /* AR-05: a lock the server has already granted stays marked so */
+    L[rk] = { id: me(), sid: sid(), name: u.name || 'Someone', at: Date.now(), ok: _ok };
     write(L);
     post('/workspace/locks/claim', { sections: [rk] }).then(function (d) {
       if (!d || !d.locks || !d.locks.length) return;
@@ -2804,6 +2805,7 @@ var Collab = (function () {
          since the last one, and typing on from the older text put theirs back (P-38, 25 Nov 2026). */
       if (got.mine) {
         if (_letGo[rk]) { post('/workspace/locks/release', { sections: [rk] }); return; }   /* A-05: let go of while the claim was on its way */
+        try { var _L2 = read(); if (_L2[rk] && _L2[rk].sid === sid()) { _L2[rk].ok = true; write(_L2); } } catch (e) { }   /* AR-05: the server says ours */
         try { Store.checkRemote(); } catch (e) { } return;
       }
       _cache[rk] = { id: got.user, sid: 'other:' + (got.user || '') + ':' + (got.tab || ''), name: got.name || 'Someone', at: Date.now() };   /* Sweep 4R item 4: possibly this person's other tab */
@@ -2829,10 +2831,11 @@ var Collab = (function () {
     rk = lockScope(rk);
     if (SAMPLE_MODE || !currentOrgId || !me() || !rk || !wire()) { acquire(rk); cb(true); return; }
     var h = holder(rk); if (h && h.sid !== sid()) { cb(false, h.name); return; }
+    if (h && h.sid === sid() && h.ok) { acquire(rk); cb(true); return; }   /* AR-05: already granted by the server (the next click in a row of them) */
     post('/workspace/locks/claim', { sections: [rk] }).then(function (d) {
       var got = d && d.locks && d.locks[0];
       if (!got) { cb(null); return; }
-      if (got.mine) { var L = read(), u = getCurrentUser() || {}; delete _letGo[rk]; L[rk] = { id: me(), sid: sid(), name: u.name || 'Someone', at: Date.now() }; write(L); cb(true); return; }
+      if (got.mine) { var L = read(), u = getCurrentUser() || {}; delete _letGo[rk]; L[rk] = { id: me(), sid: sid(), name: u.name || 'Someone', at: Date.now(), ok: true }; write(L); cb(true); return; }
       _cache[rk] = { id: got.user, sid: 'other:' + (got.user || '') + ':' + (got.tab || ''), name: got.name || 'Someone', at: Date.now() };
       try { if (typeof applyLockUI === 'function') applyLockUI(true); } catch (e) { }
       cb(false, got.name || 'Another member');

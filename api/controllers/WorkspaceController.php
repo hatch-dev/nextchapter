@@ -945,8 +945,14 @@ class WorkspaceController extends Controller
         if (!is_object($node)) { return; }
         $rowNext = is_string($at[0]) && $at[0] !== '' && $at[0][0] === "\x01";
         if (!isset($node->{$k}) || ($rowNext ? !is_array($node->{$k}) : !is_object($node->{$k}))) {
-            if ($p['gone'] || $rowNext) { return; }
-            $node->{$k} = new \stdClass();
+            if ($p['gone']) { return; }
+            if ($rowNext) {
+                /* AR-04: a row set into a list that is not there yet starts the list; anything deeper into a missing row is dropped */
+                if (count($at) !== 1 || isset($node->{$k})) { return; }
+                $node->{$k} = [];
+            } else {
+                $node->{$k} = new \stdClass();
+            }
         }
         self::layPath($node->{$k}, $at, $p);
     }
