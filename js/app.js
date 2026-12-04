@@ -7077,7 +7077,7 @@ function progKillConfirm(i) {
   if (dv || costNum(av)) { if (!data.capital) data.capital = {}; if (!data.capital.killRows) data.capital.killRows = []; var nm = ((data.ideas || [])[i] || {}).name || ('Item ' + i); data.capital.killRows.push({ d: (dv || 'Wind-down') + ' \u2013 ' + nm, a: av }); Store.commit('capital') }
   UI.expanded['kp' + i] = false; fldSave('trk_' + i + '_status', 'killed');
   /* accounting rule (ruled July 9): the kill click never converts unspent money to spent - killSunkIds freezes on the PRE-decision entered set, then the gate record is written */
-  if (typeof kp === 'string') { var r = bpRows(i, 'dev').filter(function (x) { return x && x.id === kp })[0]; if (r) { r.gateDec = 'kill'; r.gateAt = Date.now(); Store.commit('budgetPlans', i); render() } } if (UI.reviewSellPending === i) { delete UI.reviewSellPending; if (!data.review) data.review = {}; if (!data.review.items) data.review.items = {}; if (!data.review.items[i]) data.review.items[i] = {}; data.review.items[i].decision = 'sell'; saveData() }
+  if (typeof kp === 'string') { var r = bpRows(i, 'dev').filter(function (x) { return x && x.id === kp })[0]; if (r) { r.gateDec = 'kill'; r.gateAt = Date.now(); Store.commit('budgetPlans', i); render() } } if (UI.reviewSellPending === i) { delete UI.reviewSellPending; if (!data.review) data.review = {}; if (!data.review.items) data.review.items = {}; if (!data.review.items[i]) data.review.items[i] = {}; data.review.items[i].decision = 'sell'; if (typeof reviewStamp === 'function') reviewStamp(i); saveData() }
 }
 function renderOutExpbriefsFull(){
 var ideas=data.ideas||[],exp=data.experiments||{},exSel=data.expSelected||[],trk=data.tracking||{},stages=getStages();

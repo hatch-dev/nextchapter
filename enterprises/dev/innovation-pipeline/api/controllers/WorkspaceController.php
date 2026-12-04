@@ -429,6 +429,22 @@ class WorkspaceController extends Controller
                     else { unset($out->orgChart); }
                     $why['orgChart'] = 'Not saved: that would create a reporting loop. A colleague changed a reporting line at the same moment; the chart is shown as it now stands.';
                 }
+                /* P-07 (4 Dec 2026): a Pipeline review decision stamped for a review that has since been closed (its page
+                   had not yet heard of the close) is not laid over the new review: that item stays as stored, and the writer
+                   is told. The close itself clears what is left of the old review without a word. */
+                if ($module === 'pipeline' && isset($out->review) && is_object($out->review) && isset($out->review->items) && is_object($out->review->items)) {
+                    $cycles = $out->reviewCycles ?? ($stored->reviewCycles ?? []);
+                    $cur = isset($out->review->cycleNo) ? (int) $out->review->cycleNo : (is_array($cycles) ? count($cycles) : 0);
+                    $storedNo = ($stored !== null && isset($stored->review->cycleNo)) ? (int) $stored->review->cycleNo : null;
+                    $closing = isset($out->review->cycleNo) && $storedNo !== $cur;
+                    $was = ($stored !== null && isset($stored->review->items) && is_object($stored->review->items)) ? $stored->review->items : new \stdClass();
+                    $stale = static function ($it) use ($cur): bool { return is_object($it) && isset($it->cyc) && is_string($it->cyc) && (int) explode('@', $it->cyc)[0] !== $cur; };
+                    foreach (get_object_vars($out->review->items) as $k => $it) {
+                        if (!$stale($it)) { continue; }
+                        if (isset($was->$k) && !$stale($was->$k) && !$closing) { $out->review->items->$k = json_decode((string) json_encode($was->$k)); } else { unset($out->review->items->$k); }
+                        if (!$closing) { $why['review'] = 'Not saved: this review was closed by a colleague while you were deciding. The closed review is under Review History and a new review has started.'; }
+                    }
+                }
                 return $stored === null ? self::withAiDefaults($out, $module) : $out;
             }
         );

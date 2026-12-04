@@ -155,7 +155,7 @@ function renderReviewSurface() { /* shared review machinery – mounted at 4.4 (
   h += reviewSnapshotCard();
   h += fiscalHelpBox('44', 'review');
   var cyc = data.reviewCycles || []; var openH = !!UI.expanded.revHist;
-  h += '<div class="mb-4" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' + (Object.keys((rev.items || {})).length ? btn('\u21bb Close Review & Start New Cycle', 'closeReviewCycle()', 'bp', 'font-size:14px;padding:12px 22px') : '') + (cyc.length ? '<button class="btn-ghost pad-chip-sm" onclick="UI.expanded.revHist=!UI.expanded.revHist;render()">' + (openH ? '\u25be' : '\u25b8') + ' Review History (' + cyc.length + ')</button>' : '') + '</div>';
+  h += '<div class="mb-4" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">' + (Object.keys((rev.items || {})).length ? btn('\u21bb Close Review & Start New Cycle', 'closeReviewCycle()', 'bp', 'font-size:14px;padding:12px 22px').replace('<button ', '<button data-lock-show="review" ') : '') + (cyc.length ? '<button class="btn-ghost pad-chip-sm" onclick="UI.expanded.revHist=!UI.expanded.revHist;render()">' + (openH ? '\u25be' : '\u25b8') + ' Review History (' + cyc.length + ')</button>' : '') + '</div>';
   if (openH && cyc.length) { h += card(cyc.slice().reverse().map(function (c) { var it = c.review.items || {}; var b = 0, s = 0, ho = 0; Object.keys(it).forEach(function (k) { var d = it[k].decision; if (d === 'buy') b++; else if (d === 'sell') s++; else if (d === 'hold') ho++ }); return '<div style="padding:10px 0;border-bottom:1px solid rgba(var(--fg-rgb),.06)"><strong>' + fmtDate(c.at) + '</strong> <span class="t-faint-sm">(' + fmtQuarter(fyQuarterOf(new Date(c.at))) + ')</span> \u2013 ' + b + ' Buy \u00b7 ' + ho + ' Hold \u00b7 ' + s + ' Sell' + (c.review.nextCycle ? '<div class="t-faint-sm" style="margin-top:4px">Next cycle: ' + esc(c.review.nextCycle) + '</div>' : '') + '</div>' }).join(''), 'margin-bottom:16px') }
   h += card('<h3 class="h-sub-lg">Buy / Sell / Hold Analysis <span class="t-faint-sm" style="font-weight:400">(required)</span></h3>' + allItems.map(function (i) {
     var idea = ideas[i], tr = trk[i] || {}, ri = (rev.items || {})[i] || {}; var _in44 = exSel.indexOf(i) >= 0, _op44 = (data.launched || []).indexOf(i) >= 0, _dev44 = _in44 || _op44; var _pb44 = (data.portfolio || {})[i] || {}; var _ug44 = !_dev44 && !(_pb44.horizon && _pb44.risk && _pb44.reward); var _ng44 = !_dev44 && !_ug44 && (function () { var cx = data.capital || {}, bx = capBreaches([capAssumedExtra(i)]); return !!(bx.overCapMonth && !String(cx.reallocation || '').trim() && !String(cx.gapPlan || '').trim()) })(); /* exploration Buy gates on the ADVANCE criteria – portfolio position + capacity/funding plan – never on 3.4 contracts, which exploration items cannot have (Paul, July 7) */var _c44 = projCosts(i);
@@ -190,6 +190,7 @@ function renderStep44() {
   return h
 }
 function closeReviewCycle() {
+  if (lockBlocked('review')) return; takeLock('review'); /* P-06 (4 Dec 2026): not while a colleague is deciding - what they were typing went nowhere */
   if (!confirm('Close this quarterly review and start a new cycle? Scale decisions become launches; the closed review moves to history.')) return;
   var rev = data.review || {}; if (!data.launched) data.launched = [];
   Object.keys(rev.items || {}).forEach(function (k) {
@@ -198,11 +199,27 @@ function closeReviewCycle() {
     if (inDev) { if (data.launched.indexOf(bi) < 0) { data.launched.push(bi); if (!data.opsData) data.opsData = {}; if (!data.opsData[bi]) data.opsData[bi] = {}; if (!data.opsData[bi].launchConfirm) data.opsData[bi].launchConfirm = { at: Date.now(), by: '', note: 'Launched by quarterly review decision' } } }
     else { var pb = (data.portfolio || {})[bi] || {}; if (((data.projects || {})[bi] || {}).viable === true && pb.horizon && pb.risk && pb.reward) { if (!data.expSelected) data.expSelected = []; if (data.expSelected.indexOf(bi) < 0) { data.expSelected.push(bi); if (!data.projects[bi]) data.projects[bi] = {}; data.projects[bi].advancedAt = Date.now() } } }
   });
-  if (!data.reviewCycles) data.reviewCycles = []; data.reviewCycles.push({ at: Date.now(), review: JSON.parse(JSON.stringify(rev)) });
-  data.review = { items: {} }; data.capStale = true; Store.commit('review'); Store.commit('capStale'); render()
+  if (!data.reviewCycles) data.reviewCycles = []; var _cu = (typeof getCurrentUser === 'function' ? getCurrentUser() : null) || {}; data.reviewCycles.push({ at: Date.now(), by: _cu.name || '', review: JSON.parse(JSON.stringify(rev)) });
+  data.review = { items: {}, cycleNo: data.reviewCycles.length }; UI._revCyc = data.reviewCycles.length; UI._revCycAt = 0; data.capStale = true; Store.commit('review'); Store.commit('capStale'); render()
 }
+/* P-07 (4 Dec 2026): which review a decision belongs to. A review started by a close carries its number (cycleNo); an
+   older one is the number of reviews closed before it. Each decision is stamped with it (cyc = '<n>@<time>', new on
+   every press so it always travels), and the server drops a decision stamped for a review that has since been closed. */
+function reviewCycleNo() { var r = data.review || {}; return r.cycleNo != null ? r.cycleNo : (data.reviewCycles || []).length }
+function reviewClosedUnderYou() {
+  var cur = reviewCycleNo();
+  if (UI._revCyc != null && UI._revCyc !== cur && Date.now() - (UI._revCycAt || 0) < 1800000) {
+    UI._revCyc = cur; UI._revCycAt = 0;
+    var cs = data.reviewCycles || [], c = cs[cs.length - 1] || {}, at = '';
+    try { if (c.at) at = ' at ' + new Date(c.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) } catch (e) { }
+    try { alert((c.by || 'A colleague') + ' closed the review' + at + ' while you were deciding. Your change was not saved.\n\nThe closed review is under Review History and a new review has started \u2013 press again to decide in it.') } catch (e) { }
+    render(); return true
+  }
+  return false
+}
+function reviewStamp(i) { UI._revCyc = reviewCycleNo(); UI._revCycAt = Date.now(); if (data.review && data.review.items && data.review.items[i]) data.review.items[i].cyc = UI._revCyc + '@' + Date.now() }
 function setReviewDecision(i, d) {
-  if (lockBlocked('review') || lockBlocked('tracking::' + i)) return; takeLock('review'); /* P-04 (3 Dec 2026): a decision being made is held for the click's 12 s, so a colleague cannot flip it straight back */ if (!data.review) data.review = {}; if (!data.review.items) data.review.items = {}; if (!data.review.items[i]) data.review.items[i] = {};
+  if (reviewClosedUnderYou()) return; if (lockBlocked('review') || lockBlocked('tracking::' + i)) return; takeLock('review'); /* P-04 (3 Dec 2026): a decision being made is held for the click's 12 s, so a colleague cannot flip it straight back */ if (!data.review) data.review = {}; if (!data.review.items) data.review.items = {}; if (!data.review.items[i]) data.review.items[i] = {}; reviewStamp(i);
   if (data.review.items[i].decision === d) {
     delete data.review.items[i].decision; /* clicking the active decision unclicks it (Paul, July 7) */
     if (!data.tracking) data.tracking = {}; if (!data.tracking[i]) data.tracking[i] = {};
@@ -212,5 +229,5 @@ function setReviewDecision(i, d) {
   if (d === 'sell' && (data.expSelected || []).indexOf(i) >= 0 && (data.launched || []).indexOf(i) < 0 && (((data.tracking || {})[i]) || {}).status !== 'killed') { UI.expanded['rv' + i] = true; UI.expanded['kp' + i] = true; UI.reviewSellPending = i; render(); return } /* dev items get the kill confirm panel – parity with the portfolio (Paul, July 7); the decision records on confirm */
   data.review.items[i].decision = d; if (!data.tracking) data.tracking = {}; if (!data.tracking[i]) data.tracking[i] = {}; if (d === 'sell') { data.tracking[i].status = 'killed'; stampKill(i); data.capStale = true } else if (data.tracking[i].status === 'killed') { data.tracking[i].status = ''; if (data.tracking[i].killSunkIds) delete data.tracking[i].killSunkIds } saveData(); render()
 }
-function reviveReviewItem(i) { if (lockBlocked('review') || lockBlocked('tracking::' + i)) return; takeLock('review'); if (!data.review) data.review = {}; if (!data.review.items) data.review.items = {}; if (!data.review.items[i]) data.review.items[i] = {}; if (data.review.items[i].decision === 'sell') delete data.review.items[i].decision;/* Revive replaces Sell on killed projects (Paul, July 10) */if (!data.tracking) data.tracking = {}; if (!data.tracking[i]) data.tracking[i] = {}; if (data.tracking[i].status === 'killed') { data.tracking[i].status = ''; if (data.tracking[i].killSunkIds) delete data.tracking[i].killSunkIds; data.capStale = true } saveData(); render() }
+function reviveReviewItem(i) { if (reviewClosedUnderYou()) return; if (lockBlocked('review') || lockBlocked('tracking::' + i)) return; takeLock('review'); if (!data.review) data.review = {}; if (!data.review.items) data.review.items = {}; if (!data.review.items[i]) data.review.items[i] = {}; reviewStamp(i); if (data.review.items[i].decision === 'sell') delete data.review.items[i].decision;/* Revive replaces Sell on killed projects (Paul, July 10) */if (!data.tracking) data.tracking = {}; if (!data.tracking[i]) data.tracking[i] = {}; if (data.tracking[i].status === 'killed') { data.tracking[i].status = ''; if (data.tracking[i].killSunkIds) delete data.tracking[i].killSunkIds; data.capStale = true } saveData(); render() }
 function saveDone44() { if (!confirmStepDone('4.4')) return; if (!data.review) data.review = {}; if (!Collab.lockedByOther('review')) ['newOpportunities', 'balance', 'worked', 'didnt', 'nextCycle'].forEach(function (f) { var e = $('rev_' + f); if (e) data.review[f] = e.value }); if (!data.review.items) data.review.items = {}; var allItems = (data.expSelected || []).concat((data.launched || []).filter(function (i) { return (data.expSelected || []).indexOf(i) < 0 })).concat((data.selected || []).filter(function (i) { return (data.expSelected || []).indexOf(i) < 0 && (data.launched || []).indexOf(i) < 0 && (data.projects || {})[i] && (data.projects || {})[i].viable === true })); allItems.forEach(function (i) { if (!data.review.items[i]) data.review.items[i] = {}; var e = $('rev_' + i + '_rationale'); if (e) data.review.items[i].rationale = e.value }); if (!data.completedSteps) data.completedSteps = {}; data.completedSteps['4.4'] = true; stampStepDone('4.4'); saveData(); render() }

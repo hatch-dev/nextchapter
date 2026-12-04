@@ -92,6 +92,39 @@ test('Pipeline 4.4 (P-04): pressing Buy / Sell / Hold holds the review, so a col
   await expect.poll(async () => (((await serverValue(page, 'pipeline', 'review')) || {}).items || {})[0]?.decision, { timeout: 20_000 }).toBe('buy');
 });
 
+test('Pipeline 4.4 (P-06, P-07): the review cannot be closed over a colleague, and a decision for a closed review is refused with a message', async ({ page, otherDevice, account }) => {
+  test.setTimeout(180_000);
+  await signIn(page, PL, account);
+  await signIn(otherDevice, PL, account);
+  const saidA = []; page.on('dialog', (d) => { saidA.push(d.message()); d.accept().catch(() => {}); });
+  const saidB = alerts(otherDevice);
+  await openStep(page, '4.4');
+  await otherDevice.evaluate(() => go('review'));
+  await expect.poll(() => otherDevice.evaluate(() => typeof setReviewDecision === 'function')).toBe(true);
+  const cycles0 = ((await serverValue(page, 'pipeline', 'reviewCycles')) || []).length;
+  // B is deciding: A's close is refused by name
+  await otherDevice.evaluate(() => { const it = ((data.review || {}).items || {})[0]; setReviewDecision(0, it && it.decision === 'hold' ? 'buy' : 'hold'); });
+  await expect.poll(() => page.evaluate(() => !!Collab.lockedByOther('review')), { timeout: 30_000 }).toBe(true);
+  await page.evaluate(() => closeReviewCycle());
+  expect(saidA.join(' | ')).toMatch(/is editing/);
+  expect(((await serverValue(page, 'pipeline', 'reviewCycles')) || []).length).toBe(cycles0);
+  // once B's hold has run out, A closes
+  await expect.poll(() => page.evaluate(() => !Collab.lockedByOther('review')), { timeout: 60_000 }).toBe(true);
+  await page.evaluate(() => closeReviewCycle());
+  await expect.poll(async () => ((await serverValue(page, 'pipeline', 'reviewCycles')) || []).length, { timeout: 20_000 }).toBe(cycles0 + 1);
+  await expect.poll(() => otherDevice.evaluate(() => (data.reviewCycles || []).length), { timeout: 30_000 }).toBe(cycles0 + 1);
+  // B's next decision is refused with a message
+  await otherDevice.evaluate(() => setReviewDecision(0, 'hold'));
+  expect(saidB.join(' | ')).toMatch(/closed the review/);
+  await otherDevice.waitForTimeout(2_000);
+  expect(Object.keys((((await serverValue(page, 'pipeline', 'review')) || {}).items) || {})).toEqual([]);
+  // a page that had not yet heard of the close: the server drops its decision and says why
+  saidB.length = 0;
+  await otherDevice.evaluate(() => { data.review.items[5] = { decision: 'hold', cyc: (reviewCycleNo() - 1) + '@' + Date.now() }; saveData(); });
+  await expect.poll(() => saidB.join(' | '), { timeout: 30_000 }).toMatch(/review was closed by a colleague/);
+  expect(Object.keys((((await serverValue(page, 'pipeline', 'review')) || {}).items) || {})).toEqual([]);
+});
+
 test('Executive Readiness 5.1: while a colleague adds a role, the chart\'s buttons are greyed out and a saved state is refused', async ({ page: a, otherDevice: b, account }) => {
   test.setTimeout(150_000);
   await signIn(a, ER, account);
