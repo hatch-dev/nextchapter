@@ -350,6 +350,16 @@ class WorkspaceController extends Controller
                     $records[$key] = ['paths' => self::pathsFrom($delta->paths)];
                     continue;
                 }
+                /* A list of ids as the ids added and removed (js/app.js memberDelta, P-08): { members: { add: [id], remove: [id] } }. */
+                if (isset($delta->members) && is_object($delta->members)) {
+                    $ids = static function ($v): array {
+                        $v = is_array($v) ? $v : [];
+                        foreach ($v as $x) { if (!is_int($x) && !is_string($x) && !is_float($x)) { Response::validationError(['records' => ['A list change could not be read.']]); } }
+                        return array_values($v);
+                    };
+                    $records[$key] = ['members' => ['add' => $ids($delta->members->add ?? []), 'remove' => $ids($delta->members->remove ?? [])]];
+                    continue;
+                }
                 /* A list whose rows have no id, by place (js/app.js rowDelta, P-37): { rows: { set: [{ i, paths }], add: [row] } }. */
                 if (isset($delta->rows) && is_object($delta->rows)) {
                     $set = [];
@@ -812,6 +822,14 @@ class WorkspaceController extends Controller
             /* An object section's values, each laid on it as stored now (P-32). */
             if (isset($delta['paths'])) {
                 $out->$key = self::withPaths(($stored !== null && isset($stored->$key) && is_object($stored->$key)) ? $stored->$key : new \stdClass(), $delta['paths']);
+                continue;
+            }
+            /* A list of ids: those removed go, those added join the end unless already there (P-08). */
+            if (isset($delta['members'])) {
+                $list = ($stored !== null && isset($stored->$key) && is_array($stored->$key)) ? $stored->$key : [];
+                $list = array_values(array_filter($list, static fn($x): bool => !in_array($x, $delta['members']['remove'], true)));
+                foreach ($delta['members']['add'] as $x) { if (!in_array($x, $list, true)) { $list[] = $x; } }
+                $out->$key = $list;
                 continue;
             }
             /* A list without ids: the rows named change where they stand, and the rest are added at the end (P-37). */

@@ -125,6 +125,30 @@ test('Pipeline 4.4 (P-06, P-07): the review cannot be closed over a colleague, a
   expect(Object.keys((((await serverValue(page, 'pipeline', 'review')) || {}).items) || {})).toEqual([]);
 });
 
+test('Pipeline (P-08): two projects advanced in the same second both stay in Development, and only one advance runs at a time', async ({ page, otherDevice, account }) => {
+  test.setTimeout(150_000);
+  await signIn(page, PL, account);
+  await signIn(otherDevice, PL, account);
+  await openStep(page, '3.3');
+  await openStep(otherDevice, '3.3');
+  // the list goes as what was added: both additions survive
+  await Promise.all([
+    page.evaluate(() => { data.expSelected = (data.expSelected || []).filter((x) => x !== 901 && x !== 902); data.expSelected.push(901); saveData(); }),
+    otherDevice.evaluate(() => { data.expSelected = (data.expSelected || []).filter((x) => x !== 901 && x !== 902); data.expSelected.push(902); saveData(); }),
+  ]);
+  await expect.poll(async () => { const l = (await serverValue(page, 'pipeline', 'expSelected')) || []; return [l.includes(901), l.includes(902)]; }, { timeout: 30_000 }).toEqual([true, true]);
+  // the advance waits for the server: the second claim in the same moment is refused
+  const first = await page.evaluate(() => new Promise((r) => Collab.claim('expSelected', (ok) => r(ok))));
+  const second = await otherDevice.evaluate(() => new Promise((r) => Collab.claim('expSelected', (ok, who) => r([ok, who]))));
+  expect(first).toBe(true);
+  expect(second[0]).toBe(false);
+  // tidy: take the two test ids back out
+  await page.evaluate(() => Collab.release('expSelected'));
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => { data.expSelected = (data.expSelected || []).filter((x) => x !== 901 && x !== 902); saveData(); });
+  await expect.poll(async () => ((await serverValue(page, 'pipeline', 'expSelected')) || []).filter((x) => x === 901 || x === 902).length, { timeout: 30_000 }).toBe(0);
+});
+
 test('Executive Readiness 5.1: while a colleague adds a role, the chart\'s buttons are greyed out and a saved state is refused', async ({ page: a, otherDevice: b, account }) => {
   test.setTimeout(150_000);
   await signIn(a, ER, account);

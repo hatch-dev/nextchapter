@@ -769,7 +769,7 @@ var Store = (function () {
         /* A list with ids that this page has not had before goes as its rows (upserts), not whole (3 Dec 2026, E-02): sent
            whole it replaced the list a colleague had just started, so of two people saving the first chart states at
            once, one person's state was gone. */
-        var rd = has(base, k) ? (recordDelta(base[k], doc[k]) || fieldDelta(k, base[k], doc[k]) || pathDelta(base[k], doc[k]) || rowDelta(base[k], doc[k])) : ((Array.isArray(doc[k]) && doc[k].length ? recordDelta([], doc[k]) : null) || pathDelta({}, doc[k]) || rowDelta([], doc[k]));
+        var rd = has(base, k) ? (memberDelta(k, base[k], doc[k]) || recordDelta(base[k], doc[k]) || fieldDelta(k, base[k], doc[k]) || pathDelta(base[k], doc[k]) || rowDelta(base[k], doc[k])) : ((Array.isArray(doc[k]) && doc[k].length ? recordDelta([], doc[k]) : null) || pathDelta({}, doc[k]) || rowDelta([], doc[k]));
         if (rd) records[k] = rd; else sections[k] = doc[k];
         n++;
       }
@@ -836,6 +836,22 @@ var Store = (function () {
      { fields: { set, unset } }, laid over the section as stored at the moment of
      writing (WorkspaceController::withRecords), the way a list's rows already go.
      Only the sections named here: anything else still goes whole. */
+  /* ── A list of ids, as the ids added and removed (P-08, 4 Dec 2026) ──
+     The Pipeline's stage lists (Development, Operational, the ideas taken forward) are plain lists of numbers and went up
+     whole, so of two people advancing two projects in the same second, the later save put its copy back over the
+     other's and that project quietly fell out of Development. Now { members: { add, remove } }, laid over the list as
+     stored. A change of order alone, or a list that is not one of distinct numbers or strings, still goes whole. */
+  var MEMBER_DELTA_SECTIONS = { expSelected: 1, launched: 1, selected: 1 };
+  function memberDelta(key, b, d) {
+    if (!MEMBER_DELTA_SECTIONS[key] || !Array.isArray(b) || !Array.isArray(d)) return null;
+    var tag = function (x) { return typeof x + ':' + x; };
+    var distinct = function (a) { var seen = {}; return a.every(function (x) { if (typeof x !== 'number' && typeof x !== 'string') return false; if (seen[tag(x)]) return false; seen[tag(x)] = 1; return true; }); };
+    if (!distinct(b) || !distinct(d)) return null;
+    var inB = {}, inD = {}; b.forEach(function (x) { inB[tag(x)] = 1; }); d.forEach(function (x) { inD[tag(x)] = 1; });
+    var remove = b.filter(function (x) { return !inD[tag(x)]; }), add = d.filter(function (x) { return !inB[tag(x)]; });
+    if (!deepEq(b.filter(function (x) { return inD[tag(x)]; }).concat(add), d)) return null;
+    return (add.length || remove.length) ? { members: { add: add, remove: remove } } : null;
+  }
   var FIELD_DELTA_SECTIONS = { enterprise: 1, assigns: 1 };   /* assigns (19 Nov 2026): step by step, so two people assigning different steps both keep theirs */
   function fieldDelta(key, b, d) {
     if (!FIELD_DELTA_SECTIONS[key] || !isPlainObj(b) || !isPlainObj(d)) return null;
@@ -885,6 +901,12 @@ var Store = (function () {
      patch lands field by field on the row as stored, and a patch for a row that
      is no longer there (someone removed it) is dropped, never a half row. */
   function applyRecordDelta(stored, delta) {
+    if (delta && delta.members) {   /* a list of ids (memberDelta) */
+      var gone = {}; (delta.members.remove || []).forEach(function (x) { gone[typeof x + ':' + x] = 1; });
+      var list = (Array.isArray(stored) ? stored : []).filter(function (x) { return !gone[typeof x + ':' + x]; });
+      (delta.members.add || []).forEach(function (x) { if (list.indexOf(x) < 0) list.push(x); });
+      return list;
+    }
     if (delta && delta.rows) {   /* a list without ids (rowDelta) */
       var rowsNow = Array.isArray(stored) ? (cloneDoc(stored) || []) : [];
       delta.rows.set.forEach(function (s) { if (isPlainObj(rowsNow[s.i])) rowsNow[s.i] = applyRecordDelta(rowsNow[s.i], { paths: s.paths }); });
@@ -2765,6 +2787,23 @@ var Collab = (function () {
     });
     return true;
   }
+  /* Take a record and WAIT for the server's answer before going on (P-08, 4 Dec 2026). acquire() answers at once from
+     this browser's cache, so two people pressing within the same second were both let through; an action that must
+     run on figures nobody else is changing at that moment (advancing a project against the money left) asks here.
+     cb(true) ours; cb(false, name) somebody else has it; cb(null) the server could not be asked. */
+  function claim(rk, cb) {
+    rk = lockScope(rk);
+    if (SAMPLE_MODE || !currentOrgId || !me() || !rk || !wire()) { acquire(rk); cb(true); return; }
+    var h = holder(rk); if (h && h.sid !== sid()) { cb(false, h.name); return; }
+    post('/workspace/locks/claim', { sections: [rk] }).then(function (d) {
+      var got = d && d.locks && d.locks[0];
+      if (!got) { cb(null); return; }
+      if (got.mine) { var L = read(), u = getCurrentUser() || {}; delete _letGo[rk]; L[rk] = { id: me(), sid: sid(), name: u.name || 'Someone', at: Date.now() }; write(L); cb(true); return; }
+      _cache[rk] = { id: got.user, sid: 'other:' + (got.user || '') + ':' + (got.tab || ''), name: got.name || 'Someone', at: Date.now() };
+      try { if (typeof applyLockUI === 'function') applyLockUI(true); } catch (e) { }
+      cb(false, got.name || 'Another member');
+    });
+  }
   function release(rk) {
     if (SAMPLE_MODE) return;
     rk = lockScope(rk);
@@ -2809,7 +2848,7 @@ var Collab = (function () {
   }
   function othersLocks() { var L = read(), out = []; for (var k in L) { if (L.hasOwnProperty(k) && fresh(L[k].at) && L[k].sid !== sid()) out.push({ key: k, name: L[k].name }); } return out; }
   return {
-    acquire: acquire, release: release, holder: holder, lockedByOther: lockedByOther,
+    acquire: acquire, claim: claim, release: release, holder: holder, lockedByOther: lockedByOther,
     refreshMine: refreshMine, leave: leave, othersLocks: othersLocks, LOCK_TTL: LOCK_TTL,
     /* The window between a lock clearing and this browser holding what the
        holder wrote. Driven by onLocksReleased(); read by applyLockUI. */
@@ -3183,7 +3222,10 @@ function applyLockUI(force) {
     var wasLocked = root.querySelectorAll('[data-collab-locked]'); for (var j = 0; j < wasLocked.length; j++) { if (!wasLocked[j].getAttribute('data-assign-locked')) wasLocked[j].disabled = false; wasLocked[j].removeAttribute('data-collab-locked'); }
     var seen = {}, onPage = [], fields = root.querySelectorAll('input,select,textarea,[data-lock],[data-lock-show]');   /* [data-lock]: the 1-5 scales (19 Nov 2026); [data-lock-show]: a button that saves greys out but takes no lock when pressed (3 Dec 2026) */
     for (var k = 0; k < fields.length; k++) {
-      var el = fields[k], rk = lockScope((el.getAttribute && (el.getAttribute('data-lock') || el.getAttribute('data-lock-show'))) || idToRecordKey(el.id)); if (!rk) continue; var h = lockMap[rk]; if (!h) continue;
+      var el = fields[k], _lk = (el.getAttribute && (el.getAttribute('data-lock') || el.getAttribute('data-lock-show'))) || '', rk = null;
+      if (/\s/.test(_lk)) { var _ks = _lk.split(/\s+/); for (var _q = 0; _q < _ks.length; _q++) { var _r = lockScope(_ks[_q]); if (_r && lockMap[_r]) { rk = _r; break; } } }   /* P-08: several records */
+      else rk = lockScope(_lk || idToRecordKey(el.id));
+      if (!rk) continue; var h = lockMap[rk]; if (!h) continue;
       el.disabled = true; el.setAttribute('data-collab-locked', '1');
       if (!seen[rk]) {
         seen[rk] = true;
