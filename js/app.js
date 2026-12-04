@@ -867,6 +867,26 @@ var Store = (function () {
      stored at the moment of writing, however deep it is. A list is one value. Nothing to send is null, and the section
      goes whole: a new empty one, or one with a key the server would not take. */
   var PATH_DEPTH = 8, PATH_MAX = 2000;
+  /* A list inside such a section whose rows carry ids goes as the rows that changed, each addressed by its id
+     (P-09, 4 Dec 2026): a segment ROW + id steps into that row. Sent as one value, a project's development phases
+     were one value, so a gate decision on one phase and a cost typed on another in the same moment left only the
+     later of the two. Rows added go at the end, rows removed go, and a list whose order changed still goes whole. */
+  var ROW = '\u0001';
+  function idRows(a) {
+    if (!Array.isArray(a)) return false; var seen = {};
+    for (var j = 0; j < a.length; j++) { var r = a[j]; if (!isPlainObj(r) || r.id == null || (typeof r.id !== 'string' && typeof r.id !== 'number')) return false; var k = String(r.id); if (k === '' || seen[k]) return false; seen[k] = 1; }
+    return true;
+  }
+  function rowsAligned(b, d) {
+    if (!b.length || !idRows(b) || !idRows(d)) return false;
+    var inB = {}, inD = {}; b.forEach(function (r) { inB[String(r.id)] = 1; }); d.forEach(function (r) { inD[String(r.id)] = 1; });
+    var cb = b.map(function (r) { return String(r.id); }).filter(function (k) { return inD[k]; });
+    var dk = d.map(function (r) { return String(r.id); }), cd = dk.filter(function (k) { return inB[k]; });
+    if (cb.join(ROW) !== cd.join(ROW)) return false;
+    var fresh = false; for (var j = 0; j < dk.length; j++) { if (!inB[dk[j]]) fresh = true; else if (fresh) return false; }
+    return true;
+  }
+  function rowIndex(list, seg) { var id = seg.slice(1); for (var j = 0; j < list.length; j++) { var r = list[j]; if (isPlainObj(r) && r.id != null && String(r.id) === id) return j; } return -1; }
   function pathDelta(b, d) {
     if (!isPlainObj(b) || !isPlainObj(d)) return null;
     var paths = [], fine = true;
@@ -877,6 +897,12 @@ var Store = (function () {
         if (has(x, k) && deepEq(was, now)) return;
         if (now === undefined) { if (has(x, k)) paths.push({ at: here, gone: 1 }); return; }   // JSON carries no undefined
         if (isPlainObj(now) && Object.keys(now).length && here.length < PATH_DEPTH && (isPlainObj(was) || was === undefined)) { walk(was || {}, now, here); return; }
+        if (Array.isArray(now) && Array.isArray(was) && here.length < PATH_DEPTH && rowsAligned(was, now)) {
+          var byId = {}, nowIds = {}; was.forEach(function (r) { byId[String(r.id)] = r; });
+          now.forEach(function (r) { var id = String(r.id); nowIds[id] = 1; if (!has(byId, id)) paths.push({ at: here.concat(ROW + id), v: r }); else if (!deepEq(byId[id], r)) walk(byId[id], r, here.concat(ROW + id)); });
+          was.forEach(function (r) { var id = String(r.id); if (!nowIds[id]) paths.push({ at: here.concat(ROW + id), gone: 1 }); });
+          return;
+        }
         paths.push({ at: here, v: now });
       });
       Object.keys(x).forEach(function (k) { if (!has(y, k)) paths.push({ at: at.concat(k), gone: 1 }); });
@@ -915,12 +941,20 @@ var Store = (function () {
     if (delta && delta.paths) {   /* an object section's values (pathDelta) */
       var sec = isPlainObj(stored) ? (cloneDoc(stored) || {}) : {};
       delta.paths.forEach(function (p) {
-        var cur = sec, n = p.at.length - 1, i;
+        var cur = sec, n = p.at.length - 1, i, seg, j;
+        var isRow = function (s) { return typeof s === 'string' && s.charAt(0) === ROW; };
         for (i = 0; i < n; i++) {
-          if (!has(cur, p.at[i]) || !isPlainObj(cur[p.at[i]])) { if (p.gone) return; cur[p.at[i]] = {}; }
-          cur = cur[p.at[i]];
+          seg = p.at[i];
+          if (isRow(seg)) { if (!Array.isArray(cur)) return; j = rowIndex(cur, seg); if (j < 0) return; cur = cur[j]; continue; }   /* a row someone removed: dropped */
+          var rowNext = isRow(p.at[i + 1]);
+          if (!isPlainObj(cur)) return;
+          if (!has(cur, seg) || (rowNext ? !Array.isArray(cur[seg]) : !isPlainObj(cur[seg]))) { if (p.gone || rowNext) return; cur[seg] = {}; }
+          cur = cur[seg];
         }
-        if (p.gone) delete cur[p.at[n]]; else cur[p.at[n]] = cloneDoc(p.v);
+        seg = p.at[n];
+        if (isRow(seg)) { if (!Array.isArray(cur)) return; j = rowIndex(cur, seg); if (p.gone) { if (j >= 0) cur.splice(j, 1); } else if (j >= 0) cur[j] = cloneDoc(p.v); else cur.push(cloneDoc(p.v)); return; }
+        if (!isPlainObj(cur)) return;
+        if (p.gone) delete cur[seg]; else cur[seg] = cloneDoc(p.v);
       });
       return sec;
     }
@@ -7034,7 +7068,7 @@ function devStatusSel(i, tr) {
   return '<div class="mb-4"><label class="form-label">Status</label><select id="trk_' + i + '_status" class="sel-helper" onchange="devStatusSave(' + i + ',this)">' + opts.map(function (o) { return '<option value="' + o[0] + '"' + (String(tr.status || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>' }).join('') + '</select></div>'
 }
 function progGate(i, id, dec) {
-  if (Collab.lockedByOther('budgetPlans::' + i)) return; var r = bpRows(i, 'dev').filter(function (x) { return x && x.id === id })[0]; if (!r) return;
+  if (lockBlocked('budgetPlans::' + i)) return; var r = bpRows(i, 'dev').filter(function (x) { return x && x.id === id })[0]; if (!r) return;
   if (dec === 'kill') { UI.expanded['gp_' + i + '_' + id] = false; UI.expanded['kp' + i] = id; render(); return }
   if (dec === 'go') { var _rows0 = progOrdered(i), _last0 = _rows0.length ? _rows0[_rows0.length - 1] : null; if (!(_last0 && _last0.id === id) && !confirm('Record Go for this gate?')) return } /* terminal Go goes uninterrupted to the launch panel's CONFIRM-OR-REVISE - no double confirm (ruled July 9) */
   r.gateDec = dec; r.gateAt = Date.now(); if (dec === 'go') r.pstatus = 'complete'; if (dec === 'recycle') r.pstatus = 'running'; UI.expanded['gp_' + i + '_' + id] = false; if (dec === 'go') UI.expanded['phx_' + i + '_' + id] = false; if (dec === 'recycle') { UI.expanded['phx_' + i + '_' + id] = true; UI.expanded['pde_' + i + '_' + id] = true } Store.commit('budgetPlans', i);
@@ -7045,13 +7079,13 @@ function progGate(i, id, dec) {
 function progGateUI(i, r, terminal) {
   if (r.gateDec) return '<span class="t-faint-sm">Gate: ' + esc(r.gateDec) + (r.gateAt ? ' \u00b7 ' + fmtDate(r.gateAt) : '') + (r.pgnote ? ' \u00b7 ' + esc(String(r.pgnote).slice(0, 80)) : '') + '</span> <button class="btn-ghost pad-chip-sm" onclick="event.stopPropagation();progGateClear(' + i + ',\'' + r.id + '\')" style="font-size:10px">retake</button>';
   var _beg = (r.pstatus === 'running' || r.pstatus === 'complete'); /* flow rule (ruled July 9): an unstarted phase has produced no new evidence, so its gate offers no Kill - portfolio-level kills stay on the review's Sell and the status select */
-  var bb = function (lbl, dec, col) { return '<button onclick="event.stopPropagation();progGate(' + i + ',\'' + r.id + '\',\'' + dec + '\')" style="flex:1;min-width:70px;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--sans,Helvetica Neue,sans-serif);border:1px solid ' + col + '55;background:' + col + '18;color:' + col + '">' + lbl + '</button>' };
+  var bb = function (lbl, dec, col) { return '<button data-lock-show="budgetPlans::' + i + '" onclick="event.stopPropagation();progGate(' + i + ',\'' + r.id + '\',\'' + dec + '\')" style="flex:1;min-width:70px;padding:8px 6px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:var(--sans,Helvetica Neue,sans-serif);border:1px solid ' + col + '55;background:' + col + '18;color:' + col + '">' + lbl + '</button>' };
   return '<div onclick="event.stopPropagation()" style="border:1px solid rgba(var(--fg-rgb),.15);border-radius:8px;padding:10px;margin-top:6px;width:100%"><div style="font-weight:700;color:var(--paper);font-size:13px;letter-spacing:.04em;margin-bottom:8px">EXIT GATE DECISION' + (terminal ? ' <span class="t-faint-sm" style="font-weight:400">(terminal \u2013 Go is the launch decision)</span>' : '') + '</div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap">' + bb(terminal ? 'Go \u2013 Launch' : 'Go', 'go', '#1B6B5A') + bb('Recycle', 'recycle', '#2D5A8E') + (_beg ? bb('Kill', 'kill', '#9B2D3F') : '') + '</div>'
     + '<p class="t-faint-sm" style="margin:6px 0 8px">Go confirms that the project has passed this gate and marks the phase complete. The project is now free to begin subsequent phases. Recycle records a fail-and-repeat decision: the phase returns to Running so you can extend its dates and budget.' + (_beg ? ' Kill opens the kill panel.' : '') + ' If the evidence is not in yet, take no decision \u2013 the gate simply stays open. To park a passing program for capital or priority reasons, pause it from the Development portfolio.</p>'
     + pgTa(i, r, 'pgnote', 'Gate note', 'Evidence against the exit criteria; conditions for the next phase') + '</div>'
 }
-function progGateClear(i, id) { if (Collab.lockedByOther('budgetPlans::' + i)) return; var r = bpRows(i, 'dev').filter(function (x) { return x && x.id === id })[0]; if (!r) return; delete r.gateDec; delete r.gateAt; Store.commit('budgetPlans', i); saveData(); render() }
+function progGateClear(i, id) { if (lockBlocked('budgetPlans::' + i)) return; var r = bpRows(i, 'dev').filter(function (x) { return x && x.id === id })[0]; if (!r) return; delete r.gateDec; delete r.gateAt; Store.commit('budgetPlans', i); saveData(); render() }
 function progDash(i, killed) {
   var rows = progOrdered(i);
   var h = '<h4 style="font-size:15px;font-weight:700;color:var(--paper);margin:22px 0 10px">Development Phases</h4>';

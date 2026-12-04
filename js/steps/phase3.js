@@ -60,7 +60,19 @@ function capacityPicture() {
 function capAuditAnswered() { return (data.audit || []).every(function (it) { return !it || !String(it.name || '').trim() || it.assigned === 'yes' || it.assigned === 'no' }) }
 function legacyAssign(i, val) { if (lockBlocked('audit')) return; var it = (data.audit || [])[i]; if (!it) return; it.assigned = val; Store.commit('audit'); render() }
 function legacyIntake(i) {
-  if (lockBlocked('audit') || lockBlocked('ideas')) return; var it = (data.audit || [])[i]; if (!it || !String(it.name || '').trim()) return; if (it.projIdx != null) return;   /* 2 Dec 2026: adopting an initiative adds a use case */
+  if (lockBlocked('audit') || lockBlocked('ideas')) return; var it0 = (data.audit || [])[i]; if (!it0 || !String(it0.name || '').trim()) return; if (it0.projIdx != null) return;   /* 2 Dec 2026: adopting an initiative adds a use case */
+  /* P-10 (4 Dec 2026): one adoption at a time. Two people pressing Adopt in the same second each added the use case,
+     so it was in the list twice (one copy with no project behind it). Adopting adds to the use-case list, so it waits
+     for the server to grant that list; whoever comes second is told, and by the time the press's 12 s are up their
+     page shows the item adopted. */
+  Collab.claim('ideas', function (ok, who) {
+    if (ok === null) { try { alert('Could not reach the server to check the use-case list. Try again in a moment.') } catch (e) { } return }
+    if (!ok) { try { alert((who || 'A colleague') + ' is adding a use case right now. Try again in a moment.') } catch (e) { } return }
+    takeLock('ideas'); legacyAdopt(i)
+  })
+}
+function legacyAdopt(i) {
+  var it = (data.audit || [])[i]; if (!it || it.projIdx != null) { render(); return }
   var stg = (UI.legacyStage || {})[i] || 'exploration';
   if (!data.ideas) data.ideas = []; data.ideas.push({ name: it.name, desc: 'Legacy initiative adopted from the AI Innovation Audit', dept: '', cost: '', when: 'now' });
   var idx = data.ideas.length - 1;
@@ -88,7 +100,7 @@ function legacyTab() {
       + '<select onchange="legacyAssign(' + i + ',this.value)" class="sel-helper" style="width:auto;padding:4px 8px;font-size:12px"><option value=""' + (!it.assigned ? ' selected' : '') + '>Select\u2026</option><option value="yes"' + (it.assigned === 'yes' ? ' selected' : '') + '>Yes</option><option value="no"' + (it.assigned === 'no' ? ' selected' : '') + '>No</option></select>';
     if (it.assigned === 'yes' && it.projIdx == null) {
       row += '<select onchange="UI.legacyStage[' + i + ']=this.value" class="sel-helper" style="width:auto;padding:4px 8px;font-size:12px"><option value="exploration"' + ((UI.legacyStage[i] || 'exploration') === 'exploration' ? ' selected' : '') + '>Exploration</option><option value="development"' + (UI.legacyStage[i] === 'development' ? ' selected' : '') + '>Development</option><option value="operational"' + (UI.legacyStage[i] === 'operational' ? ' selected' : '') + '>Operational</option></select>'
-        + btn('Adopt \u2192', 'legacyIntake(' + i + ')', 'bs', 'font-size:11px;padding:4px 10px')
+        + btn('Adopt \u2192', 'legacyIntake(' + i + ')', 'bs', 'font-size:11px;padding:4px 10px').replace('<button ', '<button data-lock-show="ideas audit" ')
     }
     if (it.projIdx != null) {
       var pi = it.projIdx; var stgn = (data.launched || []).indexOf(pi) >= 0 ? 'Operational' : ((data.expSelected || []).indexOf(pi) >= 0 ? 'Development' : 'Exploration');

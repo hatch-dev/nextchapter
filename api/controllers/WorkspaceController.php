@@ -910,19 +910,53 @@ class WorkspaceController extends Controller
     {
         $obj = json_decode((string) json_encode($stored));
         foreach ($paths as $p) {
-            $last = array_pop($p['at']);
-            $cur  = $obj;
-            foreach ($p['at'] as $k) {
-                if (!isset($cur->{$k}) || !is_object($cur->{$k})) {
-                    if ($p['gone']) { $cur = null; break; }
-                    $cur->{$k} = new \stdClass();
-                }
-                $cur = $cur->{$k};
-            }
-            if ($cur === null) { continue; }
-            if ($p['gone']) { unset($cur->{$last}); } else { $cur->{$last} = $p['v']; }
+            self::layPath($obj, $p['at'], $p);
         }
         return $obj;
+    }
+
+    /** One value laid at a path. A segment "\x01<id>" steps into the row of a list with that id (js/app.js pathDelta,
+     *  P-09): set replaces the row or adds it at the end, gone removes it, and a path into a row someone has removed
+     *  is dropped. Everything else as before: a missing object on the way is made, unless the path removes. */
+    private static function layPath(&$node, array $at, array $p): void
+    {
+        $k = array_shift($at);
+        $isRow = is_string($k) && $k !== '' && $k[0] === "\x01";
+        if ($at === []) {
+            if ($isRow) {
+                if (!is_array($node)) { return; }
+                $j = self::rowIndex($node, substr($k, 1));
+                if ($p['gone']) { if ($j >= 0) { array_splice($node, $j, 1); } }
+                elseif ($j >= 0) { $node[$j] = $p['v']; }
+                else { $node[] = $p['v']; }
+                return;
+            }
+            if (!is_object($node)) { return; }
+            if ($p['gone']) { unset($node->{$k}); } else { $node->{$k} = $p['v']; }
+            return;
+        }
+        if ($isRow) {
+            if (!is_array($node)) { return; }
+            $j = self::rowIndex($node, substr($k, 1));
+            if ($j < 0) { return; }
+            self::layPath($node[$j], $at, $p);
+            return;
+        }
+        if (!is_object($node)) { return; }
+        $rowNext = is_string($at[0]) && $at[0] !== '' && $at[0][0] === "\x01";
+        if (!isset($node->{$k}) || ($rowNext ? !is_array($node->{$k}) : !is_object($node->{$k}))) {
+            if ($p['gone'] || $rowNext) { return; }
+            $node->{$k} = new \stdClass();
+        }
+        self::layPath($node->{$k}, $at, $p);
+    }
+
+    private static function rowIndex(array $list, string $id): int
+    {
+        foreach (array_values($list) as $j => $r) {
+            if (is_object($r) && isset($r->id) && (is_string($r->id) || is_int($r->id) || is_float($r->id)) && (string) $r->id === $id) { return $j; }
+        }
+        return -1;
     }
 
     private static function withAiDefaults(object $doc, string $module): object

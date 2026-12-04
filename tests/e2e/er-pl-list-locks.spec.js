@@ -149,6 +149,56 @@ test('Pipeline (P-08): two projects advanced in the same second both stay in Dev
   await expect.poll(async () => ((await serverValue(page, 'pipeline', 'expSelected')) || []).filter((x) => x === 901 || x === 902).length, { timeout: 30_000 }).toBe(0);
 });
 
+test('Pipeline (P-09): a gate on one phase and a cost on another, saved in the same instant, both stay', async ({ page, otherDevice, account }) => {
+  test.setTimeout(150_000);
+  await signIn(page, PL, account);
+  await signIn(otherDevice, PL, account);
+  await openStep(page, '4.1');
+  await openStep(otherDevice, '4.1');
+  const rows = () => serverValue(page, 'pipeline', 'budgetPlans.950.dev');
+  await page.evaluate(() => { data.budgetPlans = data.budgetPlans || {}; data.budgetPlans[950] = { dev: [{ id: 't1', name: 'Pilot', cost: '$1K', pstatus: 'running' }, { id: 't2', name: 'Build', cost: '$2K' }] }; Store.commit('budgetPlans', 950); saveData(); });
+  await expect.poll(async () => ((await rows()) || []).length, { timeout: 30_000 }).toBe(2);
+  await expect.poll(() => otherDevice.evaluate(() => (((data.budgetPlans || {})[950] || {}).dev || []).length), { timeout: 30_000 }).toBe(2);
+  await Promise.all([
+    page.evaluate(() => { const r = data.budgetPlans[950].dev[0]; r.gateDec = 'recycle'; r.gateAt = Date.now(); Store.commit('budgetPlans', 950); saveData(); }),
+    otherDevice.evaluate(() => { const p = data.budgetPlans[950]; p.dev[1].cost = '$9K'; p.dev.push({ id: 't3', name: 'Scale', cost: '$3K' }); Store.commit('budgetPlans', 950); saveData(); }),
+  ]);
+  await expect.poll(async () => ((await rows()) || []).map((r) => r.id + ':' + r.cost + (r.gateDec ? ':' + r.gateDec : '')).join(' '), { timeout: 30_000 })
+    .toBe('t1:$1K:recycle t2:$9K t3:$3K');
+  // a row one person removes while the other edits it is not brought back half-made
+  await page.waitForTimeout(3000);
+  await Promise.all([
+    page.evaluate(() => { data.budgetPlans[950].dev = data.budgetPlans[950].dev.filter((r) => r.id !== 't3'); Store.commit('budgetPlans', 950); saveData(); }),
+    otherDevice.evaluate(() => { const r = data.budgetPlans[950].dev.find((x) => x.id === 't3'); if (r) r.cost = '$4K'; Store.commit('budgetPlans', 950); saveData(); }),
+  ]);
+  await expect.poll(async () => ((await rows()) || []).every((r) => r && r.id && r.name), { timeout: 30_000 }).toBe(true);
+  // tidy
+  await page.waitForTimeout(3000);
+  await page.evaluate(() => { delete data.budgetPlans[950]; saveData(); });
+  await expect.poll(() => rows(), { timeout: 30_000 }).toBeFalsy();
+});
+
+test('Pipeline 3.2 (P-10): two people adopting the same legacy item at once add it once', async ({ page, otherDevice, account }) => {
+  test.setTimeout(150_000);
+  await signIn(page, PL, account);
+  await signIn(otherDevice, PL, account);
+  await openStep(page, '3.2');
+  await openStep(otherDevice, '3.2');
+  const NAME = 'P-10 legacy item ' + Date.now();
+  await page.evaluate((n) => { data.audit = data.audit || []; data.audit.push({ name: n, status: 'alive', assigned: 'yes' }); Store.commit('audit'); saveData(); }, NAME);
+  await expect.poll(() => otherDevice.evaluate((n) => (data.audit || []).some((x) => x && x.name === n), NAME), { timeout: 30_000 }).toBe(true);
+  const k = await page.evaluate((n) => data.audit.findIndex((x) => x && x.name === n), NAME);
+  const said = alerts(otherDevice); const saidA = alerts(page);
+  await Promise.all([page.evaluate((i) => legacyIntake(i), k), otherDevice.evaluate((i) => legacyIntake(i), k)]);
+  await expect.poll(async () => ((await serverValue(page, 'pipeline', 'ideas')) || []).filter((x) => x && x.name === NAME).length, { timeout: 30_000 }).toBe(1);
+  await page.waitForTimeout(3000);
+  expect(((await serverValue(page, 'pipeline', 'ideas')) || []).filter((x) => x && x.name === NAME).length).toBe(1);
+  expect(said.concat(saidA).join(' | ')).toMatch(/adding a use case right now/);
+  // tidy: drop the test idea and audit row
+  await page.waitForTimeout(13_000);
+  await page.evaluate((n) => { const j = data.ideas.findIndex((x) => x && x.name === n); if (j === data.ideas.length - 1) { data.ideas.pop(); ['selected', 'expSelected'].forEach((c) => { if (Array.isArray(data[c])) data[c] = data[c].filter((x) => x !== j); }); if (data.projects) delete data.projects[j]; } data.audit = data.audit.filter((x) => !(x && x.name === n)); saveData(); }, NAME);
+});
+
 test('Executive Readiness 5.1: while a colleague adds a role, the chart\'s buttons are greyed out and a saved state is refused', async ({ page: a, otherDevice: b, account }) => {
   test.setTimeout(150_000);
   await signIn(a, ER, account);
