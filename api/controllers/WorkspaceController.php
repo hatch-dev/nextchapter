@@ -400,7 +400,10 @@ class WorkspaceController extends Controller
                             $unset[] = $f;
                         }
                     }
-                    $patch[] = ['id' => (string) $p->id, 'set' => (isset($p->set) && is_object($p->set)) ? $p->set : new \stdClass(), 'unset' => $unset];
+                    /* CU-01: values inside an object field, as paths laid over the row as stored (js/app.js recordDelta). */
+                    $rowPaths = (isset($p->paths) && is_array($p->paths)) ? self::pathsFrom($p->paths) : [];
+                    $rowPaths = array_values(array_filter($rowPaths, static fn(array $q): bool => ($q['at'][0] ?? '') !== 'id'));
+                    $patch[] = ['id' => (string) $p->id, 'set' => (isset($p->set) && is_object($p->set)) ? $p->set : new \stdClass(), 'unset' => $unset, 'paths' => $rowPaths];
                 }
                 $records[$key] = ['upsert' => $upsert, 'patch' => $patch, 'remove' => $remove];
             }
@@ -876,6 +879,9 @@ class WorkspaceController extends Controller
                     }
                     foreach ($patch[$id]['unset'] as $field) {
                         unset($next->$field);
+                    }
+                    if (!empty($patch[$id]['paths'])) {
+                        $next = self::withPaths($next, $patch[$id]['paths']);   /* CU-01 */
                     }
                     $merged[] = $next;
                     continue;

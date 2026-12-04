@@ -72,3 +72,43 @@ test('"+ Add a team" on 1.2 keeps a colleague out of the team list until the tea
   await expect(addB).toBeEnabled({ timeout: 30_000 });
   await expect.poll(async () => ((await serverValue(page, 'ai-culture', 'teams')) || []).filter((t) => t.name === name).length, { timeout: 20_000 }).toBe(1);
 });
+
+test('Culture 1.2 (CU-01): two teams\' scores entered in the same round at the same moment both stay', async ({ page, otherDevice, account }) => {
+  test.setTimeout(150_000);
+  await signIn(page, CULTURE, account);
+  await signIn(otherDevice, CULTURE, account);
+  for (const p of [page, otherDevice]) await p.evaluate(() => go('step', '1.2'));
+  const row = async () => (((await serverValue(page, 'ai-culture', 'pulseRounds')) || []).find((r) => r && r.id === 'cu01r') || {}).results;
+  await page.evaluate(() => { data.pulseRounds = (data.pulseRounds || []).filter((r) => r.id !== 'cu01r').concat([{ id: 'cu01r', name: 'CU-01 round', group: 'employees', results: { t1: { avg: { x: 3 } }, t2: { avg: { x: 3 } } } }]); saveData(); });
+  await expect.poll(async () => JSON.stringify(await row()), { timeout: 30_000 }).toBe(JSON.stringify({ t1: { avg: { x: 3 } }, t2: { avg: { x: 3 } } }));
+  await expect.poll(() => otherDevice.evaluate(() => !!(data.pulseRounds || []).find((r) => r.id === 'cu01r')), { timeout: 30_000 }).toBe(true);
+  await Promise.all([
+    page.evaluate(() => { const r = data.pulseRounds.find((x) => x.id === 'cu01r'); r.results.t1.avg.x = 2; saveData(); }),
+    otherDevice.evaluate(() => { const r = data.pulseRounds.find((x) => x.id === 'cu01r'); r.results.t2.avg.x = 4; saveData(); }),
+  ]);
+  await expect.poll(async () => { const r = await row(); return r ? r.t1.avg.x + '/' + r.t2.avg.x : '-'; }, { timeout: 30_000 }).toBe('2/4');
+  await page.waitForTimeout(3000);
+  await page.evaluate(() => { data.pulseRounds = data.pulseRounds.filter((r) => r.id !== 'cu01r'); saveData(); });
+});
+
+test('Culture 1.2 (CU-01): a team\'s score cells lock that round and team only', async ({ page, account }) => {
+  await signIn(page, CULTURE, account);
+  expect(await page.evaluate(() => [idToRecordKey('prg_baseline:employees_t1_r1a'), idToRecordKey('prgR_baseline:employees_t1'), idToRecordKey('prg_baseline:employees_t2_r1a'), lockScope('pulseScore::baseline:employees|t1')]))
+    .toEqual(['pulseScore::baseline:employees|t1', 'pulseScore::baseline:employees|t1', 'pulseScore::baseline:employees|t2', 'pulseScore::baseline:employees|t1']);
+});
+
+test('Culture 1.2 (CU-01b): a click on one team\'s score cell locks that team, and a colleague on another team stays free', async ({ page, account }) => {
+  await signIn(page, CULTURE, account);
+  const r = await page.evaluate(() => {
+    const host = document.createElement('div'); host.id = 'cu01bHost';
+    host.innerHTML = CUL.culCellNum('prg_baseline:employees_t1_r1a', 'baseline:employees', 'prbaseemployees', '', '', '1.0 to 5.0', 't1')
+      + CUL.culCellNum('prg_baseline:employees_t2_r1a', 'baseline:employees', 'prbaseemployees', '', '', '1.0 to 5.0', 't2')
+      + CUL.culCellNum('prgR_baseline:employees_t2', 'baseline:employees', 'prbaseemployees', '', '', 'number', 't2 n')
+      + CUL.culCellNum('prgC_baseline:employees_t2_q1_a1', 'baseline:employees', 'prbaseemployees', '', '', 'number', 't2 c');
+    document.getElementById('app').appendChild(host);
+    const keys = Array.from(host.querySelectorAll('input')).map((e) => e.getAttribute('data-lock'));
+    return { keys, scoped: keys.map((k) => lockScope(k)) };
+  });
+  expect(r.keys).toEqual(['pulseScore::baseline:employees|t1', 'pulseScore::baseline:employees|t2', 'pulseScore::baseline:employees|t2', 'pulseScore::baseline:employees|t2']);
+  expect(r.scoped).toEqual(r.keys);   // not folded into the whole 'pulseRounds' list
+});

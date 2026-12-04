@@ -820,10 +820,17 @@ var Store = (function () {
       if (!has(bi, x)) { upsert.push(r); return; }
       var o = bi[x];
       if (deepEq(o, r)) return;
-      var set = {}, unset = [], k, n = 0;
-      for (k in r) { if (has(r, k) && k !== 'id' && (!has(o, k) || !deepEq(o[k], r[k]))) { set[k] = r[k]; n++; } }
+      var set = {}, unset = [], paths = [], k, n = 0;
+      for (k in r) {
+        if (!has(r, k) || k === 'id' || (has(o, k) && deepEq(o[k], r[k]))) continue;
+        /* CU-01 (4 Dec 2026): a field that is an object (a round's results, team by team) goes as the values inside it
+           that changed, laid over the row as stored, so two people entering different teams' scores in the same round
+           both keep theirs. Sent whole, the later save put the other team's score back. */
+        if (has(o, k) && isPlainObj(o[k]) && isPlainObj(r[k])) { var pd = pathDelta(o[k], r[k]); if (pd) { pd.paths.forEach(function (p) { paths.push(p.gone ? { at: [k].concat(p.at), gone: 1 } : { at: [k].concat(p.at), v: p.v }); }); n++; continue; } }
+        set[k] = r[k]; n++;
+      }
       for (k in o) { if (has(o, k) && !has(r, k)) { unset.push(k); n++; } }
-      if (n) patch.push({ id: r.id, set: set, unset: unset });
+      if (n) { var pe = { id: r.id, set: set, unset: unset }; if (paths.length) pe.paths = paths; patch.push(pe); }
     });
     var remove = b.filter(function (r) { return !has(di, String(r.id)); }).map(function (r) { return String(r.id); });
     return { upsert: upsert, patch: patch, remove: remove };
@@ -975,6 +982,7 @@ var Store = (function () {
       if (x !== null && has(pt, x)) {
         var row = cloneDoc(r) || {}, p = pt[x], k;
         for (k in (p.set || {})) { if (has(p.set, k)) row[k] = cloneDoc(p.set[k]); }
+        if (p.paths && p.paths.length) row = applyRecordDelta(row, { paths: p.paths });   /* CU-01 */
         (p.unset || []).forEach(function (u) { delete row[u]; });
         out.push(row); return;
       }

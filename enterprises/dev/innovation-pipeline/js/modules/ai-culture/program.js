@@ -2752,6 +2752,7 @@
     var s=String(id), i=s.indexOf('_'); if(i<0) return culLockAttr(s);
     var pre=s.slice(0,i), rest=s.slice(i+1);
     var fam={ru:'roster',ent:'enterprise'}; if(fam[pre]) return fam[pre];
+    if(pre==='prg'||pre==='prgR'||pre==='prgC'){var _pp=rest.split('_');if(_pp[0]&&_pp[1])return 'pulseScore::'+_pp[0]+'|'+_pp[1]} /* CU-01 (4 Dec 2026): a team's scores in a round are its own record; locking every round for one cell kept two people entering different teams out of each other's way only by refusing one of them */
     var coll=CUL_PREFIX[pre]; if(!coll) return culLockAttr(s);
     var c=CUL_SCHEMA[coll];
     if(c.kind==='list'){ var j=rest.indexOf('_'); if(j<0) return null; var rid=rest.slice(j+1); return rid?(coll+'::'+rid):null; }
@@ -7061,7 +7062,7 @@
   function culRoundResolve(ref,create,elId){var m=/^baseline:(leaders|employees)$/.exec(String(ref||'')),r;if(m){r=create?culBaselineEnsure(m[1]):culBaselineFind(m[1])}else if(ref==='first:employees'){r=create?culFirstEnsure():culFirstFind()}else return culRoundById(ref);if(create&&!r&&elId)culPulseReset(elId,''); /* R8: a first save another person is making is refused, the control returns to blank */
     return r}
 
-  function culPulseGuard(r,elId,stored){if(culD90Locked(r)||Date.now()<_discardChangeUntil||Collab.lockedByOther('pulseRounds::'+r.id)){culPulseReset(elId,stored);return true}return false}
+  function culPulseGuard(r,elId,stored){var _gk=elId?idToRecordKey(elId):null;if(culD90Locked(r)||Date.now()<_discardChangeUntil||(_gk?Collab.lockedByOther(_gk):Collab.lockedByOther('pulseRounds::'+r.id))){culPulseReset(elId,stored);return true}return false}
 
   function culQText(m){var t=[m.title,'',m.intro,'',m.instr,'',m.scale];if(m.empty)t.push('','No priority dimensions are marked yet. Choose “Full questionnaire” as this round’s scope, or mark the priority dimensions in step 2.1 first.');
     m.blocks.forEach(function(b){t.push('',b.heading);if(b.note)t.push(b.note);if(b.none)t.push(b.none);b.entries.forEach(function(e){t.push(e.n+'. '+e.text);(e.opts||[]).forEach(function(o){t.push('   - '+o)})})});return t.join('\n')}
@@ -7176,7 +7177,7 @@
   function culTeamRow(t){var i=escAttr(t.id),f=function(fld,type,ph,lab,w){return '<input type="'+(type==='number'?'text" inputmode="numeric':type)+'" id="tm_'+fld+'_'+i+'" class="field-input" style="'+(w||'')+'" value="'+escAttr(t[fld]==null?'':t[fld])+'" placeholder="'+escAttr(ph)+'" aria-label="'+escAttr(lab)+'" onchange="CUL.fldSave(this.id,this.value)" oninput="CUL.fldSave(this.id,this.value,true)">'};
     return '<div style="display:grid;grid-template-columns:2fr 2fr 1fr auto;gap:10px;align-items:center;margin:0 0 8px">'+f('name','text','For example, Claims Processing','Team name')+f('manager','text','For example, Marisol Vega','Manager')+(f('headcount','number','Number of people on the team','Headcount','min-width:0" min="1" step="1')).split('CUL.fldSave(this.id,this.value,true)').join("CUL.culTeamHeadSet('"+i+"',this.value,this.id,true)").split('CUL.fldSave(this.id,this.value)').join("CUL.culTeamHeadSet('"+i+"',this.value,this.id)") /* a headcount is a whole number, 1 or more (Sweep 5 item 7) */+btn('Remove team','CUL.culTeamDel(\''+i+'\')','bg2')+'</div>'}
 
-  function culCellNum(id,ref,lockKey,handler,value,ph,label,cls){var sc=ph==='1.0 to 5.0';return '<input type="text" inputmode="'+(sc?'decimal':'numeric')+'" autocomplete="off" id="'+escAttr(id)+'" class="score-mini'+(cls?' '+cls:'')+'" data-lock="pulseRounds::'+escAttr(lockKey)+'" value="'+escAttr(value)+'" placeholder="'+escAttr(ph)+'" aria-label="'+escAttr(label)+'" title="'+escAttr(label)+'" onchange="'+handler+'">'}
+  function culCellNum(id,ref,lockKey,handler,value,ph,label,cls){var sc=ph==='1.0 to 5.0',_tk=/^prg[RC]?_/.test(String(id))?idToRecordKey(id):null; /* CU-01b (4 Dec 2026): a click on a team's cell locks that team in that round; the round's lock here greyed out every team's cells for 12 s */ return '<input type="text" inputmode="'+(sc?'decimal':'numeric')+'" autocomplete="off" id="'+escAttr(id)+'" class="score-mini'+(cls?' '+cls:'')+'" data-lock="'+escAttr(_tk&&/^pulseScore::/.test(_tk)?_tk:'pulseRounds::'+lockKey)+'" value="'+escAttr(value)+'" placeholder="'+escAttr(ph)+'" aria-label="'+escAttr(label)+'" title="'+escAttr(label)+'" onchange="'+handler+'">'}
 
   function culGridGroups(items){var gs=[],by={};items.forEach(function(it){var k=String(it.row);if(!by[k]){by[k]={row:it.row,name:it.row==='other'?'Items added by your organization':(culRowById(it.row)||{}).name,items:[]};gs.push(by[k])}by[k].items.push(it)});
     gs.sort(function(a,b){return (a.row==='other'?1:0)-(b.row==='other'?1:0)});return gs}
