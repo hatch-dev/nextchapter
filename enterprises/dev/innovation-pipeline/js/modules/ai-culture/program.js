@@ -2819,7 +2819,7 @@
       if(coll==='blockerCases'&&field==='stage')culBcStageStamp(rec,value); /* 8 Oct 2026 (Batch 4, step 3.2): a stage change appends a dated entry, before the stage is assigned */
       if(coll==='aiUses'&&field==='status'&&(value==='pilot'||value==='inUse')&&culRgGate(rec)){UI.rgGateRef={id:rec.id,to:value};if(!live){culPulseReset(s,rec.status);deferRender()}else{try{refreshGateInPlace()}catch(e){}try{culP5Refresh()}catch(e){}}return false} /* 8 Oct 2026 (R16): a Planned use that needs a culture review cannot move to Pilot or In use until the review is complete; nothing is written */
       if(coll==='aiUses'&&field==='status'){if(UI.rgGateRef&&UI.rgGateRef.id===rec.id)UI.rgGateRef=null;culStatusStamp(rec,value);if(!UI.expanded)UI.expanded={};UI.expanded['useGrp_'+(value||'none')]=true;} /* Batch 2 step 4: a status change appends a dated entry */
-      culHistStamp(coll,rec,field,culCoerce(c,field,value));rec[field]=culCoerce(c,field,value);commitId=rid;} /* 8 Oct 2026 (Batch 6, Target Culture C1): an edit to the target culture after Day 90 keeps one dated entry per field per day */
+      culHistStamp(coll,rec,field,culCoerce(c,field,value));rec[field]=culCoerce(c,field,value);if(value!==''&&value!=null&&rec[field+'Gone']!=null)delete rec[field+'Gone']; /* CU-06 */commitId=rid;} /* 8 Oct 2026 (Batch 6, Target Culture C1): an edit to the target culture after Day 90 keeps one dated entry per field per day */
     else if(c.kind==='map'){var k=rest.indexOf('_');if(k<0)return false;var key=rest.slice(0,k);field=rest.slice(k+1);
       if(!data[coll]||typeof data[coll]!=='object')data[coll]={};if(!data[coll][key]||typeof data[coll][key]!=='object')data[coll][key]={};
       data[coll][key][field]=culCoerce(c,field,value);commitId=key;}
@@ -3649,7 +3649,9 @@
 
   function printBar(depth){return UI._printing?'':'<div class="print-bar" style="display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 10px">'+(depth?lyDepthCtl():'')+btn('\u25BE Save as PDF','CUL.printCurrentPage()','bg2','font-size:12px')+'</div>'}
 
-  function sel(label,id,val,opts,help,helpBelow){var h='<div class="mb-4">'+(label?'<label class="form-label" for="'+escAttr(id)+'">'+esc(label)+'</label>':'')+(help&&!helpBelow?fhelp(help):'')+'<select id="'+escAttr(id)+'" class="sel-helper'+(/\*/.test(label||'')?' gate-field':'')+'" onchange="CUL.fldSave(this.id,this.value)">';opts.forEach(function(o){h+='<option value="'+escAttr(o.v)+'"'+(val===o.v?' selected':'')+'>'+esc(o.l)+'</option>'});return h+'</select>'+(help&&helpBelow?'<div class="cul-defnote" style="'+CUL_DEF_STYLE+'">'+esc(help)+'</div>':'')+'</div>'}
+  function culGoneTeam(id){try{var s=String(id||''),i=s.indexOf('_');if(i<0)return '';var coll=CUL_PREFIX[s.slice(0,i)],rest=s.slice(i+1),j=rest.indexOf('_');if(!coll||j<0)return '';var f=rest.slice(0,j),rid=rest.slice(j+1),r=(data[coll]||[]).filter(function(x){return x&&String(x.id)===rid})[0];return r&&!r[f]&&r[f+'Gone']?String(r[f+'Gone']):''}catch(e){return ''}} /* CU-06 */
+  function culGoneOpts(id,val,opts){if(val!==''||!opts||!opts[0]||opts[0].v!==''||!/team/i.test(opts[0].l))return opts;var g=culGoneTeam(id);if(!g)return opts;return [{v:'',l:'Removed team: '+g}].concat(opts.slice(1))}
+  function sel(label,id,val,opts,help,helpBelow){opts=culGoneOpts(id,val,opts);var h='<div class="mb-4">'+(label?'<label class="form-label" for="'+escAttr(id)+'">'+esc(label)+'</label>':'')+(help&&!helpBelow?fhelp(help):'')+'<select id="'+escAttr(id)+'" class="sel-helper'+(/\*/.test(label||'')?' gate-field':'')+'" onchange="CUL.fldSave(this.id,this.value)">';opts.forEach(function(o){h+='<option value="'+escAttr(o.v)+'"'+(val===o.v?' selected':'')+'>'+esc(o.l)+'</option>'});return h+'</select>'+(help&&helpBelow?'<div class="cul-defnote" style="'+CUL_DEF_STYLE+'">'+esc(help)+'</div>':'')+'</div>'}
 
   function mgmtHubContent(){ /* the hub body, callable for the page, the PDF, and the notification emails (July 7) */
   var st=mgStats(),co=data.completedSteps||{},due=data.stepDue||{},dts=data.stepDoneAt||{},assigns=data.assigns||{};
@@ -5473,8 +5475,9 @@
     ['org','several'].forEach(function(rv){var r=CUL_REACH.filter(function(x){return x.v===rv})[0];h+='<tr><th data-pm-row="'+rv+'" scope="row"><span class="cul-pmrl">'+esc(r.l)+'</span>'+addP(rv,'')+'</th>'+CUL_STANCE.map(function(s){return cell(s,placed.filter(function(p){return p.reach===rv&&p.stance===s.v}),rv,'',false)}).join('')+'</tr>'});
     var own=placed.filter(function(p){return p.reach==='own'}),noTeam=own.filter(function(p){return !ts.some(function(x){return x.id===p.team})}); /* allOpen retired with the Open all teams button */
     h+='<tr class="cul-pmsep"><th data-pm-row="own" colspan="'+(CUL_STANCE.length+1)+'" scope="colgroup">Individual teams</th></tr>'; /* a divider in place of the Their own team row and its Open all teams button (Paul, 31 Oct 2026, after UAT) */
-    ts.concat(noTeam.length?[{id:'none',name:'Team not set'}]:[]).forEach(function(tm){var open=lanes[tm.id]!==false, /* team rows open unless closed (Paul, 31 Oct 2026) */ps=own.filter(function(p){return tm.id==='none'?noTeam.indexOf(p)>=0:p.team===tm.id});
-      h+='<tr class="cul-pmlane'+(open?' open':'')+'"><th scope="row"><button type="button" class="cul-pmlane-b" aria-expanded="'+open+'" onclick="'+escAttr("CUL.culPmLane('"+culFoldJs(tm.id)+"')")+'"><span class="tw" aria-hidden="true"></span>'+esc(tm.name)+(ps.length?' <span class="cul-count">'+ps.length+'</span>':'')+'</button>'+addP('own',tm.id==='none'?'':tm.id)+'</th>'+CUL_STANCE.map(function(s){return cell(s,ps.filter(function(p){return p.stance===s.v}),'own',tm.id==='none'?'':tm.id,!open)}).join('')+'</tr>'});
+    var _gn=[];noTeam.forEach(function(p){var g=String(p.teamGone||'').trim();if(g&&_gn.indexOf(g)<0)_gn.push(g)});var _unset=noTeam.filter(function(p){return !String(p.teamGone||'').trim()}); /* CU-06 */
+    ts.concat(_gn.map(function(g){return {id:'gone:'+g,name:'Removed team: '+g,gone:g}})).concat(_unset.length?[{id:'none',name:'Team not set'}]:[]).forEach(function(tm){var open=lanes[tm.id]!==false, /* team rows open unless closed (Paul, 31 Oct 2026) */ps=own.filter(function(p){return tm.id==='none'?_unset.indexOf(p)>=0:tm.gone?(noTeam.indexOf(p)>=0&&String(p.teamGone||'').trim()===tm.gone):p.team===tm.id});
+      h+='<tr class="cul-pmlane'+(open?' open':'')+'"><th scope="row"><button type="button" class="cul-pmlane-b" aria-expanded="'+open+'" onclick="'+escAttr("CUL.culPmLane('"+culFoldJs(tm.id)+"')")+'"><span class="tw" aria-hidden="true"></span>'+esc(tm.name)+(ps.length?' <span class="cul-count">'+ps.length+'</span>':'')+'</button>'+(tm.gone?'':addP('own',tm.id==='none'?'':tm.id))+'</th>'+CUL_STANCE.map(function(s){return cell(s,ps.filter(function(p){return p.stance===s.v}),'own',(tm.id==='none'||tm.gone)?'':tm.id,!open)}).join('')+'</tr>'});
     h+='</tbody></table></div>';
     if(rest.length)h+='<div class="cmap-pmrest"><span class="lbl">Not placed yet</span>'+rest.map(culPmTagRec).join('')+'</div>';
     return h}
@@ -5552,7 +5555,7 @@
 
   function culPmMgrLabel(t){return String(t.manager||'').trim()+', '+String(t.name||'').trim()}
 
-  function culXmTeamName(a){var t=a&&a.team?culMcTeam(a.team):null;return t?String(t.name||'').trim():''}
+  function culXmTeamName(a){var t=a&&a.team?culMcTeam(a.team):null;return t?String(t.name||'').trim():(a&&!a.team&&String(a.teamGone||'').trim()?'Removed team: '+String(a.teamGone).trim():'')} /* CU-06 */
 
   function culXmList(){return culNamed('addedManagers','name')}
 
@@ -7190,7 +7193,7 @@
 
   function culUseOverrideFlds(u,req){if(!u)return '';var s=req?'':'';return inp('Who may override its results'+s,'us_overrideWho_'+u.id,u.overrideWho,'For example, claims handlers and their team managers','text')+inp('How overrides are recorded'+s,'us_overrideRecorded_'+u.id,u.overrideRecorded,'For example, the override field in the claims system, reviewed monthly by the Chief Risk Officer','text')}
 
-  function culDelLinked(kind,id,noun){if(!(data[kind]||[]).some(function(r){return r&&r.id===id}))return; /* §23.3 */var list=culLinksTo(kind,id);if(kind==='powerMap')list.forEach(function(l){var c=(data.blockerCases||[]).filter(function(x){return x&&x.id===l.id})[0];if(l.act==='remove'&&c&&c.noCase===true)l.act='strip'}); /* a No case needed record is not a case: it keeps being stripped (Sweep 3 item 23) */if(culDelBlocked(kind,id,list))return;if(!culDelAsk(kind,noun,list))return;culUnlinkApply(kind,id,list);Store.removeRec(kind,id);culTouch();render()}
+  function culDelLinked(kind,id,noun){if(!(data[kind]||[]).some(function(r){return r&&r.id===id}))return; /* §23.3 */var list=culLinksTo(kind,id);if(kind==='powerMap')list.forEach(function(l){var c=(data.blockerCases||[]).filter(function(x){return x&&x.id===l.id})[0];if(l.act==='remove'&&c&&c.noCase===true)l.act='strip'}); /* a No case needed record is not a case: it keeps being stripped (Sweep 3 item 23) */if(culDelBlocked(kind,id,list))return;if(!culDelAsk(kind,noun,list,id))return;culUnlinkApply(kind,id,list);Store.removeRec(kind,id);culTouch();render()}
 
   function culRefGroup(ref,r){var m=/^baseline:(leaders|employees)$/.exec(String(ref||''));return (r&&r.group)||(m?m[1]:ref==='first:employees'?'employees':'')}
 
@@ -7372,7 +7375,7 @@
     if(ro){fhelp=function(){return ''};btn=function(){return ''};btnAdd=function(){return ''};
       ta=function(label,id,val){return culRoRow(label,culRoText(val))};
       inp=function(label,id,val,ph,type){var v=String(val==null?'':val).trim();return culRoRow(label,v?(type==='date'&&typeof fmtDate==='function'?esc(fmtDate(v)):type==='month'&&typeof culMonthWords==='function'?esc(culMonthWords(v)):culRoText(v)):'')};
-      sel=function(label,id,val,opts){if(!label)return '';var o=(opts||[]).filter(function(x){return x.v===val&&x.v!==''})[0];return culRoRow(label,o?esc(o.l):'')};
+      sel=function(label,id,val,opts){if(!label)return '';var o=(opts||[]).filter(function(x){return x.v===val&&x.v!==''})[0];var _g=!o&&val===''?culGoneTeam(id):'';return culRoRow(label,o?esc(o.l):(_g?esc('Removed team: '+_g):''))};
       multi=function(label,id,opts,selected){var s=Array.isArray(selected)?selected.map(String):[];return culRoRow(label,(opts||[]).filter(function(o){return s.indexOf(String(o.v))>=0}).map(function(o){return esc(String(o.l).replace(/^\d+\.\s*/,'').replace(/\s*\(Priority\)$/,''))}).join(', '))};
       tick=function(label,id,checked){var m=/^(.*?)\bwill not\b(.*)$/.exec(String(label||''));if(m)return culRoRow(m[1]+'will'+m[2],checked?'No':'Yes');return culRoRow(label,checked?'Yes':'No')}; /* a negative tick reads positively in read-only form (Paul, final pass) */
       culSelOther=function(label,id,val,opts,otherVal,otherId,help,trigger){if(val===(trigger||'other'))return culRoRow(label,culRoText(String(otherVal||'').trim()||'Other'));return sel(label,id,val,opts,help)}}
@@ -8512,11 +8515,11 @@
 
   function culScoreText(v){return v==null?'<span style="color:var(--text-faint)">Not entered</span>':culFmt1(v)+' / 5'}
 
-  function culUnlinkApply(kind,id,list){var M=CUL_LINKS[kind];if(!M)return;list.forEach(function(l){
+  function culUnlinkApply(kind,id,list){var M=CUL_LINKS[kind];if(!M)return;var _gone=kind==='teams'?String(((data.teams||[]).filter(function(t){return t&&t.id===id})[0]||{}).name||'').trim():''; /* CU-06 (7 Dec 2026): a record that loses its team keeps the team's name, so it shows "Removed team: <name>" and not a blank that reads as never chosen */list.forEach(function(l){
     if(l.act==='remove'){Store.removeRec(l.coll,l.id);return}
     var r=(data[l.coll]||[]).filter(function(x){return x&&x.id===l.id})[0];if(!r)return;
     (M.arr[l.coll]||[]).forEach(function(f){if(Array.isArray(r[f]))r[f]=r[f].filter(function(x){return x!==id})});
-    if(M.one[l.coll]&&r[M.one[l.coll]]===id)r[M.one[l.coll]]='';
+    if(M.one[l.coll]&&r[M.one[l.coll]]===id){r[M.one[l.coll]]='';if(_gone)r[M.one[l.coll]+'Gone']=_gone}
     (M.key[l.coll]||[]).forEach(function(f){if(r[f]&&typeof r[f]==='object')delete r[f][id]});
     Store.commit(l.coll,l.id)})}
 
@@ -8550,7 +8553,12 @@
     return (opts.length?multi(label,fid,opts,selected,help):'<div class="mb-4"><div class="form-label">'+esc(label)+'</div>'+fhelp(help)+'<p class="t-lead" style="margin:0">'+esc(emptyText)+'</p></div>')
       +'<div style="margin:-6px 0 14px">'+btnAdd('+ '+addLabel,'CUL.culUseAddIn(\''+kind+'\',\''+escAttr(useId)+'\')')+'</div>'+(UI.culAddUse===useId&&UI.culAdd===kind?culAddForm(kind):'')}
 
-  function culDelAsk(kind,noun,list){var n=list.filter(function(l){return l.act==='strip'}).length,g=list.some(function(l){return l.act==='remove'});var m='Remove this '+noun+'?'; /* copy pass (19 Oct 2026): the buttons say Remove */
+  function culDelAsk(kind,noun,list,id){var n=list.filter(function(l){return l.act==='strip'}).length,g=list.some(function(l){return l.act==='remove'});var m='Remove this '+noun+'?';
+    if(kind==='teams'){var _rd=list.filter(function(l){return l.act==='strip'&&l.coll==='pulseRounds'}).length,_ot=n-_rd,_tn=String(((data.teams||[]).filter(function(t){return t&&t.id===id})[0]||{}).name||'').trim()||'Unnamed team'; /* CU-06: says what each kind of link loses */
+      if(_ot)m+=' It will be removed from '+_ot+(_ot===1?' record that links':' records that link')+' to it, which will show \u201CRemoved team: '+_tn+'\u201D.';
+      if(_rd)m+=' Its questionnaire scores will be deleted from '+_rd+(_rd===1?' round.':' rounds.');
+      if(g)m+=' '+CUL_LINKS[kind].goneText.charAt(0).toUpperCase()+CUL_LINKS[kind].goneText.slice(1)+' will be deleted too.';
+      if(!n&&!g)m+=' This cannot be undone.';return confirm(m)} /* copy pass (19 Oct 2026): the buttons say Remove */
     if(n)m+=' It will be removed from '+n+(n===1?' record that links':' records that link')+' to it.';
     if(g&&kind==='powerMap'){var _gn=list.filter(function(l){return l.act==='remove'}).map(function(l){var c=(data.blockerCases||[]).filter(function(x){return x&&x.id===l.id})[0];return '\u201C'+(String((c&&c.name)||'').trim()||'Unnamed case')+'\u201D'});m+=' Their blocker case'+(_gn.length>1?'s, ':', ')+_gn.join(' and ')+', will be deleted too.'}else if(g)m+=' '+CUL_LINKS[kind].goneText.charAt(0).toUpperCase()+CUL_LINKS[kind].goneText.slice(1)+' will be deleted too.';
     if(!n&&!g)m+=' This cannot be undone.';return confirm(m)}

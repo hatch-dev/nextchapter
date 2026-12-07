@@ -205,3 +205,35 @@ test('Culture 5.2 (CU-05): a re-check a colleague has just started revising is n
   expect(said.join(' | ')).not.toMatch(/Locked/);
   await page.evaluate((id) => { Store.removeRec('rechecks', id); saveData(); }, ID);
 });
+
+test('Culture (CU-06): a team removed from records that used it shows as "Removed team: <name>", and the confirmation says the scores go', async ({ page, account }) => {
+  test.setTimeout(120_000);
+  await signIn(page, CULTURE, account);
+  const said = []; page.on('dialog', (d) => { said.push(d.message()); d.accept().catch(() => {}); });
+  const ids = await page.evaluate(() => {
+    const tm = CUL.culNew('teams'), cv = CUL.culNew('conversations'), pm = CUL.culNew('powerMap'), pr = CUL.culNew('pulseRounds');
+    data.teams = (data.teams || []).concat([{ id: tm, name: 'CU-06 Team', headcount: 5 }, { id: CUL.culNew('teams'), name: 'CU-06 Other', headcount: 5 }]);
+    data.conversations = (data.conversations || []).concat([{ id: cv, date: '2026-12-01', leader: 'L', team: tm, learned: 'CU-06 conversation', rows: [] }]);
+    data.powerMap = (data.powerMap || []).concat([{ id: pm, name: 'CU-06 Person', team: tm, reach: 'own', stance: 'guide', whyListen: [], reachTeams: [], rows: [] }]);
+    data.pulseRounds = (data.pulseRounds || []).concat([{ id: pr, name: 'CU-06 round', group: 'employees', results: { [tm]: { avg: { r1a: 4 } } } }]);
+    saveData(); return { tm, cv, pm, pr };
+  });
+  await page.evaluate((i) => CUL.culTeamDel(i), ids.tm);
+  await expect.poll(() => said.join(' | '), { timeout: 10_000 }).toMatch(/Remove this team\? It will be removed from 2 records that link to it, which will show .Removed team: CU-06 Team.\. Its questionnaire scores will be deleted from 1 round\./);
+  const rec = await page.evaluate((i) => ({ cv: (data.conversations.find((c) => c.id === i.cv) || {}), pm: (data.powerMap.find((p) => p.id === i.pm) || {}), pr: (data.pulseRounds.find((r) => r.id === i.pr) || {}).results }), ids);
+  expect(rec.cv.team).toBe(''); expect(rec.cv.teamGone).toBe('CU-06 Team');
+  expect(rec.pm.team).toBe(''); expect(rec.pm.teamGone).toBe('CU-06 Team');
+  expect(rec.pr[ids.tm]).toBeUndefined();
+  // the conversation, read and edit
+  await page.evaluate((i) => { go('step', '1.3'); UI.s13Tab = '1.3d'; render(); CUL.culRecOpen('conversations', i); }, ids.cv);
+  await expect(page.locator('#recbox_conversations')).toContainText('Removed team: CU-06 Team');
+  await page.evaluate((i) => { UI.recOpen = { coll: 'conversations', id: i, edit: true }; render(); }, ids.cv);
+  await expect(page.locator('[id="cv_team_' + ids.cv + '"] option:checked')).toHaveText('Removed team: CU-06 Team');
+  // the Power Map row
+  await page.evaluate(() => { go('step', '2.2'); UI.s22Tab = '2.2a'; UI.recOpen = null; render(); });
+  await expect(page.locator('#app')).toContainText('Removed team: CU-06 Team');
+  // choosing a team again drops the marker
+  await page.evaluate((i) => { const t = (data.teams || []).find((x) => x && x.name === 'CU-06 Other'); CUL.fldSave('cv_team_' + i, t.id); }, ids.cv);
+  expect(await page.evaluate((i) => (data.conversations.find((c) => c.id === i) || {}).teamGone, ids.cv)).toBeUndefined();
+  await page.evaluate((i) => { Store.removeRec('conversations', i.cv); Store.removeRec('powerMap', i.pm); Store.removeRec('pulseRounds', i.pr); (data.teams || []).filter((t) => t && t.name === 'CU-06 Other').forEach((t) => Store.removeRec('teams', t.id)); saveData(); }, ids);
+});
