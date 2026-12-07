@@ -2745,6 +2745,17 @@
     if(n==='culTeamAdd')return 'teams';if(n==='culPmAddAt')return 'powerMap';
     if(n==='culAddOpen'){var q=o.slice(j).split("'")[1];return (q&&CUL_ADD[q])?CUL_ADD[q].coll:null}
     var c=CUL_ADDERS[n];return c?lockScope(c+'::x').split('::')[0]:null}
+  /* CU-04 (7 Dec 2026): an Add button asks the server for its list, and waits, before anything is added. The check in culListAdd reads
+     this page's copy of who is editing, a few seconds old, so two people pressing Add at once both added; the server then gave the
+     list to one of them and the other's new record went grey half filled in (what they chose next was not kept). Now the second press
+     is refused with a message and adds nothing; pressed again once the colleague finishes, it adds. A list this page already holds
+     from the server passes at once. */
+  function culAddGate(e){try{var t=e.target&&e.target.closest?e.target.closest('button[onclick]'):null;if(!t||t.disabled)return;if(t._culPass){t._culPass=0;return}
+    if(!t.closest('#app,#modalRoot'))return;var k=listButtonLock(t.getAttribute('onclick'));if(!k||!CUL_SCHEMA[k]||CUL_KEEP_ENTRY_LOCKS[k])return;var rk=lockScope(k);
+    var h=Collab.holder&&Collab.holder(rk);if(h&&h.ok&&!Collab.lockedByOther(rk))return;
+    e.preventDefault();e.stopImmediatePropagation();if(t._culClaiming)return;t._culClaiming=1;
+    Collab.claim(rk,function(ok,name){t._culClaiming=0;if(ok===false){try{alert('Locked \u2014 '+(name||'another user')+' is editing this list. Nothing was added. Try again when they finish.')}catch(x){}deferRender();return}if(!document.body.contains(t))return;t._culPass=1;t.click()})}catch(x){}}
+  if(typeof window!=='undefined'&&!window._culAddGateOn){window._culAddGateOn=1;window.addEventListener('click',culAddGate,true)}
   function markListButtons(){try{['app','modalRoot'].forEach(function(r){var root=document.getElementById(r);if(!root)return;var bs=root.querySelectorAll('button[onclick]');for(var i=0;i<bs.length;i++){if(bs[i].getAttribute('data-lock'))continue;var k=listButtonLock(bs[i].getAttribute('onclick'));if(k&&CUL_SCHEMA[k]&&!CUL_KEEP_ENTRY_LOCKS[k])bs[i].setAttribute('data-lock',k)}})}catch(e){}}
 
   function idToRecordKey(id){
@@ -5003,8 +5014,17 @@
     if(lockBlocked(coll+'::'+id))return;
     if(coll==='addedItems'){var held=(data.pulseRounds||[]).filter(function(rd){return Object.keys(rd.results||{}).some(function(u){var a=rd.results[u]&&rd.results[u].avg;return a&&(id in a)})});for(var hi=0;hi<held.length;hi++){if(lockBlocked('pulseRounds::'+held[hi].id))return}} /* §26.1: removing an added item also writes every round that holds its scores, so each of those rounds is checked first */ var refW=culListDelRefs(coll,id);for(var ri=0;ri<refW.length;ri++){if(lockBlocked(refW[ri].coll+'::'+refW[ri].rec.id))return} /* 25 Oct 2026 (bug hunt B7, B12): records that point at the one being removed are written too, so each is checked first */
     var _cks=refW.filter(function(w){return w.coll==='chCommits'});if(_cks.length)msg=(msg||'Remove this?')+' It delivers '+(_cks.length===1?'a Charter clause':_cks.length+' Charter clauses')+': '+_cks.map(function(w){return '\u201C'+culMapShort(String(w.rec.commitment||'').trim()||'An unnamed clause',70)+'\u201D'}).join(', ')+'. '+(_cks.length===1?'The link is':'The links are')+' removed with it.'; /* the removal names the clauses it unlinks (Sweep 5 item 6) */ if(!noAsk&&!confirm(msg||'Remove this?'))return; /* never an empty confirmation (Paul, final pass: the x showed an empty confirmation) */ refW.forEach(function(w){w.fix(w.rec);Store.commit(w.coll,w.rec.id)});
-    if(coll==='addedItems'){(data.pulseRounds||[]).forEach(function(rd){if(culD90Locked(rd))return;var ch=false;Object.keys(rd.results||{}).forEach(function(u){var a=rd.results[u]&&rd.results[u].avg;if(a&&(id in a)){delete a[id];ch=true}});if(ch)Store.commit('pulseRounds',rd.id)})}
-    Store.removeRec(coll,id);culTouch();render()}
+    /* CU-02 (7 Dec 2026): the checks above read this page's copy of who is editing, which is up to a few seconds old, and the server
+       takes a removal without asking. So a colleague who had just started writing in the record lost what they typed. The removal
+       now takes every lock it writes under from the server, and waits for its answer, before anything is removed. */
+    var _rks=[coll+'::'+id].concat(refW.map(function(w){return w.coll+'::'+w.rec.id}));if(coll==='addedItems')(held||[]).forEach(function(rd){_rks.push('pulseRounds::'+rd.id)});
+    var _seen={};_rks=_rks.map(function(k){return lockScope(k)}).filter(function(k){if(!k||_seen[k])return false;_seen[k]=1;return true});
+    var _had=_rks.filter(function(k){var h=Collab.holder&&Collab.holder(k);return !!(h&&h.ok)}),_took=[];
+    var _done=function(){_took.forEach(function(k){if(_had.indexOf(k)<0)Collab.release(k)})};
+    (function _next(i){if(i<_rks.length){Collab.claim(_rks[i],function(ok,name){if(ok===false){_done();try{alert('Locked \u2014 '+(name||'another user')+' is editing this record. Try again when the lock clears.')}catch(e){}deferRender();return}if(ok)_took.push(_rks[i]);_next(i+1)});return}
+      if(!(data[coll]||[]).some(function(r){return r&&r.id===id})){_done();return} /* removed meanwhile */
+      if(coll==='addedItems'){(data.pulseRounds||[]).forEach(function(rd){if(culD90Locked(rd))return;var ch=false;Object.keys(rd.results||{}).forEach(function(u){var a=rd.results[u]&&rd.results[u].avg;if(a&&(id in a)){delete a[id];ch=true}});if(ch)Store.commit('pulseRounds',rd.id)})}
+      Store.removeRec(coll,id);culTouch();render();setTimeout(_done,1500)})(0)}
 
   function culNamed(coll,field){return (data[coll]||[]).filter(function(r){return r&&!r._inlineDraft&&String(r[field]||'').trim()})}
 

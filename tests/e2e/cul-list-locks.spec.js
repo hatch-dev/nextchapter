@@ -112,3 +112,63 @@ test('Culture 1.2 (CU-01b): a click on one team\'s score cell locks that team, a
   expect(r.keys).toEqual(['pulseScore::baseline:employees|t1', 'pulseScore::baseline:employees|t2', 'pulseScore::baseline:employees|t2', 'pulseScore::baseline:employees|t2']);
   expect(r.scoped).toEqual(r.keys);   // not folded into the whole 'pulseRounds' list
 });
+
+test('Culture 1.4 (CU-02): a theme a colleague has just started writing in is not removed, even before this page has heard of their lock', async ({ page, otherDevice, account }) => {
+  test.setTimeout(120_000);
+  await signIn(page, CULTURE, account);
+  await signIn(otherDevice, CULTURE, account);
+  const said = []; page.on('dialog', (d) => { said.push(d.type() + ': ' + d.message()); d.accept().catch(() => {}); });
+  const id = await page.evaluate(() => { const id = CUL.culNew('themes'); data.themes = (data.themes || []).concat([{ id, theme: 'CU-02 theme', plan: 'CU-02 plan', planComms: true }]); saveData(); return id; });
+  const onServer = async () => ((await serverValue(page, 'ai-culture', 'themes')) || []).some((t) => t && t.id === id);
+  await expect.poll(onServer, { timeout: 30_000 }).toBe(true);
+  await expect.poll(() => otherDevice.evaluate((i) => (data.themes || []).some((t) => t.id === i), id), { timeout: 30_000 }).toBe(true);
+  // the colleague takes the theme from the server; this page has not heard of it yet (its lock watch answers 'nobody')
+  await page.route(/\/workspace\/locks\?/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { locks: [] } }) }));
+  const got = await otherDevice.evaluate((i) => new Promise((res) => Collab.claim('themes::' + i, (ok) => res(ok))), id);
+  expect(got).toBe(true);
+  await page.waitForTimeout(5000);
+  expect(await page.evaluate((i) => !!Collab.lockedByOther('themes::' + i), id)).toBe(false);
+  await page.evaluate((i) => CUL.culThemeDel(i), id);
+  await expect.poll(() => said.join(' | '), { timeout: 15_000 }).toMatch(/Locked .* is editing this record/);
+  await page.waitForTimeout(4000);
+  expect(await onServer()).toBe(true);
+  expect(await page.evaluate((i) => (data.themes || []).some((t) => t.id === i), id)).toBe(true);
+  // once the colleague lets go, the removal goes through
+  await page.unroute(/\/workspace\/locks\?/);
+  await otherDevice.evaluate((i) => Collab.release('themes::' + i), id);
+  await page.waitForTimeout(5000);
+  said.length = 0;
+  await page.evaluate((i) => CUL.culThemeDel(i), id);
+  await expect.poll(onServer, { timeout: 30_000 }).toBe(false);
+  expect(said.join(' | ')).not.toMatch(/Locked/);
+});
+
+test('Culture 2.2 (CU-04): pressing Add while a colleague holds the list adds nothing and says so, even before this page has heard of their lock', async ({ page, otherDevice, account }) => {
+  test.setTimeout(120_000);
+  await signIn(page, CULTURE, account);
+  await signIn(otherDevice, CULTURE, account);
+  const said = []; page.on('dialog', (d) => { said.push(d.message()); d.accept().catch(() => {}); });
+  await page.evaluate(() => { go('step', '2.2'); UI.s22Tab = '2.2a'; UI.recOpen = null; render(); });
+  const addBtn = page.locator('button[onclick*="culRecAdd(\'powerMap\',\'culPmAdd\')"]').first();
+  await expect(addBtn).toBeVisible();
+  const count = () => page.evaluate(() => (data.powerMap || []).length);
+  const n0 = await count();
+  await page.route(/\/workspace\/locks\?/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { locks: [] } }) }));
+  expect(await otherDevice.evaluate(() => new Promise((res) => Collab.claim('powerMap', (ok) => res(ok))))).toBe(true);
+  await page.waitForTimeout(5000);
+  expect(await page.evaluate(() => !!Collab.lockedByOther('powerMap'))).toBe(false);
+  await addBtn.click();
+  await expect.poll(() => said.join(' | '), { timeout: 15_000 }).toMatch(/Locked .* is editing this list\. Nothing was added/);
+  await page.waitForTimeout(2000);
+  expect(await count()).toBe(n0);
+  // the colleague finishes; the next press adds
+  await page.unroute(/\/workspace\/locks\?/);
+  await otherDevice.evaluate(() => Collab.release('powerMap'));
+  await page.waitForTimeout(5000);
+  said.length = 0;
+  await page.evaluate(() => { UI.recOpen = null; render(); });
+  await page.locator('button[onclick*="culRecAdd(\'powerMap\',\'culPmAdd\')"]').first().click();
+  await expect.poll(count, { timeout: 15_000 }).toBe(n0 + 1);
+  expect(said.join(' | ')).not.toMatch(/Locked/);
+  await page.evaluate(() => { const r = (data.powerMap || [])[data.powerMap.length - 1]; if (r) { Store.removeRec('powerMap', r.id); saveData(); } });
+});

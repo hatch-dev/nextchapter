@@ -499,6 +499,7 @@ var Store = (function () {
      queued straight back to the server, so an edit the poll caught mid-flight
      still lands instead of living on in this tab alone. */
   function adoptDoc(id, fresh, rev, by) {
+    try { window._ncAdoptBy = by || null; } catch (e) { }   /* CU-02: who wrote what is arriving, for the notice in repaintAfterSync */
     var isActive = (typeof currentOrgId !== 'undefined' && id === currentOrgId);
     /* Bank whatever is on screen but not yet in the document FIRST, so it takes
        part in the merge as MINE instead of being painted over by the answer.
@@ -4934,6 +4935,18 @@ function repaintAfterSync() {
   try { loadData(); applyTeamRoster(); render(); } catch (e) { }
   try { if (typeof orgModalAfterSync === 'function') orgModalAfterSync(entBefore); } catch (e) { }
   _syncPainting = false;
+  /* CU-02 (7 Dec 2026): the field this member was in has gone because a colleague removed the record it belongs to. Without a word the
+     form just vanished and what they had typed with it. */
+  try {
+    if (f && !document.getElementById(f.id)) {
+      var _rk = ownRecordKey(f.id), _c = _rk && String(_rk).split('::');
+      if (_c && _c.length === 2 && Array.isArray(data[_c[0]]) && !data[_c[0]].some(function (r) { return r && String(r.id) === _c[1]; })) {
+        var _by = window._ncAdoptBy, _who = '';
+        try { if (_by && _by !== actorId()) _who = memberNameByServerId(_by) || ''; } catch (e) { }
+        if (typeof showToast === 'function') showToast((_who || 'Another member') + ' removed what you were editing. What you typed there was not kept.', 'error');
+      }
+    }
+  } catch (e) { }
   try {
     Object.keys(edits).forEach(function (id) {
       var el = document.getElementById(id);
