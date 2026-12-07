@@ -172,3 +172,36 @@ test('Culture 2.2 (CU-04): pressing Add while a colleague holds the list adds no
   expect(said.join(' | ')).not.toMatch(/Locked/);
   await page.evaluate(() => { const r = (data.powerMap || [])[data.powerMap.length - 1]; if (r) { Store.removeRec('powerMap', r.id); saveData(); } });
 });
+
+test('Culture 5.2 (CU-05): a re-check a colleague has just started revising is not closed, even before this page has heard of their lock', async ({ page, otherDevice, account }) => {
+  test.setTimeout(120_000);
+  await signIn(page, CULTURE, account);
+  await signIn(otherDevice, CULTURE, account);
+  const said = []; page.on('dialog', (d) => { said.push(d.message()); d.accept().catch(() => {}); });
+  const ID = 'rcCU05';
+  await page.evaluate((id) => { data.rechecks = (data.rechecks || []).filter((k) => k.id !== id && !(Number(k.row) === 1 && k.status === 'underway')).concat([{ id, row: 1, started: '2026-12-01', ledBy: 'Owner', due: '2026-12-29', status: 'underway', findings: 'found', action: 'act' }]); saveData(); }, ID);
+  const stored = async () => (((await serverValue(page, 'ai-culture', 'rechecks')) || []).find((k) => k && k.id === ID) || {}).status;
+  await expect.poll(stored, { timeout: 30_000 }).toBe('underway');
+  await expect.poll(() => otherDevice.evaluate((id) => !!(data.rechecks || []).find((k) => k.id === id), ID), { timeout: 30_000 }).toBe(true);
+  // the form's two boxes, as the Tracker card draws them
+  const boxes = () => page.evaluate((id) => { ['f', 'a'].forEach((x) => { if (!document.getElementById('tkrc_' + x + '_' + id)) { const t = document.createElement('textarea'); t.id = 'tkrc_' + x + '_' + id; t.value = x === 'f' ? 'found' : 'act'; document.body.appendChild(t); } }); }, ID);
+  await page.route(/\/workspace\/locks\?/, (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ success: true, data: { locks: [] } }) }));
+  expect(await otherDevice.evaluate((id) => new Promise((res) => Collab.claim('rechecks::' + id, (ok) => res(ok))), ID)).toBe(true);
+  await page.waitForTimeout(5000);
+  expect(await page.evaluate((id) => !!Collab.lockedByOther('rechecks::' + id), ID)).toBe(false);
+  await boxes();
+  await page.evaluate(() => CUL.culTkCloseRecheck(1));
+  await expect.poll(() => said.join(' | '), { timeout: 15_000 }).toMatch(/Locked .* is editing this re-check\. It was not closed/);
+  await page.waitForTimeout(3000);
+  expect(await stored()).toBe('underway');
+  // the colleague lets go; the close goes through
+  await page.unroute(/\/workspace\/locks\?/);
+  await otherDevice.evaluate((id) => Collab.release('rechecks::' + id), ID);
+  await page.waitForTimeout(5000);
+  said.length = 0;
+  await boxes();
+  await page.evaluate(() => CUL.culTkCloseRecheck(1));
+  await expect.poll(stored, { timeout: 30_000 }).toBe('done');
+  expect(said.join(' | ')).not.toMatch(/Locked/);
+  await page.evaluate((id) => { Store.removeRec('rechecks', id); saveData(); }, ID);
+});

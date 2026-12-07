@@ -9441,7 +9441,7 @@
       if(open.due&&todayIso()>open.due)h+='<p style="'+P+';color:var(--gold-text);font-weight:600">'+esc(T['tk.recheck.overdue'])+'</p>';
       h+='<label for="tkrc_f_'+escAttr(open.id)+'" style="'+lab+'">'+esc(T['tk.recheck.findings'])+'</label><div class="t-stone-13" style="margin:0 0 4px">'+esc(T['tk.recheck.findings.help'])+'</div><textarea id="tkrc_f_'+escAttr(open.id)+'" data-lock="'+lk+'" style="'+ts+'" onchange="CUL.culRcText(\''+escAttr(open.id)+'\',\'findings\',this.value,this.id)">'+esc(open.findings||'')+'</textarea>'
         +'<label for="tkrc_a_'+escAttr(open.id)+'" style="'+lab+'">'+esc(T['tk.recheck.action'])+'</label><div class="t-stone-13" style="margin:0 0 4px">'+esc(T['tk.recheck.action.help'])+'</div><textarea id="tkrc_a_'+escAttr(open.id)+'" data-lock="'+lk+'" style="'+ts+'" onchange="CUL.culRcText(\''+escAttr(open.id)+'\',\'action\',this.value,this.id)">'+esc(open.action||'')+'</textarea>'
-        +'<p class="t-stone-13" style="margin:8px 0">'+esc(T['tk.recheck.closedNote'])+'</p>'+btn(esc(T['tk.recheck.close']),'CUL.culTkCloseRecheck('+Number(rowId)+')','bp')}
+        +'<p class="t-stone-13" style="margin:8px 0">'+esc(T['tk.recheck.closedNote'])+'</p>'+btn(esc(T['tk.recheck.close']),'CUL.culTkCloseRecheck('+Number(rowId)+')','bp').replace('<button','<button data-lock-show="'+lk+'"')} /* CU-05: greys out while a colleague is in the re-check */
     var done=culRcList().map(function(k,i){return {k:k,i:i}}).filter(function(p){return Number(p.k.row)===Number(rowId)&&p.k.status==='done'}).sort(function(a,b){var x1=String(a.k.closedOn||''),y1=String(b.k.closedOn||'');return x1!==y1?(x1<y1?1:-1):b.i-a.i});
     if(done.length)h+='<div data-tkclosed="1" style="margin-top:14px">'+done.map(function(p){var k=p.k;return '<div style="border-top:1px solid var(--border-softer);padding:8px 0"><p style="'+P+'">'+esc(culTkT('tk.recheck.started',{date:fmtDate(k.started)}))+(k.closedOn?' · '+esc(fmtDate(k.closedOn)):'')+' · '+esc(k.ledBy)+'</p><p style="'+P+';white-space:pre-wrap">'+esc(k.findings)+'</p><p style="'+P+';white-space:pre-wrap">'+esc(k.action)+'</p></div>'}).join('')+'</div>';
     return h+'</div>'}
@@ -9598,7 +9598,13 @@
     if(Collab.lockedByOther('rechecks::'+id)||Date.now()<_discardChangeUntil||!r||r.status!=='underway')return false;
     r[field]=String(value==null?'':value);culTouch();Store.commit('rechecks',id);refreshGateInPlace();try{culP5Refresh()}catch(e){}return true}
 
-  function culTkCloseRecheck(rowId){var o=culRcOpen(rowId);if(!o)return false;var f=document.getElementById('tkrc_f_'+o.id),a=document.getElementById('tkrc_a_'+o.id); var miss=[];if(!String(f?f.value:'').trim())miss.push(CUL_TK_COPY['tk.recheck.findings']);if(!String(a?a.value:'').trim())miss.push(CUL_TK_COPY['tk.recheck.action']);if(miss.length){culRvAlert(miss);return false} /* 25 Oct 2026 (bug hunt B19): the family Still needed message names the empty fields */ if(!culRcClose(o.id,f?f.value:'',a?a.value:'')){culRefuse();return false}render();return true}
+  function culTkCloseRecheck(rowId){var o=culRcOpen(rowId);if(!o)return false;var f=document.getElementById('tkrc_f_'+o.id),a=document.getElementById('tkrc_a_'+o.id); var miss=[];if(!String(f?f.value:'').trim())miss.push(CUL_TK_COPY['tk.recheck.findings']);if(!String(a?a.value:'').trim())miss.push(CUL_TK_COPY['tk.recheck.action']);if(miss.length){culRvAlert(miss);return false} /* 25 Oct 2026 (bug hunt B19): the family Still needed message names the empty fields */ /* CU-05 (7 Dec 2026): the check in culRcClose reads this page's copy of who is editing, a few seconds old, so a re-check was closed
+       under a colleague who had just started revising its findings, and what they typed next was saved into the closed record. The
+       close now takes the re-check from the server, and waits, first. */
+    var rk='rechecks::'+o.id;if(lockBlocked(rk))return false;
+    Collab.claim(rk,function(ok,name){if(ok===false){try{alert('Locked \u2014 '+(name||'another user')+' is editing this re-check. It was not closed. Try again when the lock clears.')}catch(x){}deferRender();return}
+      var o2=culRcOpen(rowId);if(!o2||o2.id!==o.id){deferRender();return}var f2=document.getElementById('tkrc_f_'+o.id),a2=document.getElementById('tkrc_a_'+o.id);
+      if(!culRcClose(o.id,f2?f2.value:(f?f.value:''),a2?a2.value:(a?a.value:''))){culRefuse();return}render();setTimeout(function(){Collab.release(rk)},1500)});return true}
 
   function culRcStart(rowId){if(!culRowById(rowId)||culRcOpen(rowId))return null;
     var rcId='rcrow'+Number(rowId)+'@'+todayIso();if((data.rechecks||[]).some(function(x){return x&&x.id===rcId}))rcId=culNew('rechecks');
