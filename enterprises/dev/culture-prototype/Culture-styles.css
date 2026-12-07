@@ -2763,8 +2763,11 @@ select{background:var(--bg-elev);color:var(--paper)}
 .cul-sumtable>.h-sub{margin:0 0 8px}
 
 /* Paul (12 Oct 2026): a dropdown's placeholder choice looks different from the real choices, everywhere */
-select option{color:var(--text-body);font-style:normal}
-select option[value=""]{color:var(--text-faint);font-style:italic}
+/* 7 Dec 2026: the open list is always pale (#eaeef4, the SELECT FIX above), so its text is fixed dark, not the theme's: the dark
+   theme's body and faint colours were near-white on it and the choices could not be read. The placeholder stays grey and italic. */
+select option{color:#1e2530;font-style:normal}
+select option[value=""]{color:#58656f;font-style:italic}
+.field-sel option[value=""]{color:var(--text-faint)} /* the profile fields' list follows the theme (.field-sel above), so its placeholder does too */
 select:has(option[value=""]:checked){color:var(--text-faint);font-style:italic}
 
 /* Paul (12 Oct 2026): Answering the Fears as a portfolio of plans */

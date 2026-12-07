@@ -592,7 +592,8 @@ svg [fill="rgba(245,242,236,.08)"] {fill:rgba(var(--fg-rgb),.08)
 }
 .cul-sumtable>.h-sub {margin:0 0 8px
 }
-select option[value=""] {color:var(--text-faint);font-style:italic
+/* 7 Dec 2026: the open list is always pale (#eaeef4, styles.css SELECT FIX), so the placeholder choice is a fixed grey that reads on it in both themes */
+select option[value=""] {color:#58656f;font-style:italic
 }
 select:has(option[value=""]:checked) {color:var(--text-faint);font-style:italic
 }
