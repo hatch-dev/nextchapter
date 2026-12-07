@@ -287,3 +287,22 @@ test('Culture (CU-08): another tab\'s blank draft goes once it is 30 minutes old
   await expect.poll(have, { timeout: 30_000 }).toEqual([false, true, true]);
   await page.evaluate((i) => { [i.fresh, i.named].forEach((x) => Store.removeRec('roles', x)); saveData(); }, ids);
 });
+
+test('Culture (CU-09): an Add pressed while the page is redrawn (a colleague\'s change arriving) still adds; if the button has gone, it says nothing was added', async ({ page, account }) => {
+  test.setTimeout(90_000);
+  await signIn(page, CULTURE, account);
+  await openStep(page, '1.1');
+  await page.evaluate(() => { const oc = Collab.claim; window._cu09 = 'render'; Collab.claim = function (rk, cb) { return oc.call(Collab, rk, function (ok, name) { if (window._cu09 === 'render') render(); else if (window._cu09 === 'away') go('step', '1.2'); cb(ok, name); }); }; });
+  const n = () => page.evaluate(() => (data.values || []).length);
+  const n0 = await n();
+  await page.getByRole('button', { name: '+ Add value' }).click();
+  await expect.poll(n, { timeout: 10_000 }).toBe(n0 + 1);
+  await openStep(page, '1.2');   // the blank new value goes when it is left
+  await expect.poll(n, { timeout: 10_000 }).toBe(n0);
+  await openStep(page, '1.1');
+  await page.waitForTimeout(13_000);   // past the first click's 12 s hold, so the next Add asks the server again
+  await page.evaluate(() => { window._cu09 = 'away'; });
+  await page.getByRole('button', { name: '+ Add value' }).click();
+  await expect(page.locator('body')).toContainText('nothing was added', { timeout: 10_000 });
+  expect(await n()).toBe(n0);
+});
