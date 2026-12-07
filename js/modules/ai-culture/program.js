@@ -2010,7 +2010,7 @@
       },
       {
        "label": "Coverage",
-       "text": "Which priority dimensions have at least one story with consent."
+       "text": "Which priority dimensions have at least one story, and how many stories of each type each one has."
       }
      ]
     },
