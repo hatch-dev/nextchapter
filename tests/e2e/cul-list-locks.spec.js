@@ -237,3 +237,53 @@ test('Culture (CU-06): a team removed from records that used it shows as "Remove
   expect(await page.evaluate((i) => (data.conversations.find((c) => c.id === i) || {}).teamGone, ids.cv)).toBeUndefined();
   await page.evaluate((i) => { Store.removeRec('conversations', i.cv); Store.removeRec('powerMap', i.pm); Store.removeRec('pulseRounds', i.pr); (data.teams || []).filter((t) => t && t.name === 'CU-06 Other').forEach((t) => Store.removeRec('teams', t.id)); saveData(); }, ids);
 });
+
+test('Culture 2.4 (CU-07): an observation whose meeting is removed keeps the meeting\'s name as it was, not an older typed name', async ({ page, account }) => {
+  test.setTimeout(90_000);
+  await signIn(page, CULTURE, account);
+  page.on('dialog', (d) => d.accept().catch(() => {}));
+  const ids = await page.evaluate(() => {
+    const mt = CUL.culNew('meetings'), ob = CUL.culNew('observations');
+    data.meetings = (data.meetings || []).concat([{ id: mt, name: 'CU-07 Monday Planning Huddle', observations: [ob] }]);
+    data.observations = (data.observations || []).concat([{ id: ob, date: '2026-12-03', setting: 'meeting', settingOther: '', observed: 'CU-07 observed', rows: ['1'], meeting: mt, meetingOther: 'CU-07 Monday Huddle' }]);
+    saveData(); return { mt, ob };
+  });
+  await page.evaluate((m) => CUL.culMtDel(m), ids.mt);
+  await expect.poll(() => page.evaluate((m) => (data.meetings || []).some((x) => x && x.id === m), ids.mt), { timeout: 15_000 }).toBe(false);
+  const ob = await page.evaluate((o) => { const r = (data.observations || []).find((x) => x && x.id === o) || {}; return { meeting: r.meeting, other: r.meetingOther }; }, ids.ob);
+  expect(ob).toEqual({ meeting: 'other', other: 'CU-07 Monday Planning Huddle' });
+  await expect.poll(async () => ((await serverValue(page, 'ai-culture', 'observations')) || []).filter((o) => o && o.id === ids.ob).map((o) => o.meetingOther)[0], { timeout: 30_000 }).toBe('CU-07 Monday Planning Huddle');
+  await page.evaluate((o) => { Store.removeRec('observations', o); saveData(); }, ids.ob);
+});
+
+test('Culture 2.5 (CU-08): a blank new role left open when the page reloads is removed from the server', async ({ page, account }) => {
+  test.setTimeout(150_000);
+  await signIn(page, CULTURE, account);
+  await openStep(page, '2.5');
+  const id = await page.evaluate(() => { CUL.culRiRoleAdd(); const r = (data.roles || [])[data.roles.length - 1]; return r && r._inlineDraft ? r.id : null; });
+  expect(id).toBeTruthy();
+  const onServer = async () => ((await serverValue(page, 'ai-culture', 'roles')) || []).some((r) => r && r.id === id);
+  await expect.poll(onServer, { timeout: 30_000 }).toBe(true);   // the draft reached the server, as it did before the fix
+  await page.reload();
+  await expect.poll(onServer, { timeout: 100_000, intervals: [2000] }).toBe(false);
+});
+
+test('Culture (CU-08): another tab\'s blank draft goes once it is 30 minutes old; a fresh one, or one with a name, stays', async ({ page, otherDevice, account }) => {
+  test.setTimeout(150_000);
+  await signIn(page, CULTURE, account);
+  await signIn(otherDevice, CULTURE, account);
+  const ids = await page.evaluate(() => {
+    const old = CUL.culNew('roles'), fresh = CUL.culNew('roles'), named = CUL.culNew('roles'), at = Date.now();
+    data.roles = (data.roles || []).concat([
+      { id: old, name: '', _inlineDraft: true, _draftTab: 'tGoneTab', _draftAt: at - 31 * 60 * 1000 },
+      { id: fresh, name: '', _inlineDraft: true, _draftTab: 'tLiveTab', _draftAt: at },
+      { id: named, name: 'CU-08 Named Role', _inlineDraft: true, _draftTab: 'tGoneTab', _draftAt: at - 31 * 60 * 1000 }]);
+    saveData(); return { old, fresh, named };
+  });
+  const have = async () => { const L = (await serverValue(page, 'ai-culture', 'roles')) || []; return [ids.old, ids.fresh, ids.named].map((i) => L.some((r) => r && r.id === i)); };
+  await expect.poll(have, { timeout: 30_000 }).toEqual([true, true, true]);
+  await expect.poll(() => otherDevice.evaluate((i) => (data.roles || []).some((r) => r && r.id === i), ids.fresh), { timeout: 30_000 }).toBe(true);
+  await otherDevice.evaluate(() => CUL.culDraftReap());   // the minute's sweep, now
+  await expect.poll(have, { timeout: 30_000 }).toEqual([false, true, true]);
+  await page.evaluate((i) => { [i.fresh, i.named].forEach((x) => Store.removeRec('roles', x)); saveData(); }, ids);
+});
