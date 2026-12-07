@@ -306,3 +306,21 @@ test('Culture (CU-09): an Add pressed while the page is redrawn (a colleague\'s 
   await expect(page.locator('body')).toContainText('nothing was added', { timeout: 10_000 });
   expect(await n()).toBe(n0);
 });
+
+test('Culture (CU-08): a member assigned only one of the steps a list is edited in (roles: 1.2 or 2.5) still clears a stale blank draft there', async ({ page, account }) => {
+  test.setTimeout(90_000);
+  await signIn(page, CULTURE, account);
+  const r = await page.evaluate(() => {   // as a member: not the org's manager; the page's own sweeps see the same
+    window.canManageOrg = () => false;
+    const refuse = (steps) => { window.stepEditLock = (st) => (steps.indexOf(st) >= 0 ? 'This step is not assigned to you.' : ''); };
+    refuse(['1.2', '2.5']);
+    const i = CUL.culNew('roles'); data.roles = (data.roles || []).concat([{ id: i, name: '', _inlineDraft: true, _draftTab: 'tGoneTab', _draftAt: Date.now() - 31 * 60 * 1000 }]); saveData();
+    const has = () => (data.roles || []).some((x) => x && x.id === i);
+    CUL.culDraftReap(); const neither = has();      // assigned neither step: kept
+    refuse(['1.2']); CUL.culDraftReap(); const only25 = has();   // assigned 2.5 only: removed
+    return { i, neither, only25 };
+  });
+  expect([r.neither, r.only25]).toEqual([true, false]);
+  await page.reload();   // the stubs go with the page
+  await expect.poll(async () => ((await serverValue(page, 'ai-culture', 'roles')) || []).some((x) => x && x.id === r.i), { timeout: 30_000 }).toBe(false);
+});

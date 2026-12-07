@@ -2789,7 +2789,7 @@
   function culDraftReap(){var n=0;try{if(typeof Store==='undefined'||!Store.isOnline||!Store.isOnline()||typeof data==='undefined'||!data)return 0;
     var now=Date.now(),ia=UI.inlineAdd,dr=UI.rvDecDraft,mgr=false;try{mgr=typeof canManageOrg==='function'&&!!canManageOrg()}catch(e){}
     var old=function(r,mine){return now-(Number(r._draftAt)||0)>(mine?CUL_DRAFT_OWN_MS:CUL_DRAFT_STALE_MS)};
-    var mayEdit=function(coll){if(mgr)return true;var m=String((CUL_SCHEMA[coll]||{}).step||'').match(/d.d/);if(!m)return false;try{return !stepEditLock(m[0])}catch(e){return false}};
+    var mayEdit=function(coll){if(mgr)return true;var m=String((CUL_SCHEMA[coll]||{}).step||'').match(/\d\.\d/g)||[];return m.some(function(s){try{return !stepEditLock(s)}catch(e){return false}})}; /* any step the list is edited in (roles: '1.2 or 2.5') */
     var held=function(rk){try{return !!Collab.lockedByOther(rk)}catch(e){return true}};
     Object.keys(CUL_SCHEMA).forEach(function(coll){var c=CUL_SCHEMA[coll],L=data[coll];if(!c||c.kind!=='list'||!c.nameField||!Array.isArray(L))return;
       L.filter(function(r){return r&&r._inlineDraft&&culDraftBlank(coll,r)}).forEach(function(r){if(ia&&ia.coll===coll&&ia.id===r.id)return;var mine=r._draftTab===CUL_TAB_ID;if(!old(r,mine))return;if(!mine&&!mayEdit(coll))return;
