@@ -26,7 +26,7 @@ var data = emptyData();
    exists, so the Store runs on this browser's storage alone, and every request to the API or the chat relay is
    refused inside the browser (the app's own files still load: "the app itself still comes from the server"). -- */
 /* + AI-Ready Architecture (21 Oct 2026): a ?sample=1 address is its Demo tab too. + AI-Ready Culture (10 Nov 2026), whose build has the same Demo tab. */
-var SAMPLE_TAB_ADDR = (function () { try { return /[?&]sample=1(&|$)/.test(location.search) && !!(window.Modules && (Modules.isActive('pipeline') || Modules.isActive('exec-readiness') || Modules.isActive('ai-governance') || Modules.isActive('ai-architecture') || Modules.isActive('ai-culture'))); } catch (e) { return false; } })();
+var SAMPLE_TAB_ADDR = (function () { try { return /[?&]sample=1(&|$)/.test(location.search) && !!(window.Modules && (Modules.isActive('pipeline') || Modules.isActive('exec-readiness') || Modules.isActive('ai-governance') || Modules.isActive('ai-architecture') || Modules.isActive('ai-culture') || Modules.isActive('workforce-readiness'))); } catch (e) { return false; } })();
 var SAMPLE_LOCAL_ID = 'org_sample_local', SAMPLE_MODE = false, SAMPLE_REFUSED = false;
 if (SAMPLE_TAB_ADDR) (function () {
   var isServer = function (u) { u = String(u || ''); return /(^|\/)api\//.test(u) || /^wss?:/i.test(u); };
@@ -3413,7 +3413,7 @@ if (typeof document !== 'undefined') {
 (function () {
   try {
     var isDate = function (t) { return !!t && t.tagName === 'INPUT' && String(t.type).toLowerCase() === 'date' && !t.readOnly && !t.disabled; };
-    var cultureOwnsIt = function () { try { return !!(window.Modules && Modules.isActive && Modules.isActive('ai-culture')); } catch (e) { return false; } };
+    var cultureOwnsIt = function () { try { return !!(window.Modules && Modules.isActive && (Modules.isActive('ai-culture') || Modules.isActive('workforce-readiness'))); } catch (e) { return false; } };   /* AI-Ready Workforce (16 Dec 2026) carries the same date-box handling as Culture's, from its own build */
     window.addEventListener('focusin', function (e) {
       var t = e.target; if (!isDate(t) || cultureOwnsIt() || t.__ncDateOn) return;
       t.__ncDateOn = true; t.__ncDateStart = t.value;   /* what it held when editing began, kept through a refocus mid-entry */
@@ -3608,7 +3608,7 @@ function createOrg(name, firstUser, serverIds, accountTypeKey, modules) {
    "preferences included" is the later ruling. UI.entry is kept: it is the sign-in screen doing the switching,
    and the sign-in path reads it straight after switchToOrg. -- */
 /* + AI-Ready Architecture (21 Oct 2026): its build seals the session the same way (UI_PRISTINE, 1 Oct 2026). + AI-Ready Culture (10 Nov 2026): so does its build (Spec §24). */
-function sealApplies() { try { return !!(window.Modules && (Modules.isActive('pipeline') || Modules.isActive('exec-readiness') || Modules.isActive('ai-governance') || Modules.isActive('ai-architecture') || Modules.isActive('ai-culture'))); } catch (e) { return false; } }
+function sealApplies() { try { return !!(window.Modules && (Modules.isActive('pipeline') || Modules.isActive('exec-readiness') || Modules.isActive('ai-governance') || Modules.isActive('ai-architecture') || Modules.isActive('ai-culture') || Modules.isActive('workforce-readiness'))); } catch (e) { return false; } }
 function sealSession() {
   if (!sealApplies()) return;
   try { if (coachOpen) toggleCoach(); } catch (e) { }
@@ -7766,12 +7766,12 @@ function scrubStoredPasswords() {
    to the server (see SAMPLE_TAB_ADDR at the top of this file). The sample people have no passwords. -- */
 var SAMPLE_NOTE_TITLE = 'DEMO', SAMPLE_NOTE_TEXT = 'Sample organization. Your changes stay in this browser only.';
 /* AI-Ready Architecture (21 Oct 2026): its build has the same Demo tab and Notes-in-More (Part 3). AI-Ready Culture too (10 Nov 2026). */
-function sampleAppliesHere() { try { return !!(window.Modules && (Modules.isActive('pipeline') || Modules.isActive('exec-readiness') || Modules.isActive('ai-governance') || Modules.isActive('ai-architecture') || Modules.isActive('ai-culture'))); } catch (e) { return false; } }
+function sampleAppliesHere() { try { return !!(window.Modules && (Modules.isActive('pipeline') || Modules.isActive('exec-readiness') || Modules.isActive('ai-governance') || Modules.isActive('ai-architecture') || Modules.isActive('ai-culture') || Modules.isActive('workforce-readiness'))); } catch (e) { return false; } }
 /* Part 4 (4.2.3) moved Reset all data out of the More menu into the admin console's Reset data — on the Pipeline (6 Oct 2026)
    Executive Readiness and Responsible AI Governance (7 Oct 2026), whose data that Reset now covers (OrganizationController::reset). Its own test, not
    sampleAppliesHere(): a program that has the sample tab but not yet the console's Reset would keep its menu item. */
 /* AI-Ready Architecture (21 Oct 2026): its data is in the console's Reset (RESET_MODULES). AI-Ready Culture too (10 Nov 2026). */
-function resetMovedToConsole() { try { return !!(window.Modules && (Modules.isActive('pipeline') || Modules.isActive('exec-readiness') || Modules.isActive('ai-governance') || Modules.isActive('ai-architecture') || Modules.isActive('ai-culture'))); } catch (e) { return false; } }
+function resetMovedToConsole() { try { return !!(window.Modules && (Modules.isActive('pipeline') || Modules.isActive('exec-readiness') || Modules.isActive('ai-governance') || Modules.isActive('ai-architecture') || Modules.isActive('ai-culture') || Modules.isActive('workforce-readiness'))); } catch (e) { return false; } }
 function isSampleTab() { return !!SAMPLE_TAB_ADDR; }
 function openSampleTab() {
   if (!currentUserId || SAMPLE_MODE || !sampleAppliesHere()) return;

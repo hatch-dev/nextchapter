@@ -658,20 +658,25 @@
   }
 }
 
-/* VI · Workforce Readiness — violet. Closing the capability gap. */
+/* VI · AI-Ready Workforce — slate blue. Closing the capability gap.
+   Taken from its build (16 Dec 2026), replacing the violet placeholder:
+   Workforce-styles.css, "WORKFORCE VISUAL IDENTITY (Paul's ruling, 10 Nov 2026:
+   the skeleton's slate blue)" — one identity, a single --gold, as Culture's.
+   --accent-strong is the build's --gold-text (#33517F light, #9FB6E4 dark). No
+   ground shift: the build's grounds follow the family. */
 [data-app="workforce-readiness"] {
-  --accent: #7A4A9E;
-  --accent-rgb: 122, 74, 158;
-  --accent-light: #9366B8;
-  --accent-strong: #663D85;
-  --accent-soft: #C0A0DC;
-  --accent-pale: #EEE4F6;
+  --accent: #3E5C8E;
+  --accent-rgb: 62, 92, 142;
+  --accent-light: #5E7CB0;
+  --accent-strong: #33517F;
+  --accent-soft: #9FB6E4;
+  --accent-pale: #E4EAF5;
   --on-accent: #FFFFFF;
 }
 
 @media screen {
   [data-theme="dark"][data-app="workforce-readiness"] {
-    --accent-light: #A67BC8;
+    --accent-soft: #9FB6E4;
   }
 }
 

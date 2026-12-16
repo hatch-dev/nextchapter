@@ -334,7 +334,7 @@ function adminOpenOrg(orgPublicId) { if (!isAppAdmin) return;   /* Sweep 4R item
    organization's and shared with its other programs. All programs is the reset there always was: every
    program, and every member who is not an administrator removed. POST /organizations/reset, with `module`
    for one program (OrganizationController::reset, whose RESET_MODULES this list matches). */
-var ADMIN_RESET_MODULES = ['pipeline', 'exec-readiness', 'ai-governance', 'ai-architecture', 'ai-culture'];
+var ADMIN_RESET_MODULES = ['pipeline', 'exec-readiness', 'ai-governance', 'ai-architecture', 'ai-culture', 'workforce-readiness'];
 function adminResetPrograms(o) {
   var held = (o && o.modules) || [];
   return ADMIN_RESET_MODULES.filter(function (m) { return held.indexOf(m) >= 0; }).map(function (m) {

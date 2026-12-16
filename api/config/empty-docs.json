@@ -105,7 +105,7 @@
   "stepDue": {},
   "assigns": {},
   "reportDefs": [],
-  "startDate": "2026-11-10",
+  "startDate": "2026-12-16",
   "roster": null,
   "members": [],
   "enterprise": {},
@@ -168,7 +168,7 @@
   "completedSteps": {},
   "stepDoneAt": {},
   "stepDue": {},
-  "startDate": "2026-11-10",
+  "startDate": "2026-12-16",
   "completedSections": {},
   "notes": [],
   "assigns": {},
@@ -247,7 +247,268 @@
   "adoptions": {},
   "stepDue": {},
   "assigns": {},
-  "startDate": "2026-11-10",
+  "startDate": "2026-12-16",
+  "notes": [],
+  "chatMsgs": [],
+  "notifications": [],
+  "remind7": {},
+  "roster": [],
+  "enterprise": {},
+  "orgSetup": false,
+  "lastActive": {},
+  "reportDefs": [],
+  "settings": {
+   "aiGuide": true,
+   "voice": true
+  },
+  "resetAt": null,
+  "anSnapshots": [],
+  "members": []
+ },
+ "workforce-readiness": {
+  "futures": [
+   {
+    "id": "fuex1",
+    "name": "AI stays a tool",
+    "what": "People use AI for their own tasks and take its advice. Little changes in who does what.",
+    "likelihood": "likely",
+    "watcher": ""
+   },
+   {
+    "id": "fuex2",
+    "name": "AI shares the work",
+    "what": "Agents take on whole steps in most functions, and work passes between people and agents.",
+    "likelihood": "likely",
+    "watcher": ""
+   },
+   {
+    "id": "fuex3",
+    "name": "AI runs routine work",
+    "what": "Agents handle routine work from start to finish in several functions. People oversee them and take the hard cases.",
+    "likelihood": "possible",
+    "watcher": ""
+   },
+   {
+    "id": "fuex4",
+    "name": "Progress slows",
+    "what": "Regulation, cost, or failures hold AI back. Projects are delayed or withdrawn.",
+    "likelihood": "unlikely",
+    "watcher": ""
+   }
+  ],
+  "futureItems": [],
+  "futureFns": [],
+  "futureFnItems": [],
+  "futureNeeds": [
+   {
+    "id": "feex1",
+    "band": "all",
+    "kind": "capability",
+    "text": "People who can use AI tools and check what they produce"
+   },
+   {
+    "id": "feex2",
+    "band": "all",
+    "kind": "capability",
+    "text": "People who pick up new ways of working quickly"
+   },
+   {
+    "id": "feex3",
+    "band": "all",
+    "kind": "structure",
+    "text": "Someone in every team responsible for the AI working in it"
+   },
+   {
+    "id": "feex4",
+    "band": "all",
+    "kind": "structure",
+    "text": "Time set aside for learning"
+   },
+   {
+    "id": "feex5",
+    "band": "likely",
+    "kind": "capability",
+    "text": "People who can work alongside agents and pass work back and forth"
+   },
+   {
+    "id": "feex6",
+    "band": "likely",
+    "kind": "capability",
+    "text": "Managers who can run people and agents together"
+   },
+   {
+    "id": "feex7",
+    "band": "likely",
+    "kind": "structure",
+    "text": "A clear owner for every agent"
+   },
+   {
+    "id": "feex8",
+    "band": "likely",
+    "kind": "structure",
+    "text": "Teams that can change their own ways of working"
+   },
+   {
+    "id": "feex9",
+    "band": "unlikely",
+    "kind": "capability",
+    "text": "People who can still do the work by hand if AI is withdrawn"
+   },
+   {
+    "id": "feex10",
+    "band": "unlikely",
+    "kind": "structure",
+    "text": "Projects that can pause without waste"
+   }
+  ],
+  "resilience": [],
+  "teams": [],
+  "roles": [],
+  "learningInfra": {},
+  "functions": [],
+  "capabilities": [],
+  "battery": {},
+  "batteryRescores": [],
+  "projects": [],
+  "figureAnswers": [],
+  "figureMonths": [],
+  "projectNeeds": [],
+  "fluencyItems": [
+   {
+    "id": "fis0000001",
+    "name": "Using AI tools in everyday work",
+    "description": "Using the organization’s AI tools to draft, summarize, analyze, and search as part of normal work.",
+    "example": "Drafting a first reply to a customer with the assistant, then editing it before sending.",
+    "functionId": null,
+    "starterKey": "use"
+   },
+   {
+    "id": "fis0000002",
+    "name": "Writing clear instructions for AI",
+    "description": "Giving AI tools the context, examples, and limits they need to produce useful results.",
+    "example": "Pasting the relevant policy into the request and asking for a three-point summary for a manager.",
+    "functionId": null,
+    "starterKey": "instruct"
+   },
+   {
+    "id": "fis0000003",
+    "name": "Checking AI output",
+    "description": "Judging whether an AI result is accurate, complete, and fit for purpose before relying on it, and knowing when a check is needed.",
+    "example": "Checking an AI-produced sales figure against the source report before it goes into a board paper.",
+    "functionId": null,
+    "starterKey": "check"
+   },
+   {
+    "id": "fis0000004",
+    "name": "Knowing when not to use AI",
+    "description": "Recognizing tasks where AI is unsuitable or risky, and doing them another way.",
+    "example": "Handling a distressed customer’s complaint in person, not through the chatbot.",
+    "functionId": null,
+    "starterKey": "notuse"
+   },
+   {
+    "id": "fis0000005",
+    "name": "Protecting data and confidentiality",
+    "description": "Knowing which information may go into which AI tools, and keeping personal and sensitive data out of tools not approved for it.",
+    "example": "Removing customer names and account numbers before asking a public AI tool to summarize a complaint.",
+    "functionId": null,
+    "starterKey": "data"
+   },
+   {
+    "id": "fis0000006",
+    "name": "Taking responsibility for AI-assisted work",
+    "description": "Treating anything produced with AI as one’s own work, and answering for its accuracy.",
+    "example": "Signing off a report drafted with AI only after reading and correcting it.",
+    "functionId": null,
+    "starterKey": "own"
+   },
+   {
+    "id": "fis0000007",
+    "name": "Recognizing bias and unfairness",
+    "description": "Noticing when AI output could treat people unfairly, and raising it.",
+    "example": "Flagging that a screening tool’s shortlist leaves out applicants from certain areas.",
+    "functionId": null,
+    "starterKey": "bias"
+   },
+   {
+    "id": "fis0000008",
+    "name": "Working alongside AI agents",
+    "description": "Handing tasks to AI agents, overseeing their work, and stepping in when they fail.",
+    "example": "Taking over each morning the cases the intake agent could not resolve.",
+    "functionId": null,
+    "starterKey": "agents"
+   },
+   {
+    "id": "fis0000009",
+    "name": "Improving how AI is used",
+    "description": "Reporting AI errors, suggesting improvements, and helping redesign work around AI.",
+    "example": "Telling the process owner that the assistant keeps misreading invoice dates.",
+    "functionId": null,
+    "starterKey": "improve"
+   },
+   {
+    "id": "fis0000010",
+    "name": "Keeping AI skills up to date",
+    "description": "Learning new AI tools and features as they arrive, and adapting how one works.",
+    "example": "Trying a new feature in the document tool and sharing with the team how it saved time.",
+    "functionId": null,
+    "starterKey": "learn"
+   }
+  ],
+  "teamReadings": [],
+  "gapDecisions": {},
+  "direction": {},
+  "directionPrinciples": [],
+  "commitmentAreas": [],
+  "sequence": [],
+  "processes": [],
+  "agents": [],
+  "functionRedesigns": [],
+  "roleProfiles": {},
+  "oversightMeetings": [],
+  "oversight": {},
+  "hybridMembers": [],
+  "pathways": [],
+  "hires": [],
+  "partners": [],
+  "waves": [],
+  "learning": {
+   "duties": [
+    {
+     "id": "dus0000011",
+     "text": "Protect each person’s learning time. When learning time clashes with day-to-day work, apply the rules for clashes rather than canceling it."
+    },
+    {
+     "id": "dus0000012",
+     "text": "At the start of each quarter, agree with each person how they will use their learning time."
+    },
+    {
+     "id": "dus0000013",
+     "text": "Use their own additional learning time to learn how to manage people who work alongside AI."
+    },
+    {
+     "id": "dus0000014",
+     "text": "During a competency training round, make sure the team practices what it learns on its own work."
+    }
+   ]
+  },
+  "knowledge": [],
+  "criticalRoles": {},
+  "rhythm": {},
+  "rhythmAttendees": [],
+  "rhythmItems": [],
+  "forums": [],
+  "triggers": {},
+  "ownTriggers": [],
+  "reviews": [],
+  "completedSteps": {},
+  "completedSections": {},
+  "stepDoneAt": {},
+  "stepDoneBy": {},
+  "stepDoneById": {},
+  "stepDue": {},
+  "assigns": {},
+  "startDate": "2026-12-16",
   "notes": [],
   "chatMsgs": [],
   "notifications": [],

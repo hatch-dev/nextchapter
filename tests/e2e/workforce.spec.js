@@ -1,0 +1,143 @@
+// @ts-check
+/* AI-Ready Workforce (16 Dec 2026): the program opens at its own address, every page and step draws with no script
+   error, what is typed is saved to its own workspace (module workforce-readiness) and survives a reload, both sample
+   seeds fill the workspace, the Workforce Dashboard's Back returns to the view it showed, and its Ask Danni panel asks
+   POST /guide naming this program. The Guide's reply is stubbed here, so the test never reaches Pinecone. */
+const { test, expect, signIn, serverWorkspace } = require('./fixtures');
+
+/* PW_WORKFORCE_PATH runs these against the dev install's door: PW_BASE_URL=http://localhost/apps/enterprises/dev/innovation-pipeline/ PW_WORKFORCE_PATH=../workforce */
+const WORKFORCE = process.env.PW_WORKFORCE_PATH || 'enterprises/workforce';
+const MODULE = 'workforce-readiness';
+
+test.describe.configure({ timeout: 120_000 });
+
+test.beforeEach(async ({ page, account }) => {
+  await signIn(page, WORKFORCE, account);
+});
+
+function watchErrors(page) {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebSocket connection/.test(m.text())) errors.push('console: ' + m.text()); });
+  return errors;
+}
+
+test('the program opens as AI-Ready Workforce, every page and step with no script errors', async ({ page }) => {
+  const errors = watchErrors(page);
+  for (const where of ['', '/learn', '/pipeline', '/phase5', '/insights']) {
+    await page.goto(WORKFORCE + where);
+    await expect(page.locator('#app')).not.toBeEmpty();
+    await expect(page.locator('.nav-tab[data-tab="home"]')).toBeVisible({ timeout: 20_000 });   /* booted: the session is known before go() is called */
+  }
+  await expect(page).toHaveTitle(/AI-Ready Workforce/);
+  const PH = await page.evaluate(() => window.WF.PH.map((p) => ({ id: p.id, steps: p.steps.map((s) => s.id), outs: (p.outcomes || []).map((o) => o.id) })));
+  expect(PH.length).toBe(5);
+  for (const p of PH) {
+    await page.evaluate((id) => window.go('phase', id), p.id);
+    await expect(page.locator('#app')).not.toBeEmpty();
+    for (const s of p.steps) {
+      await page.evaluate((id) => window.go('step', id), s);
+      await expect(page.locator('#app .zoom-wrap, #app #zoomWrap').first()).toBeAttached();
+      expect(await page.locator('#app').innerText(), 'step ' + s).not.toMatch(/^Error\b/m);
+    }
+    for (const o of p.outs) {
+      await page.evaluate((id) => window.go('outcome', id), o);
+      await expect(page.locator('#app')).not.toBeEmpty();
+    }
+  }
+  for (const pg of ['mgmt-hub', 'reports', 'portfolio']) {
+    await page.evaluate((id) => window.go(id), pg);
+    await expect(page.locator('#app')).not.toBeEmpty();
+  }
+  expect(errors).toEqual([]);
+});
+
+test('a typed answer is saved to the Workforce workspace and survives a reload', async ({ page }) => {
+  /* A new organization's steps mostly open on "+ Add …" buttons: take the first step that already has a text box. */
+  const OPEN = '#app textarea[id]:visible:not([readonly]):not([disabled]), #app input[type="text"][id]:visible:not([readonly]):not([disabled])';
+  const steps = await page.evaluate(() => window.WF.PH.flatMap((p) => p.steps.map((s) => s.id)));
+  let where = null;
+  for (const s of steps) {
+    await page.goto(WORKFORCE + '/step/' + s);
+    await expect(page.locator('#app .step-title').first()).toContainText(s);
+    await page.waitForTimeout(300);
+    if (await page.locator(OPEN).count()) { where = s; break; }
+  }
+  expect(where, 'a step with a text box').toBeTruthy();
+  const field = page.locator(OPEN).first();
+  await expect(field).toBeEditable();
+  const id = await field.getAttribute('id');
+  expect(id).toBeTruthy();
+
+  const text = 'Typed by the Workforce e2e test.';
+  const saved = page.waitForResponse((r) => /\/api\/workspace(\/patch)?$/.test(new URL(r.url()).pathname)
+    && r.request().method() === 'POST' && r.ok() && (r.request().postData() || '').includes(text));
+  await field.fill(text);
+  await field.blur();
+  await saved;
+
+  const { doc } = await serverWorkspace(page, MODULE);
+  expect(JSON.stringify(doc)).toContain(text);
+  expect(doc.settings).toMatchObject({ aiGuide: true, voice: true });
+
+  await page.reload();
+  await expect(page.locator('#' + id)).toHaveValue(text);
+});
+
+test('both sample seeds fill the workspace, and every page still draws', async ({ page }) => {
+  const errors = watchErrors(page);
+  page.on('dialog', (d) => d.accept());
+  for (const n of [1, 2]) {
+    await page.evaluate((k) => window.WF.wfSeedSet(k), n);
+    await expect.poll(async () => (((await serverWorkspace(page, MODULE)).doc || {}).functions || []).length, { timeout: 20_000 }).toBeGreaterThan(0);
+    for (const where of ['/phase5', '/pipeline', '/step/1.4', '/step/2.3', '/step/4.3', '/step/5.2', '/step/5.3', '/step/5.4']) {
+      await page.goto(WORKFORCE + where);
+      await expect(page.locator('#app')).not.toBeEmpty();
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
+test('Back on a view opened from the Workforce Dashboard returns to the dashboard view it came from', async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+  await page.evaluate(() => window.WF.wfSeedSet(1));
+  await page.goto(WORKFORCE + '/phase5');
+  const board = page.getByText('Open the board →').first();
+  await expect(board).toBeVisible();
+  await board.click();
+  await expect.poll(() => page.evaluate(() => window.UI.p5View)).toMatch(/^board:/);
+  const view = await page.evaluate(() => window.UI.p5View);
+  await page.evaluate(() => window.go('step', '1.1'));
+  await expect.poll(() => page.evaluate(() => window.currentPage)).toBe('step');
+  await page.getByRole('button', { name: '← Back' }).first().click();
+  await expect.poll(() => page.evaluate(() => window.currentPage)).toBe('phase5');
+  await expect.poll(() => page.evaluate(() => window.UI.p5View)).toBe(view);
+  await page.getByRole('button', { name: '← Back' }).first().click();
+  await expect.poll(() => page.evaluate(() => window.UI.p5View)).toBe(null);
+});
+
+test('Ask Danni asks the Guide for this program', async ({ page }) => {
+  let body = null;
+  await page.route('**/api/guide', (route) => {
+    body = route.request().postDataJSON();
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ answer: 'Start with the Assessment Battery.' }) });
+  });
+  await page.goto(WORKFORCE + '/step/1.1');
+  const fab = page.locator('#coachFab');
+  await expect(fab).toBeVisible();
+  await expect(fab).toContainText('Ask Danni');
+  await fab.click();
+  await page.locator('#coachInput').fill('Where do I start?');
+  await page.locator('#coachInput').press('Enter');
+  await expect(page.locator('#coachPanel')).toContainText('Start with the Assessment Battery.');
+  expect(body).toMatchObject({ module: MODULE, question: 'Where do I start?' });
+  expect(body.context).toContain('Step 1.1');
+});
+
+test('the Help guide opens with the five phases', async ({ page }) => {
+  await page.goto(WORKFORCE + '/pipeline');
+  await page.evaluate(() => window.openHelp());
+  await expect(page.locator('#modalRoot')).toContainText('90 Days to an AI-Ready Workforce');
+  await expect(page.locator('#modalRoot')).toContainText('Workforce Dashboard');
+  await expect(page.locator('#modalRoot')).toContainText('Evolve');
+});

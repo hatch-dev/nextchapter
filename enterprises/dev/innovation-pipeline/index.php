@@ -166,6 +166,10 @@ $MODULE_AUTH = ['login' => 'login', 'forgot' => 'forgot-password', 'reset' => 'r
    `decision-lab` and `ethics-engine` are still the ids, and still the only
    name for these two programs anywhere below the URL. */
 $LEGACY_MODULE_SLUGS = [
+    /* 16 Dec 2026: AI-Ready Workforce answers at …/workforce; the placeholder's …/workforce-readiness 301s there. */
+    'enterprise' => [
+        'workforce-readiness' => 'workforce-readiness',
+    ],
     'leader' => [
         'decision-lab'  => 'decision-lab',
         'ethics-engine' => 'ethics-engine',
@@ -189,6 +193,7 @@ $DEV_DOORS = [
     'enterprises/responsible-ai-governance' => 'responsible-ai-governance',
     'enterprises/ai-ready-architecture'     => 'architecture',   /* 21 Oct 2026: this door's folder is not the slug */
     'enterprises/ai-ready-culture'          => 'culture',        /* 6 Nov 2026: nor is this one's */
+    'enterprises/workforce'                 => 'workforce',      /* 16 Dec 2026: AI-Ready Workforce */
 ];
 $doorUrls  = [];
 foreach ($DEV_DOORS as $key => $folder) {

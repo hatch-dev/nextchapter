@@ -193,7 +193,7 @@ class OrganizationController extends Controller
     /* AI-Ready Architecture joined 21 Oct 2026: its build carries the same reset law (Rollout item 68, as amended).
        AI-Ready Culture joined 10 Nov 2026 (ported in dev 6 Nov 2026): its clearData() is Governance's ruled model (reset
        clears program data and the roster down to administrators). */
-    private const RESET_MODULES = ['pipeline', 'exec-readiness', 'ai-governance', 'ai-architecture', 'ai-culture'];
+    private const RESET_MODULES = ['pipeline', 'exec-readiness', 'ai-governance', 'ai-architecture', 'ai-culture', 'workforce-readiness'];
 
     public function reset(): void
     {

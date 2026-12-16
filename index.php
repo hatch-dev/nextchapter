@@ -161,10 +161,13 @@ $LEGACY_MODULE_SLUGS = [
     /* 21 Oct 2026: AI-Ready Architecture went live at /apps/enterprises/architecture (user's address); the
        catalogued placeholder had answered at …/ai-ready-architecture, so that address 301s here.
        10 Nov 2026: AI-Ready Culture likewise, live at /apps/enterprises/culture (user's address); its earlier
-       …/ai-ready-culture 301s here. */
+       …/ai-ready-culture 301s here.
+       16 Dec 2026: AI-Ready Workforce, live at /apps/enterprises/workforce (user's address); the placeholder
+       answered at …/workforce-readiness, which 301s here. Its id stays workforce-readiness. */
     'enterprise' => [
         'ai-ready-architecture' => 'ai-architecture',
         'ai-ready-culture'      => 'ai-culture',
+        'workforce-readiness'   => 'workforce-readiness',
     ],
     'leader' => [
         'decision-lab'  => 'decision-lab',

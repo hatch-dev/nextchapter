@@ -11899,7 +11899,7 @@ a.lp-card:focus-visible {
 .lp-card[data-prog="ai-governance"]       { --pa: #0E7462; }
 .lp-card[data-prog="ai-architecture"]     { --pa: #587B88; }
 .lp-card[data-prog="ai-culture"]          { --pa: #A13848; }
-.lp-card[data-prog="workforce-readiness"] { --pa: #7A4A9E; }
+.lp-card[data-prog="workforce-readiness"] { --pa: #3E5C8E; }
 .lp-card[data-prog="decision-lab"]        { --pa: #B8892A; }
 .lp-card[data-prog="friction-map"]        { --pa: #A6356B; }
 .lp-card[data-prog="connection-practice"] { --pa: #B0492E; }

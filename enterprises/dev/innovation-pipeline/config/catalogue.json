@@ -236,31 +236,39 @@
         },
         {
           "id": "workforce-readiness",
-          "slug": "workforce-readiness",
-          "status": "planned",
-          "name": "Workforce Readiness",
+          "slug": "workforce",
+          "status": "live",
+          "name": "AI-Ready Workforce",
           "tag": "Closing the capability gap",
           "sub": "Reshape roles and skills around what the organization can now do.",
           "logo": {
-            "lead": "Workforce",
-            "accent": "Readiness",
-            "mini": "WR",
-            "side": "Workforce",
-            "sideAccent": "Readiness"
+            "lead": "AI-Ready",
+            "accent": "Workforce",
+            "mini": "AW",
+            "side": "AI-Ready",
+            "sideAccent": "Workforce"
           },
-          "title": "Workforce Readiness — 90-Day Program",
+          "title": "90 Days to an AI-Ready Workforce — NextChapter",
+          "sidebarOnePhase": true,
           "tabs": {
             "home": "Home",
             "learn": "Learn",
-            "pipeline": "Program",
-            "phase5": "Sustain",
+            "pipeline": "Framework",
+            "phase5": "Dashboard",
             "insights": "Insights"
           },
           "scripts": [
-            "js/modules/_placeholder/module.js"
+            "js/modules/workforce-readiness/program.js",
+            "js/modules/workforce-readiness/module.js",
+            "js/modules/workforce-readiness/help.js"
           ],
-          "styles": [],
-          "templates": []
+          "styles": [
+            "assets/css/modules/workforce-readiness.css"
+          ],
+          "templates": [
+            "home",
+            "learn"
+          ]
         }
       ]
     },

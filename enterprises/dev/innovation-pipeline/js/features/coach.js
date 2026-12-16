@@ -21,7 +21,7 @@
    Existing organizations keep what they have. -- */
 /* AI-Ready Architecture (21 Oct 2026): its build carries the same switches (Spec §25.2: both start off) — without it here
    its Guide and Voice were always on, with no switch for an administrator. */ /* AI-Ready Culture (10 Nov 2026): the same, from its build (Spec §25.2). */
-function aiSwitchesApply() { try { return !!(window.Modules && (Modules.isActive('pipeline') || Modules.isActive('exec-readiness') || Modules.isActive('ai-governance') || Modules.isActive('ai-architecture') || Modules.isActive('ai-culture'))); } catch (e) { return false; } }
+function aiSwitchesApply() { try { return !!(window.Modules && (Modules.isActive('pipeline') || Modules.isActive('exec-readiness') || Modules.isActive('ai-governance') || Modules.isActive('ai-architecture') || Modules.isActive('ai-culture') || Modules.isActive('workforce-readiness'))); } catch (e) { return false; } }
 function aiGuideOn() { if (window.SAMPLE_MODE) return false; if (!aiSwitchesApply()) return true; return !!(typeof data !== 'undefined' && data && data.settings && data.settings.aiGuide); }
 function voiceOn() { if (window.SAMPLE_MODE) return false; if (!aiSwitchesApply()) return true; return !!(typeof data !== 'undefined' && data && data.settings && data.settings.voice); }
 function canSetAiFeatures() { return aiSwitchesApply() && typeof canManageOrg === 'function' && canManageOrg(); }
@@ -133,7 +133,7 @@ var coachBusy = false;
 var coachRefocus = false;           /* put the cursor back in the box once an answer arrives */
 var coachScrollTo = '';             /* '' keep | 'bottom' | 'answer' (first line of the newest answer) | 'top' */
 
-var GUIDE_MODULES = ['pipeline', 'exec-readiness', 'ai-governance', 'ai-architecture', 'ai-culture'];   /* the programs whose Guide asks POST /guide (Pinecone); AI-Ready Architecture added 21 Oct 2026 (assistant `architecture`), AI-Ready Culture 10 Nov 2026 (assistant `culture`) */
+var GUIDE_MODULES = ['pipeline', 'exec-readiness', 'ai-governance', 'ai-architecture', 'ai-culture', 'workforce-readiness'];   /* the programs whose Guide asks POST /guide (Pinecone); AI-Ready Architecture added 21 Oct 2026 (assistant `architecture`), AI-Ready Culture 10 Nov 2026 (assistant `culture`), AI-Ready Workforce 16 Dec 2026 (assistant `workforce`) */
 function guideModule() { try { if (!window.Modules) return ''; for (var i = 0; i < GUIDE_MODULES.length; i++) if (Modules.isActive(GUIDE_MODULES[i])) return GUIDE_MODULES[i]; } catch (e) { } return ''; }
 function guideUsesPinecone() { return guideModule() !== ''; }
 

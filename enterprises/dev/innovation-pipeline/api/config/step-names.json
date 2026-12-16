@@ -109,5 +109,25 @@
   "5.2": "Culture Tracker",
   "5.3": "Communication Planning Hub",
   "5.4": "Analytics"
+ },
+ "workforce-readiness": {
+  "1.1": "Assessment Battery",
+  "1.2": "Functions and Teams",
+  "1.3": "Possible Futures",
+  "1.4": "Capability Model",
+  "1.5": "AI Projects and Capability Gaps",
+  "2.1": "Redesign Direction",
+  "2.2": "Process Design",
+  "2.3": "Role Redesign",
+  "3.1": "Managing People and AI",
+  "3.2": "Reskill, Hire, and Partner",
+  "3.3": "Competency Development",
+  "4.1": "AI-Critical Roles and Succession",
+  "4.2": "Capability Rhythm",
+  "4.3": "First Workforce Review",
+  "5.1": "Workforce Dashboard",
+  "5.2": "Workforce Figures",
+  "5.3": "Process Designer",
+  "5.4": "Analytics"
  }
 }

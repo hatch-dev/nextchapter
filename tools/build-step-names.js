@@ -12,7 +12,7 @@
 const fs = require('fs'), path = require('path');
 const { chromium } = require('@playwright/test');
 const BASE = process.env.PW_BASE_URL || 'http://localhost/apps/';
-const DOORS = { 'pipeline': 'enterprises/innovation-pipeline', 'exec-readiness': 'enterprises/executive-readiness', 'ai-governance': 'enterprises/responsible-ai-governance', 'ai-architecture': 'enterprises/architecture', 'ai-culture': 'enterprises/culture' };
+const DOORS = { 'pipeline': 'enterprises/innovation-pipeline', 'exec-readiness': 'enterprises/executive-readiness', 'ai-governance': 'enterprises/responsible-ai-governance', 'ai-architecture': 'enterprises/architecture', 'ai-culture': 'enterprises/culture', 'workforce-readiness': 'enterprises/workforce' };
 const OUT = ['api/config/step-names.json', 'enterprises/dev/innovation-pipeline/api/config/step-names.json'];
 (async () => {
   const browser = await chromium.launch(), out = {};
