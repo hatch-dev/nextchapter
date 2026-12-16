@@ -162,3 +162,31 @@ test('the build\'s colours: phase palette, donor blue, warm sidebar highlight, F
   await page.goto(WORKFORCE + '/step/1.1');
   await expect(page.locator('#app .btn.bs:visible').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');   /* the build's clear secondary button */
 });
+
+/* 16 Dec 2026 (the user's phone screenshots): Insights' Back sat under a tall empty band (the header cleared twice),
+   and Learn's Back lay on the "Research & Reading" label. Both now sit 32px under the header, line up with the
+   section label and clear it, on a phone and on a desktop. */
+test('Back on Insights and Learn sits under the header, clear of the section label, phone and desktop', async ({ page }) => {
+  for (const width of [393, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const where of ['insights', 'learn']) {
+      await page.goto(WORKFORCE + '/pipeline');
+      await expect(page.locator('.nav-tab[data-tab="home"]')).toBeVisible({ timeout: 20_000 });
+      await page.evaluate((w) => window.go(w), where);
+      const back = page.locator('#app button', { hasText: 'Back' }).first();
+      await expect(back).toBeVisible();
+      await expect.poll(() => page.evaluate(() => !!document.querySelector('#app [data-screen-back].wrap') || window.currentPage !== 'learn')).toBe(true);
+      const m = await page.evaluate(() => {
+        const navB = Math.max(...[...document.querySelectorAll('nav')].map((e) => e.getBoundingClientRect().bottom));
+        const b = [...document.querySelectorAll('#app button')].find((e) => /Back/.test(e.textContent) && e.offsetParent).getBoundingClientRect();
+        const l = [...document.querySelectorAll('#app .section-label')].find((e) => e.offsetParent).getBoundingClientRect();
+        return { navToBack: b.top - navB, backToLabel: l.top - b.bottom, leftDiff: Math.abs(b.left - l.left) };
+      });
+      const at = where + ' at ' + width + 'px';
+      expect(m.navToBack, at + ': Back under the header').toBeGreaterThanOrEqual(8);
+      expect(m.navToBack, at + ': no empty band above Back').toBeLessThanOrEqual(48);
+      expect(m.backToLabel, at + ': Back clear of the label').toBeGreaterThanOrEqual(24);
+      expect(m.leftDiff, at + ': Back lines up with the label').toBeLessThanOrEqual(2);
+    }
+  }
+});

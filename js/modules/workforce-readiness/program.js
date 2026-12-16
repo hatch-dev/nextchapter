@@ -1214,7 +1214,7 @@
 
   function renderInsights(){
     var h='<div class="u-70c6b34">';
-    if((UI.navStack||[]).length)h+='<div style="padding:calc(var(--nav-h,100px) + 16px) 24px 0">'+backBtn()+'</div>'; /* 29 Nov 2026 (Paul's ruling Q-9) */
+    if((UI.navStack||[]).length)h+='<div class="wf-ins-back">'+backBtn()+'</div>'; /* 29 Nov 2026 (Paul's ruling Q-9) */
 
     // ── Hero bar ──────────────────────────────────────────────────────────────
     h+='<div class="u-4f90335">';

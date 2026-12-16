@@ -316,7 +316,12 @@
       try { WF.wfFgRvLeave(); } catch (e) { }
       /* Learn is a loaded screen: its Back is added once it has mounted (Q-9). */
       if (window.currentPage === 'learn') {
-        setTimeout(function () { try { WF.wfScreenBack(document.getElementById('app')); } catch (e4) { } }, 0);
+        setTimeout(function () {
+          try { WF.wfScreenBack(document.getElementById('app')); } catch (e4) { }
+          /* 16 Dec 2026: the Back row takes the Learn column's .wrap, so it lines up with the section label at
+             every width; workforce-readiness.css puts it in the page flow above the label. */
+          try { var r = document.querySelector('#app [data-screen-back]'); if (r) r.classList.add('wrap'); } catch (e5) { }
+        }, 0);
       }
     },
 

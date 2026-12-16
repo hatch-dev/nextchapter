@@ -9446,3 +9446,31 @@ div[style*="flex-wrap:wrap"]>* {min-width:0;max-width:100%
   .u-b1b744e>.u-64f1789 {grid-template-columns:140px 1fr
   }
 }
+
+/* ── Added by hand (16 Dec 2026), not by tools/module-css-delta.js: keep when regenerating ──
+   Learn's Back (the user's phone screenshot: Back sat on "Research & Reading"). wfScreenBack() puts Back in an
+   absolutely placed row at --nav-h + 16px, 24px from the left: on a phone that lands on the section label, and on
+   a desktop it ends 1px above the label. The row joins the page flow above the label instead, at every width, as
+   Insights' Back does; module.js gives it the column's .wrap so it lines up with the label, and the page's own
+   header clearance (.pt-100) steps aside for it. */
+[data-app="workforce-readiness"] [data-screen-back].wrap {
+  position: static !important;
+  padding-top: calc(var(--nav-h, 116px) + 16px);
+}
+
+[data-app="workforce-readiness"] [data-screen-back].wrap ~ .pt-100 {
+  padding-top: 0;
+}
+
+/* Insights' Back row (16 Dec 2026, with the port's 'Insights Back row clears the header once' patch): 16px under
+   the header clearance the page wrapper already gives, and the hero column's sides (.u-4f90335: 48px, 24px at
+   768px and under) so Back lines up with the "Insights" label. */
+[data-app="workforce-readiness"] .wf-ins-back {
+  padding: 16px 48px 0;
+}
+
+@media (max-width:768px) {
+  [data-app="workforce-readiness"] .wf-ins-back {
+    padding: 16px 24px 0;
+  }
+}

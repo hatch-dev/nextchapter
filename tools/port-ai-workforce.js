@@ -243,6 +243,14 @@ const PATCHES = [{
   in: 'renderDashboardContent',
   replace: "navHistory.push({page:'phase5',step:null,p5:_p5Shown});if(navHistory.length>50)navHistory=navHistory.slice(-50)",
   with: "(UI.navStack=UI.navStack||[]).push({p:'phase5',s:null,p5:_p5Shown});if(UI.navStack.length>25)UI.navStack.shift()"
+}, {
+  /* 16 Dec 2026 (the user's phone screenshot: a tall empty band above Insights' Back). The page wrapper
+     .u-70c6b34 already pads by --nav-h; the reference's Back row padded by --nav-h + 16px again, so the header's
+     height was cleared twice. The row adds 16px only (every width). */
+  name: 'Insights Back row clears the header once',
+  in: 'renderInsights',
+  replace: "h+='<div style=\"padding:calc(var(--nav-h,100px) + 16px) 24px 0\">'+backBtn()+'</div>';",
+  with: "h+='<div class=\"wf-ins-back\">'+backBtn()+'</div>';"   /* its padding: workforce-readiness.css */
 }];
 
 /* ── A declaration the extractor cannot see ────────────────────
