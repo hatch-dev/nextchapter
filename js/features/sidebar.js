@@ -25,6 +25,14 @@
    One list, read from both places below: it was written out twice, and an id
    added to one copy and not the other shows the rail and then drops it on the
    next render. */
+/* The page the sidebar's Overview link opens, and is lit on. The shell's is the Pipeline page; a program whose
+   build has an Overview page of its own (AI-Ready Workforce: 'overview', lit only there, 16 Dec 2026) says so. */
+function sidebarHomePage() {
+  var f = window.Modules && Modules.hook('sidebarHomePage');
+  var p = f && f();
+  return typeof p === 'string' && /^[a-z0-9-]+$/i.test(p) ? p : 'pipeline';
+}
+
 var SIDEBAR_PAGES = ['step', 'phase', 'phase5', 'outcome', 'pipeline', 'cap-hub',
   'portfolio', 'system', 'ethicsov', 'govreview', 'reports', 'review'];
 /* 'review' is the Pipeline's Quarterly Review page (17 Sep 2026); 'portfolio' is
@@ -93,7 +101,7 @@ function renderSidebar() {
     var h = '<div class="sidebar-inner">';
     h += headerHtml;
     h += '<div class="sidebar-scroll">';
-    h += '<div class="sidebar-mini-row' + (currentPage === 'pipeline' ? ' active' : '') + '" onclick="go(\'pipeline\')" title="Overview">'
+    h += '<div class="sidebar-mini-row' + (currentPage === sidebarHomePage() ? ' active' : '') + '" onclick="go(\'' + sidebarHomePage() + '\')" title="Overview">'
       + '<span class="sidebar-mini-icon">▦</span></div>';
     for (var i = 0; i < PH.length; i++) {
       var ph = PH[i];
@@ -130,7 +138,7 @@ function renderSidebar() {
   var h = '<div class="sidebar-inner">';
   h += headerHtml;
   h += '<div class="sidebar-scroll">';
-  h += '<div class="sidebar-home' + (currentPage === 'pipeline' ? ' active' : '') + '" onclick="foldNavAfterPick();go(\'pipeline\')">Overview</div>';
+  h += '<div class="sidebar-home' + (currentPage === sidebarHomePage() ? ' active' : '') + '" onclick="foldNavAfterPick();go(\'' + sidebarHomePage() + '\')">Overview</div>';
   for (var i = 0; i < PH.length; i++) {
     var ph = PH[i];
     var isPhaseActive = (currentPage === 'phase' && currentStep === String(ph.id));

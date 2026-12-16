@@ -380,6 +380,12 @@
 
     /* Evolve's heading opens the Workforce Dashboard, never a phase-5 landing. */
     phaseHeadTarget: function (id) { return String(id) === '5' ? ['phase5'] : null; },
+
+    /* Highlighting as in the build (16 Dec 2026, "colours don't match the prototype"): its sidebar Overview opens
+       the overview page and is lit only there, and every step, phase and output (5.2 to 5.4 included) and the
+       overview light Framework; the shell's rule lights Dashboard for any 5.x step. */
+    sidebarHomePage: function () { return 'overview'; },
+    tabFor: function (pg) { return (pg === 'step' || pg === 'phase' || pg === 'outcome' || pg === 'overview') ? 'pipeline' : null; },
     navPhaseOf: function (page) { return page === 'phase5' ? 5 : null; },
 
     /* The reference's More menu carried the Report Manager. */

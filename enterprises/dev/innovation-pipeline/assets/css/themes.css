@@ -680,6 +680,101 @@
   }
 }
 
+/* AI-Ready Workforce — the build's own tokens, restated (16 Dec 2026, the user: "colours don't match the
+   prototype"). Measured with getComputedStyle on enterprises/dev/workforce-prototype/Workforce-index.html
+   against the app, light and dark; these are every colour token that differed. Workforce-styles.css sets them
+   on :root, the shell's own :root / [data-theme="dark"] rules have the same names, so the module-sheet generator
+   dropped them and the suite's values won. Restated in this selector only, as Governance and Architecture do.
+
+   1. The PHASE PALETTE: the build's slate / brown / green / grey / teal, not the Pipeline's. The build keeps
+      the family's --ph*-t text tones and --ok-t, so only the fills move.
+   2. The blue accent set stays the donor's (R-18, as Governance and Architecture): wordmark italic, hero <em>,
+      section labels #076D9E light / #38B5EF dark; reference links #086A96 / #38B5EF.
+   3. The build's text greys: faint #48545E on light (darker than the suite's #58656F); on dark the build's
+      lighter muted / fade / faint tones.
+   4. The build's lighter surface wash (.05, not .06), and its dark --gold-pale, which it keeps at the light tint
+      (the suite's Delta #3 swaps it for the accent-soft; the user asked for the build's colours). */
+[data-app="workforce-readiness"] {
+  --ph1: #33667E;
+  --ph2: #8E5A3A;
+  --ph3: #47795A;
+  --ph4: #4A5C6E;
+  --ph5: #306058;
+  --head-blue: #076D9E;
+  --ref-accent: #086A96;
+  --text-faint: #48545E;
+  --surface: rgba(var(--fg-rgb), .05);
+}
+
+@media screen {
+  [data-theme="dark"][data-app="workforce-readiness"] {
+    --head-blue: #38B5EF;
+    --ref-accent: #38B5EF;
+    --gold-pale: #E4EAF5;
+    --stone: #B6C1CD;
+    --text-muted: #B6C1CD;
+    --text-fade: #BCC6D2;
+    --text-faint: #B4BFCC;
+  }
+}
+
+/* AI-Ready Workforce — the build's own rules where the shell has the same selector (16 Dec 2026). Found by
+   painting every screen of the build and of the app, light and dark, and comparing each element's colours
+   (sample data 1 in both). The module-sheet generator drops a build rule whose selector the shell also has, and
+   the shell's then wins; these are the ones that changed a colour, restated in this program only. */
+
+/* Secondary buttons ("+ Add", the step gates): the build's hairline on a clear ground. Its text colours
+   (#0E5141 light, #94E8CF dark) are already in the module sheet. */
+[data-app="workforce-readiness"] .bs {
+  background: transparent;
+  border: 1px solid #1B6B5A;
+}
+
+/* The assignment bar under each step header. */
+[data-app="workforce-readiness"] .assign-bar {
+  border-color: rgba(var(--fg-rgb), .06);
+}
+
+[data-app="workforce-readiness"] .assign-bar-lbl {
+  font-size: 12px;
+  letter-spacing: .08em;
+  color: var(--stone);
+}
+
+/* Tags: the build's neutral pill. */
+[data-app="workforce-readiness"] .tag {
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 2px 8px;
+  background: rgba(var(--fg-rgb), .08);
+  color: var(--text-body);
+}
+
+/* The filled accent button's label is the page ground, as in the build (its ruling 154: white-ish on light,
+   the app's dark ink on dark). */
+[data-app="workforce-readiness"] .btn-gold {
+  color: var(--ink);
+}
+
+/* The sidebar: the open step, and Overview when lit or hovered, wear the build's warm highlight. */
+[data-app="workforce-readiness"] .sidebar-step.active,
+[data-app="workforce-readiness"] .sidebar-home.active,
+[data-app="workforce-readiness"] .sidebar-home:hover {
+  background: rgba(196, 96, 48, .15);
+}
+
+@media screen {
+  /* The Home hero's panel behind the 90-Day Plan list, on the dark ground. */
+  [data-theme="dark"][data-app="workforce-readiness"] .hero .u-6d56738 {
+    background: rgba(var(--bg-rgb), .6);
+  }
+}
+
 
 /* ════════════════════════════════════════════════════════════
    LEADERS  ·  an individual, an organization of one

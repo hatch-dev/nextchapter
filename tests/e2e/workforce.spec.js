@@ -141,3 +141,24 @@ test('the Help guide opens with the five phases', async ({ page }) => {
   await expect(page.locator('#modalRoot')).toContainText('Workforce Dashboard');
   await expect(page.locator('#modalRoot')).toContainText('Evolve');
 });
+
+/* 16 Dec 2026 ("colours don't match the prototype"): the build's own tokens and highlights, measured against
+   enterprises/dev/workforce-prototype in light and dark. */
+test('the build\'s colours: phase palette, donor blue, warm sidebar highlight, Framework lit on 5.x steps', async ({ page }) => {
+  const tok = (names) => page.evaluate((n) => { const cs = getComputedStyle(document.body); return n.map((k) => cs.getPropertyValue(k).trim().toUpperCase()); }, names);
+  await page.goto(WORKFORCE + '/step/5.2');
+  await expect(page.locator('#app .step-title').first()).toContainText('5.2');
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+  expect(await tok(['--ph1', '--ph2', '--ph3', '--ph4', '--ph5', '--head-blue', '--ref-accent', '--text-faint']))
+    .toEqual(['#33667E', '#8E5A3A', '#47795A', '#4A5C6E', '#306058', '#076D9E', '#086A96', '#48545E']);
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark'));
+  expect(await tok(['--head-blue', '--gold-pale', '--text-muted', '--text-faint'])).toEqual(['#38B5EF', '#E4EAF5', '#B6C1CD', '#B4BFCC']);
+  await page.evaluate(() => document.documentElement.setAttribute('data-theme', 'light'));
+  await expect(page.locator('.nav-tab.active')).toHaveAttribute('data-tab', 'pipeline');
+  await expect(page.locator('.sidebar-step.active').first()).toHaveCSS('background-color', 'rgba(196, 96, 48, 0.15)');
+  await page.locator('.sidebar-home').click();
+  await expect.poll(() => page.evaluate(() => window.currentPage)).toBe('overview');
+  await expect(page.locator('.sidebar-home')).toHaveClass(/active/);
+  await page.goto(WORKFORCE + '/step/1.1');
+  await expect(page.locator('#app .btn.bs:visible').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');   /* the build's clear secondary button */
+});
