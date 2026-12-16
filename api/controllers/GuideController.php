@@ -47,20 +47,6 @@ class GuideController extends Controller
         'workforce-readiness' => ['PINECONE_ASSISTANT_NAME_WORKFORCE', 'workforce'],   /* 16 Dec 2026: AI-Ready Workforce */
     ];
 
-    /**
-     * module => [.env key naming a STAND-IN assistant, the stand-in used when the line is missing].
-     *
-     * 16 Dec 2026: AI-Ready Workforce went live before its own assistant existed (the user creates `workforce` in
-     * Pinecone later). Until then Pinecone answers its name with 404 NOT_FOUND, and the question is asked of the
-     * stand-in instead, so Ask Danni answers rather than saying it is unavailable. Only a 404 for the program's own
-     * assistant falls through: any other failure is reported as before. Once `workforce` exists it answers, with no
-     * change here or in .env. An empty PINECONE_ASSISTANT_STANDIN_WORKFORCE= keeps the default; set it to the
-     * program's own name to switch the stand-in off.
-     */
-    private const STAND_INS = [
-        'workforce-readiness' => ['PINECONE_ASSISTANT_STANDIN_WORKFORCE', 'nextchapter-ai-culture'],
-    ];
-
     public function ask(): void
     {
         $this->requireSignedIn();
@@ -171,48 +157,6 @@ class GuideController extends Controller
         $host = rtrim(self::str('PINECONE_ASSISTANT_HOST', 'https://prod-1-data.ke.pinecone.io'), '/');
         $name = self::assistantFor($module);
 
-        [$raw, $status, $curlError] = self::chat($host, $key, $name, $history, $newest);
-        if ($raw !== false && $status === 404 && isset(self::STAND_INS[$module])) {
-            [$sKey, $sDefault] = self::STAND_INS[$module];
-            $standIn = self::str($sKey, $sDefault);
-            if ($standIn !== $name) {
-                error_log('[guide] assistant ' . $name . ' not found; asking the stand-in ' . $standIn);
-                $name = $standIn;
-                [$raw, $status, $curlError] = self::chat($host, $key, $name, $history, $newest);
-            }
-        }
-
-        if ($raw === false) {
-            error_log('[guide] Pinecone request failed: ' . $curlError);
-            return [502, ['error' => 'guide_unavailable']];
-        }
-        if ($status < 200 || $status >= 300) {
-            error_log('[guide] Pinecone returned HTTP ' . $status);
-            return [502, ['error' => 'guide_unavailable']];
-        }
-
-        $data = json_decode((string) $raw, true);
-        $answer = self::stripCitationMarkers((string) (is_array($data) ? ($data['message']['content'] ?? '') : ''));
-        if ($answer === '') return [502, ['error' => 'guide_unavailable']];
-
-        // Usage logging for cost tracking. No question or answer text is logged.
-        error_log(json_encode([
-            'event'     => 'guide_answer',
-            'module'    => $module,
-            'assistant' => $name,
-            'model'     => $data['model'] ?? null,
-            'usage'     => $data['usage'] ?? null,
-            'snippets'  => $data['context_snippet_count'] ?? null,
-        ]));
-
-        // Only the answer text leaves the server. $data['citations'], which carries
-        // download links to the uploaded files, is deliberately dropped.
-        return [200, ['answer' => $answer]];
-    }
-
-    /** @return array{0:string|false,1:int,2:string} Pinecone's raw reply, its HTTP status, curl's error */
-    private static function chat(string $host, string $key, string $name, array $history, string $newest): array
-    {
         $ch = curl_init($host . '/assistant/chat/' . rawurlencode($name));
         curl_setopt_array($ch, [
             CURLOPT_POST           => true,
@@ -233,6 +177,31 @@ class GuideController extends Controller
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $curlError = curl_error($ch);
         curl_close($ch);
-        return [$raw, $status, $curlError];
+
+        if ($raw === false) {
+            error_log('[guide] Pinecone request failed: ' . $curlError);
+            return [502, ['error' => 'guide_unavailable']];
+        }
+        if ($status < 200 || $status >= 300) {
+            error_log('[guide] Pinecone returned HTTP ' . $status);
+            return [502, ['error' => 'guide_unavailable']];
+        }
+
+        $data = json_decode((string) $raw, true);
+        $answer = self::stripCitationMarkers((string) (is_array($data) ? ($data['message']['content'] ?? '') : ''));
+        if ($answer === '') return [502, ['error' => 'guide_unavailable']];
+
+        // Usage logging for cost tracking. No question or answer text is logged.
+        error_log(json_encode([
+            'event'    => 'guide_answer',
+            'module'   => $module,
+            'model'    => $data['model'] ?? null,
+            'usage'    => $data['usage'] ?? null,
+            'snippets' => $data['context_snippet_count'] ?? null,
+        ]));
+
+        // Only the answer text leaves the server. $data['citations'], which carries
+        // download links to the uploaded files, is deliberately dropped.
+        return [200, ['answer' => $answer]];
     }
 }
