@@ -9474,3 +9474,80 @@ div[style*="flex-wrap:wrap"]>* {min-width:0;max-width:100%
     padding: 16px 24px 0;
   }
 }
+/* 17 Dec 2026 (the user's phone screenshots) – the home hero's top room follows the header's real height (--nav-h,
+   set by syncNavHeight), as Culture's does since 27 Nov 2026; the fixed 100px left the eyebrow touching the tabs. */
+@media (max-width:960px) {
+  [data-app="workforce-readiness"] .hero-left {
+    padding-top: calc(var(--nav-h, 116px) + 8px);
+  }
+}
+/* 17 Dec 2026 (the user's phone screenshots) – on a phone a step page's Previous/Next row wraps and its buttons
+   share the width instead of Next running off the right edge (Culture's .cul-stepfoot); an output's title takes
+   the full width and the Depth switch and Save as PDF sit on the row under it; the review picker's label stands
+   above its list, which takes the width it is given. */
+@media (max-width:640px) {
+  [data-app="workforce-readiness"] .wf-stepfoot {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  [data-app="workforce-readiness"] .wf-stepfoot > .btn {
+    flex: 1 1 auto;
+    white-space: normal;
+    max-width: 100%;
+  }
+  [data-app="workforce-readiness"] .wf-dochead {
+    flex-wrap: wrap;
+    gap: 10px 8px;
+    align-items: flex-start !important;
+  }
+  [data-app="workforce-readiness"] .wf-dochead-t {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  [data-app="workforce-readiness"] .co-rvpick label {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  [data-app="workforce-readiness"] .co-rvpick select {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+  }
+}
+/* 17 Dec 2026 (the user's phone screenshot of the Readiness Report; ROB-002 W-11) – on a phone an output wider
+   than the screen (a table of four or more columns, the three status rings side by side, a label column of 150px
+   beside its value, the balance's pie beside its text) made the whole page scroll sideways and slide under the step
+   rail, the first column out of sight. Now a table scrolls inside its own card, and the rings, the balance and the
+   label/value rows stack. Screen only: the printed document keeps its own layout. */
+@media screen and (max-width:640px) {
+  [data-app="workforce-readiness"] .co-screen :has(> .co-table),
+  [data-app="workforce-readiness"] .co-screen :has(> .co-rzgrid) {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* the five-measure grid: a 200px name column left the five ratings 9px each; it keeps room to read and scrolls */
+  [data-app="workforce-readiness"] .co-screen .co-rzgrid {
+    min-width: 520px;
+  }
+  [data-app="workforce-readiness"] .co-screen .co-rzgrid col.rh {
+    width: 130px;
+  }
+  [data-app="workforce-readiness"] .co-screen .co-rings {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-app="workforce-readiness"] .co-screen .co-bal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  [data-app="workforce-readiness"] .co-screen .co-kv {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* 17 Dec 2026 (hosted dev check at 390px, step 5.1 Workforce Dashboard) – the maturity ladder's key keeps each item
+   on one line; its sentence "Each level includes the ones before it: …" ran 134px past the screen on a phone and
+   the page scrolled sideways. On a phone the sentence wraps; the swatch items stay whole. */
+@media (max-width:640px) {
+  [data-app="workforce-readiness"] .wf-lad-k span:not(:has(> i)) {
+    white-space: normal !important;
+  }
+}

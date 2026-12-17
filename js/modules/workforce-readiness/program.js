@@ -1188,7 +1188,7 @@
     }
     var allSteps=[];for(var i=0;i<PH.length;i++)for(var j=0;j<PH[i].steps.length;j++)allSteps.push(PH[i].steps[j]);
     var curIdx=allSteps.findIndex(function(s){return s.id===currentStep});
-    h+='<div style="display:flex;justify-content:space-between;margin-top:40px;padding-top:24px;border-top:1px solid var(--rule)">';
+    h+='<div class="wf-stepfoot" style="display:flex;justify-content:space-between;margin-top:40px;padding-top:24px;border-top:1px solid var(--rule)">';
     if(curIdx>0){var prev=allSteps[curIdx-1];h+=btn('← '+prev.name,'go(\'step\',\''+prev.id+'\')','bg2')}else h+='<div></div>';
     if(curIdx<allSteps.length-1){var next=allSteps[curIdx+1];h+=btn(next.name+' →','go(\'step\',\''+next.id+'\')','bp')}else h+=btn('Dashboard →','WF.wfGoDash()','bp');
     h+='</div></div></div>';return h;
@@ -6310,7 +6310,7 @@
 
   function wfWrrModel(){return wfRvReportModel(wfRvChosen(null,UI.wfRvPick||'latest'),'out-review',true,UI.printDepth==='full')}
 
-  function wfDocHead(title,sub,depth){return '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><div><h2 style="font-size:22px;font-weight:700;margin:0 0 4px">'+esc(title)+'</h2><p style="color:var(--stone);font-size:14px;margin:0">'+esc(sub)+'</p></div>'+((depth&&!UI._printing)?lyDepthCtl():'')+(UI._printing?'':btn('\u25BE Save as PDF','WF.printCurrentPage()','bg2','font-size:12px'))+'</div>'}
+  function wfDocHead(title,sub,depth){return '<div class="wf-dochead" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px"><div class="wf-dochead-t"><h2 style="font-size:22px;font-weight:700;margin:0 0 4px">'+esc(title)+'</h2><p style="color:var(--stone);font-size:14px;margin:0">'+esc(sub)+'</p></div>'+((depth&&!UI._printing)?lyDepthCtl():'')+(UI._printing?'':btn('\u25BE Save as PDF','WF.printCurrentPage()','bg2','font-size:12px'))+'</div>'}
 
   function wfRvPickCtl(){var L=wfRvChoices();if(UI._printing)return '';return '<div class="co-rvpick"><label>Review included in this output <select class="field-input" onchange="UI.wfRvPick=this.value;render()"><option value="latest"'+(!UI.wfRvPick||UI.wfRvPick==='latest'?' selected':'')+'>The latest review</option>'+L.map(function(r){return '<option value="'+esc(r.id)+'"'+(UI.wfRvPick===r.id?' selected':'')+'>'+esc(wfCoRvShort(r.type)+' \u00b7 '+(wfDateWords(r.dateHeld)||'date not recorded'))+'</option>'}).join('')+'</select></label><span>'+(L.length?wfCoN(L.length,'logged review','logged reviews')+' available.':'No logged reviews.')+'</span></div>'}
 

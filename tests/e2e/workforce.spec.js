@@ -190,3 +190,31 @@ test('Back on Insights and Learn sits under the header, clear of the section lab
     }
   }
 });
+
+/* 17 Dec 2026 (the user's phone screenshots): on a phone a step's Next button ran off the right edge, an output's
+   title stood one word to a line beside Save as PDF, which was cut off, the home eyebrow touched the tabs, and an
+   output with a wide table, rings or a label column made the whole page scroll sideways under the step rail. Now
+   nothing on a step or an output is wider than the screen (a wide table or grid scrolls inside its own card), and
+   the eyebrow clears the header. */
+test('on a phone, step footers, output headers and outputs fit the screen, and the home eyebrow clears the header', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.evaluate(() => window.WF.wfSeedSet(1));
+  await page.evaluate(() => window.go('home'));
+  const gap = await page.evaluate(() => {
+    const navB = Math.max(...[...document.querySelectorAll('nav')].map((e) => e.getBoundingClientRect().bottom));
+    return document.querySelector('#app .hero-eyebrow').getBoundingClientRect().top - navB;
+  });
+  expect(gap, 'home eyebrow below the header').toBeGreaterThanOrEqual(8);
+  const places = await page.evaluate(() => window.WF.PH.flatMap((p) => p.steps.map((s) => ['step', s.id]).concat((p.outcomes || []).map((o) => ['outcome', o.id]))));
+  for (const [kind, id] of places) {
+    await page.evaluate(([k, i]) => window.go(k, i), [kind, id]);
+    const m = await page.evaluate(() => {
+      const main = document.querySelector('.main-content'), vw = document.documentElement.clientWidth;
+      const foot = [...document.querySelectorAll('#app .wf-stepfoot > .btn')].map((b) => Math.round(b.getBoundingClientRect().right));
+      const head = [...document.querySelectorAll('#app .wf-dochead button')].map((b) => Math.round(b.getBoundingClientRect().right));
+      return { sideways: main.scrollWidth - main.clientWidth, vw, right: Math.max(0, ...foot, ...head) };
+    });
+    expect(m.sideways, kind + ' ' + id + ': the page does not scroll sideways').toBeLessThanOrEqual(1);
+    expect(m.right, kind + ' ' + id + ': footer and header buttons inside the screen').toBeLessThanOrEqual(m.vw);
+  }
+});

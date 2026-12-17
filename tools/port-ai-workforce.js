@@ -251,6 +251,23 @@ const PATCHES = [{
   in: 'renderInsights',
   replace: "h+='<div style=\"padding:calc(var(--nav-h,100px) + 16px) 24px 0\">'+backBtn()+'</div>';",
   with: "h+='<div class=\"wf-ins-back\">'+backBtn()+'</div>';"   /* its padding: workforce-readiness.css */
+}, {
+  /* 17 Dec 2026 (the user's phone screenshots): a step page's Previous/Next row ran its Next button off the right
+     edge on a phone ("Process Design →" cut at 390px). The row takes a class; on a phone the sheet wraps it and the
+     buttons share the width, as Culture's .cul-stepfoot does (27 Nov 2026). */
+  name: 'step footer row has a class',
+  in: 'renderStep',
+  replace: "h+='<div style=\"display:flex;justify-content:space-between;margin-top:40px;padding-top:24px;border-top:1px solid var(--rule)\">';",
+  with: "h+='<div class=\"wf-stepfoot\" style=\"display:flex;justify-content:space-between;margin-top:40px;padding-top:24px;border-top:1px solid var(--rule)\">';"
+}, {
+  /* 17 Dec 2026 (the user's phone screenshots): an output's title row put the title, the Depth switch and Save as
+     PDF side by side, so on a phone the title stood one word to a line and Save as PDF ran off the right edge. The
+     row and its title block take classes; on a phone the sheet gives the title the full width and the controls
+     the row below it. */
+  name: 'output title row has a class',
+  in: 'wfDocHead',
+  replace: "return '<div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:20px\"><div>",
+  with: "return '<div class=\"wf-dochead\" style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:20px\"><div class=\"wf-dochead-t\">"
 }];
 
 /* ── A declaration the extractor cannot see ────────────────────
