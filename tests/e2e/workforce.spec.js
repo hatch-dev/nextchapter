@@ -232,7 +232,7 @@ test('the 16 Dec 2026 directive: Danni, no tour, Terms of Use, Report Manager, c
   await page.evaluate(() => window.WF.wfSeedSet(1));
   await expect.poll(async () => (((await serverWorkspace(page, MODULE)).doc || {}).functions || []).length, { timeout: 20_000 }).toBeGreaterThan(0);
   await page.goto(WORKFORCE + '/step/1.1');
-  await expect(page.locator('#coachFab')).toBeVisible();
+  await expect(page.locator('#coachFab')).toBeVisible({ timeout: 45_000 });   /* the first load of a seeded workspace takes ~15 s on the hosted server */
 
   /* Part 1: Ask Danni, its opening, its reply heading, and a request with no prompt, model or reply cap */
   await page.locator('#coachFab').click();
