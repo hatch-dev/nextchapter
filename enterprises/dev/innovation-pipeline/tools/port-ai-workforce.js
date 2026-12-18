@@ -152,6 +152,7 @@ const PORT = [
   'isStepDone', 'mgSteps', 'idToRecordKey', 'wfEmptyData', 'seedSampleData',
   'sweepBlankInline', 'discardTypedDrafts', 'wfBackBtn', 'setInsightsTab',
   'wfDraftPurge', 'wfSeedSet',   /* the More menu's two samples (Seed sample data 1 and 2) */
+  'wfPdNone',   /* 17 Dec 2026 (UAT directive, 2.6): module.js ready() runs it before every page, as the reference's render() did, so step 2.2's tick is cleared once a project is ready */
   /* What the reference's wrappers of go(), render() and updateAdminBar() ran;
      module.js calls them from beforeNavigate and afterPaint (SHELL_STATEMENTS). */
   /* …and what the reference's render() did before and after each page (module.js page() and afterPaint). */

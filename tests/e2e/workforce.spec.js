@@ -295,3 +295,144 @@ test('the 16 Dec 2026 directive: Danni, no tour, Terms of Use, Report Manager, c
   await expect(page.locator('a[href="https://faisalhoque.com/what-ai-reskilling-really-requires/"]')).toHaveCount(1);
   await expect(page.locator('a[href="https://faisalhoque.com/ai-transformation-requires-redesigning-work-not-cutting-roles/"]')).toHaveCount(1);
 });
+
+/* Directive of 17 Dec 2026 (UAT fixes, Paul's rulings), applied 18 Dec 2026 through a fresh port of the changed
+   reference build. Part 2: step 2.2 names the projects that have no process to design and why, and can be completed
+   with a tick when none is ready; the tick (data.processNone) is saved, and cleared once a project is ready. */
+test('the 17 Dec 2026 directive: step 2.2 lists projects with no process, the tick completes it and clears itself', async ({ page }) => {
+  page.on('dialog', (d) => d.accept().catch(() => { }));
+  await page.evaluate(() => window.WF.wfSeedSet(1));
+  await expect.poll(async () => (((await serverWorkspace(page, MODULE)).doc || {}).functions || []).length, { timeout: 20_000 }).toBeGreaterThan(0);
+  const team = await page.evaluate(() => {
+    const t = (window.data.teams || []).filter((x) => x && String(x.name || '').trim())[0];
+    const mk = (id, name, stage, teams, fx) => ({ id, name, stage, area: 'active', userTeamIds: teams, teamEffects: fx });
+    window.data.projects = [mk('pt-a', 'Alpha', 'exploration', [], {}), mk('pt-b', 'Beta', 'operational', [t.id], {}),
+      mk('pt-c', 'Gamma', 'development', [t.id], { [t.id]: 'tasks' }), mk('pt-d', 'Delta', 'blueSky', [], {})];
+    window.data.processes = [];   /* the sample's processes belong to its own projects, replaced above */
+    delete (window.data.completedSteps || {})['2.2']; delete window.data.processNone;
+    window.saveData(); return String(t.name).trim();
+  });
+  await page.evaluate(() => window.go('step', '2.2'));
+  const app = page.locator('#app');
+  await expect(app).toContainText('A project appears here once it has reached the Exploration portfolio and, on its project card, at least one team under “Teams whose work it would change” has “How AI will change this team’s work” set to “They share the work with AI (Collaboration)” or “AI does the work, and they oversee it (Autonomous AI)”.');
+  const list = page.locator('[data-pd-none]');
+  await expect(list).toContainText('Projects with no process to design yet');
+  await expect(list).toContainText('Alpha lists no team whose work it would change, so it has no process to design.');
+  await expect(list).toContainText('The card for Beta does not yet say how its AI changed the work of the ' + team + ' team.');
+  await expect(list).toContainText('The AI in Gamma only does defined tasks for its teams or informs their work, so it has no process to design.');
+  await expect(list).not.toContainText('Delta');
+  await expect(list.getByRole('button', { name: 'Open project' })).toHaveCount(3);
+  await expect(app).not.toContainText('No project is ready for a process yet');
+  let alertText = '';
+  page.once('dialog', (d) => { alertText = d.message(); });
+  await page.getByRole('button', { name: /Mark step complete/ }).first().click();
+  await expect.poll(() => alertText).toContain('Design at least one process, or tick the box to confirm that no current AI project has a process to design.');
+  expect(await page.evaluate(() => window.WF.isStepDone('2.2'))).toBe(false);
+
+  /* the tick is saved with the organization's data, and the step can then be marked complete */
+  await page.locator('#pd_none_tick').check();
+  await expect.poll(async () => ((await serverWorkspace(page, MODULE)).doc || {}).processNone, { timeout: 20_000 }).toBe(true);
+  await page.getByRole('button', { name: /Mark step complete/ }).first().click();
+  await expect.poll(() => page.evaluate(() => window.WF.isStepDone('2.2'))).toBe(true);
+
+  /* Open project: the portfolio with the card open, and Back returns to 2.2 */
+  await list.locator('[data-pd-none-project="pt-a"]').getByRole('button', { name: 'Open project' }).click();
+  await expect.poll(() => page.evaluate(() => [window.currentPage, window.UI.pjOpen].join(' '))).toBe('portfolio pt-a');
+  await page.getByRole('button', { name: /Back/ }).first().click();
+  await expect.poll(() => page.evaluate(() => window.currentPage + ' ' + window.currentStep)).toBe('step 2.2');
+
+  /* page 5.3 has the list and no tick box */
+  await page.evaluate(() => window.go('step', '5.3'));
+  await expect(page.locator('[data-pd-none]')).toBeVisible();
+  await expect(page.locator('#pd_none_tick')).toHaveCount(0);
+
+  /* the Process Designs output says why it is empty */
+  await page.evaluate(() => window.go('outcome', 'out-processes'));
+  await expect(app).toContainText('No current AI project shares a team’s work or does it under the team’s oversight, so no process has been designed.');
+
+  /* a project becomes ready: the tick is cleared, in the page and the saved data; the step stays complete; the dashboard names it */
+  await page.evaluate(() => { const g = window.data.projects.filter((p) => p.id === 'pt-c')[0]; g.teamEffects[g.userTeamIds[0]] = 'shares'; window.saveData(); window.go('step', '2.2'); });
+  await expect(page.locator('#pd_none_tick')).toHaveCount(0);
+  expect(await page.evaluate(() => window.data.processNone)).toBe(false);
+  await expect.poll(async () => ((await serverWorkspace(page, MODULE)).doc || {}).processNone, { timeout: 20_000 }).toBe(false);
+  expect(await page.evaluate(() => window.WF.isStepDone('2.2'))).toBe(true);
+  await page.evaluate(() => window.go('phase5'));
+  await expect(app).toContainText('Gamma now needs its process designed.');
+  await app.getByRole('button', { name: 'Open the Process Designer →' }).first().click();
+  await expect.poll(() => page.evaluate(() => window.currentPage + ' ' + window.currentStep)).toBe('step 5.3');
+});
+
+/* Part 1 and Part 3 of the same directive: a dropdown's choice shows at once (run this one in Firefox too), a team
+   added inside a function leaves it open, Edit on step 1.3's entries, Delete and the plain Target maturity row in
+   step 2.1, and the next-tab buttons of steps 1.1, 1.5, 2.1, 3.1 and 3.3. */
+test('the 17 Dec 2026 directive: dropdown choice shows at once, and the smaller fixes', async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+  /* Part 1, as the directive asks it confirmed: step 1.2, a function from "Common functions" appears with no further click */
+  await page.evaluate(() => window.go('step', '1.2'));
+  const common = page.getByRole('combobox', { name: 'Common functions' }).first();
+  const pick = await common.locator('option').nth(1).textContent();
+  await common.selectOption({ index: 1 });
+  await expect(page.locator('#app')).toContainText(pick.trim(), { timeout: 1500 });
+  await expect.poll(() => page.evaluate((n) => (window.data.functions || []).some((f) => f && f.name === n), pick.trim()), { timeout: 1500 }).toBe(true);
+
+  await page.evaluate(() => window.WF.wfSeedSet(1));
+  await expect.poll(async () => (((await serverWorkspace(page, MODULE)).doc || {}).functions || []).length, { timeout: 20_000 }).toBeGreaterThan(1);
+
+  /* 3.1-3.3: a team added inside an open function leaves the function open; Close on the team closes the team only */
+  const fid = await page.evaluate(() => { const f = window.data.functions.filter((x) => x && String(x.name || '').trim())[0]; window.UI.ftSel = f.id; window.UI.ftTeam = null; window.go('step', '1.2'); return f.id; });
+  await page.evaluate((id) => window.WF.wfFtTeamNew(id), fid);
+  expect(await page.evaluate(() => [window.UI.ftSel, !!window.UI.ftTeam])).toEqual([fid, true]);
+  expect(await page.locator('#ftpanel').count()).toBe(1);
+  await page.evaluate(() => window.WF.wfFtTeamSel(window.UI.ftTeam));
+  expect(await page.evaluate(() => [window.UI.ftSel, window.UI.ftTeam])).toEqual([fid, null]);
+
+  /* 3.4-3.5: step 1.3, Edit before × on every entry; the text itself is plain */
+  await page.evaluate(() => window.go('step', '1.3'));
+  const edits = page.locator('.wf-il li .wf-il-e');
+  expect(await edits.count()).toBeGreaterThan(0);
+  expect(await page.locator('.wf-il li .tx[role="button"]').count()).toBe(0);
+  expect(await page.locator('.wf-il li .tx').first().evaluate((e) => getComputedStyle(e).cursor)).not.toBe('text');
+
+  /* 3.6-3.8: step 2.1, a function's open card: plain Target maturity row, one bold name, Delete beside Close */
+  await page.evaluate((id) => { window.UI.dirTab = 'start'; window.UI.flOpen = id; window.go('step', '2.1'); }, fid);
+  const ro = page.locator('.wf-pick4.ro span');
+  if (await ro.count()) {
+    const st = await ro.evaluateAll((S) => S.map((e) => { const c = getComputedStyle(e); return [c.backgroundImage, c.backgroundColor, c.fontWeight]; }));
+    expect(st.every((s) => s[0] === 'none' && /rgba\(0, 0, 0, 0\)|transparent/.test(s[1]))).toBe(true);
+    expect(st.filter((s) => +s[2] >= 700).length).toBeLessThanOrEqual(1);
+  }
+  await expect(page.getByRole('button', { name: 'Delete', exact: true }).first()).toBeVisible();
+
+  /* 3.10-3.15: the next-tab buttons, and where they land */
+  for (const [step, label] of [['1.1', 'Go to the Building Capability tab →'], ['1.5', 'Go to the Priority Gaps tab →'], ['2.1', 'Go to the Where to Start tab →'], ['3.1', 'Go to the Oversight Group tab →'], ['3.3', 'Go to the Competency Training tab →']]) {
+    await page.evaluate((s) => { window.UI.btTab = null; window.UI.p1Tab = {}; window.UI.dirTab = null; window.UI.hyTab = null; window.UI.cdTab = null; window.go('step', s); }, step);
+    const b = page.getByRole('button', { name: label });
+    await expect(b, 'step ' + step).toHaveCount(1);
+    await b.click();
+    await expect(page.getByRole('button', { name: label }), 'step ' + step + ' moved on').toHaveCount(0);
+    const land = await page.evaluate(() => { const nav = document.querySelector('nav').getBoundingClientRect().bottom; const a = document.activeElement; return { nav, bar: a ? a.getBoundingClientRect().top : -1, tab: a && (a.getAttribute('aria-selected') === 'true' || a.classList.contains('bp')), text: a ? a.textContent : '' }; });
+    expect(land.tab, 'step ' + step + ': the keyboard is on the tab now shown').toBe(true);
+    expect(land.text, 'step ' + step).toContain(label.replace(/^Go to the | tab →$/g, ''));
+    expect(land.bar - land.nav, 'step ' + step + ': the tab bar sits under the top bar').toBeLessThan(80);
+  }
+});
+
+/* 18 Dec 2026 (the user: "this screen is missing from dev and live", the build's Phase Five · Evolve page with its
+   video): the sidebar's phase headings 1 to 5 each open their phase page, as Workforce-app.js goPhase does; 5.1's
+   own row opens the Workforce Dashboard. */
+test('the sidebar heading "5. Evolve" opens the Phase Five page with its video, like headings 1 to 4', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.evaluate(() => window.go('overview'));
+  const heads = page.locator('.sidebar .sidebar-phase-head');
+  await expect(heads).toHaveCount(5);
+  const names = ['One · Map', 'Two · Design', 'Three · Develop', 'Four · Embed', 'Five · Evolve'];
+  for (let n = 1; n <= 5; n++) {
+    await page.evaluate(() => { window.UI.navOpenSet = {}; window.renderSidebar(); });
+    await heads.nth(n - 1).click();
+    await expect.poll(() => page.evaluate(() => window.currentPage + ' ' + window.currentPhase.id)).toBe('phase ' + n);
+    await expect(page.locator('#app .overview-video-label')).toHaveText('Phase ' + names[n - 1]);
+    await expect(page.locator('#app video source')).toHaveAttribute('src', 'assets/media/workforce-readiness/work-phase-' + n + '.mp4');
+  }
+  await page.locator('.sidebar [onclick]', { hasText: /5\.1\s*Workforce Dashboard/ }).first().click();
+  await expect.poll(() => page.evaluate(() => window.currentPage)).toBe('phase5');
+});

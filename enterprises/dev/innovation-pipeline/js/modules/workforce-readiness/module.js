@@ -89,7 +89,8 @@
     try { WF.sweepBlankInline(false); } catch (e) { }
   }
 
-  function ready() { seedUiState(); normalize(); preRender(); }
+  /* 17 Dec 2026 (UAT directive, 2.6): the reference's render() cleared step 2.2's "no process to design" tick at the start of every redraw once a project is ready; this is that place here. */
+  function ready() { seedUiState(); normalize(); preRender(); try { WF.wfPdNone(); } catch (e) { } }
 
   /* Every inline page also carries the program's short notice, as the
      reference's render() appended it (the lost-draft note). */
@@ -383,8 +384,10 @@
 
     sidebarShowsOn: function (page) { return SIDEBAR_ON.indexOf(page) >= 0; },
 
-    /* Evolve's heading opens the Workforce Dashboard, never a phase-5 landing. */
-    phaseHeadTarget: function (id) { return String(id) === '5' ? ['phase5'] : null; },
+    /* No phaseHeadTarget (18 Dec 2026, the user: "this screen is missing from dev and live"): in the build, the
+       sidebar's "5. Evolve" heading opens the Phase Five · Evolve page with its video, as headings 1 to 4 open theirs
+       (Workforce-app.js goPhase). Culture and Executive Readiness send their fifth heading to their dashboard; the
+       copy of that rule here hid the page. The Workforce Dashboard keeps its own row (5.1) and the Dashboard tab. */
 
     /* Highlighting as in the build (16 Dec 2026, "colours don't match the prototype"): its sidebar Overview opens
        the overview page and is lit only there, and every step, phase and output (5.2 to 5.4 included) and the
