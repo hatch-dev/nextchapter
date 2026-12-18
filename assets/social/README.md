@@ -17,7 +17,7 @@ Keep text and logos away from the edges; some platforms crop to a square.
 | `responsible-ai-governance.jpg`     | Responsible AI Governance                 |
 | `ai-ready-architecture.jpg`         | AI-Ready Architecture                     |
 | `culture.jpg`                       | AI-Ready Culture                          |
-| `workforce-readiness.jpg`           | Workforce Readiness                       |
+| `workforce.jpg`                     | AI-Ready Workforce                        |
 | `judgment-critical-thinking.jpg`    | Judgment                                  |
 | `friction-map.jpg`                  | The Friction Map                          |
 | `connection-practice.jpg`           | The Connection Practice                   |
