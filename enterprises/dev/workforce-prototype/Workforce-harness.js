@@ -225,6 +225,8 @@ const bigPart = sid => { const S = G.WF_BATTERIES[sid]; if (!S || !S.sections) r
 G.__blWrap(); /* 19 Nov 2026: 1.5 pins read all three tabs */
 /* 25 Nov 2026 (Paul): a check of Capability Flow or Stress Test, removed */
 if (typeof G.wfRegCard === 'function') { const _rc = G.wfRegCard; G.wfRegCard = function (k, id) { if (G.__r25One) return _rc.apply(G, arguments); const prev = G.UI.r25Open; G.UI.r25Open = id; const out = _rc.apply(G, arguments); G.UI.r25Open = prev; return out; }; } /* 20 Nov 2026: 2.5's cards open one at a time; these pins read every card's form, as the 1.5 helper reads every tab. Set G.__r25One to see the cards closed. */
+/* Terms of Use (Paul, 18 Nov 2026): the harness's simulated sign-ins skip the terms screen, which the smoke test checks */
+G.__termsPendingReal = G.termsPending; G.termsPending = function(){ return false; };
 /* ── BOOTSTRAP: org → seed (the fixture administrator is not a person: ruled 25 Sep 2026) ── */
 let boot;
 noThrow(() => { boot = G.createOrg('Harness Org', {name:'Harness Admin', username:'hadmin', passcode:'1234', role:'Administrator'}); },
@@ -1067,7 +1069,7 @@ noThrow(() => G.renderAdminConsole(), 'ADMIN: renderAdminConsole() runs without 
     G.currentStep = _cs; G.currentPhase = _cp; G.currentPage = _pg;
   }
   /* the testing item */
-  ok(/Load test data/.test(G.renderNav.toString()) && typeof G.wfLoadTestData === 'function', 'FIXTURE: Load test data sits with the testing items in the More menu');
+  ok(!/Load test data/.test(G.renderNav.toString()) && typeof G.wfLoadTestData === 'function', 'FIXTURE: the More menu has no Load test data item, and the fixture stays for the suites (Paul, 16 Dec 2026)');
   } catch (e) { ok(false, 'STAGE 2 pins threw: ' + e.message); }
   G.confirm = _conf; G.data = JSON.parse(_snap); G.saveData(); G.applyTeamRoster();
   ok(seedIdent(), 'STAGE 2: restore returns the seed identity');
@@ -2291,7 +2293,7 @@ noThrow(() => G.renderAdminConsole(), 'ADMIN: renderAdminConsole() runs without 
     ok(gone.every(g => src.indexOf(g) < 0), 'Stage 9: the shell’s clause-joining em dashes are rewritten (Writing Briefing)');
     ok(src.indexOf("Welcome. Let\\u2019s get set up") >= 0 && src.indexOf('Module start date: ') >= 0 && src.indexOf('You are signed in to this profile. Switch users to delete it.') >= 0, 'Stage 9: the rewritten lines read as plain sentences');
     /* the Report Manager intro names only what Workforce holds */
-    ok(rm.indexOf('individual leaders and risks') < 0 && rm.indexOf('Compile the outputs, the Phase 5 pages, and team members’ personal records into one printed document') >= 0 /* 2 Dec 2026 (Paul): the serial comma */, 'Stage 9: the Report Manager intro lists the outputs, the Phase 5 pages and the personal records, not leaders or risks');
+    ok(rm.indexOf('individual leaders and risks') < 0 && rm.indexOf('Compile the outputs, the Module Management page, and team members’ personal records into one printed document') >= 0 /* 2 Dec 2026 (Paul): the serial comma */, 'Stage 9: the Report Manager intro lists the outputs, the Phase 5 pages and the personal records, not leaders or risks');
     /* no Culture or Executive Readiness leftovers */
     ok(['editSys', 'editRisk', 'showSysForm', 'showRiskForm', 'activeRisk', 'triageActive', 'pulseRoundId', 'qGroup', 'qScope'].every(k => !(k in G.UI)) && src.indexOf('powerMap') < 0 && src.indexOf('Informal power map') < 0, 'Stage 9: the dead risk, system, pulse, question and power map leftovers are gone');
   } catch (e) { ok(false, 'STAGE 9 pins threw: ' + e.message); }
@@ -2661,7 +2663,7 @@ noThrow(() => G.renderAdminConsole(), 'ADMIN: renderAdminConsole() runs without 
     { ok(G.wfStackMapCompact().indexOf('data-direction=') < 0, 'R2: before the first review a band has no marker');
       const s = G.wfLayerGapNs(), rv = G.data.reviews[0]; rv.loggedAt = Date.now(); rv.dateHeld = A(-10); rv.snapshot = { gaps: { technical: s.technical - 2, domain: s.domain + 1, fluency: s.fluency + 1 } }; /* RESTATED 7 Dec 2026 (build (u), R19): the layer's figure is the number of capabilities with a gap, and a logged review stores it as snapshot.gaps */
       const sm = G.wfStackMapCompact(), dw = G.wfDateWords(A(-10));
-      ok(sm.indexOf('▼ 2 more gaps since ' + dw) >= 0 && sm.indexOf('▲ 1 fewer gap since ' + dw) >= 0 && sm.indexOf('▲ 1 fewer teams below since ' + dw) >= 0 && !/(more|fewer) short since/.test(sm), 'R2, R19: a band’s marker compares its number of capabilities with a gap now with the last review’s snapshot'); /* RESTATED 7 Dec 2026 (build (u), R19): the layer's figure is the number of capabilities with a gap, and a logged review stores it as snapshot.gaps */
+      ok(sm.indexOf('▼ 2 more gaps since ' + dw) >= 0 && sm.indexOf('▲ 1 fewer gap since ' + dw) >= 0 && sm.indexOf('▲ 1 fewer team with competency gaps since ' + dw) >= 0 && !/(more|fewer) short since/.test(sm), 'R2, R19: a band’s marker compares its number of capabilities with a gap now with the last review’s snapshot'); /* RESTATED 7 Dec 2026 (build (u), R19): the layer's figure is the number of capabilities with a gap, and a logged review stores it as snapshot.gaps */
       ok(sm.indexOf('data-direction="infrastructure"') < 0 && sm.indexOf('>Planned by ') < 0, 'R2: Learning Infrastructure has no marker, and no marker says "Planned by"'); /* RESTATED 6 Dec 2026 (build (r), R5) */
       fresh(); const rv2 = G.data.reviews[0]; G.wfRvEnsure && G.wfRvEnsure('day90'); G.data.completedSteps = {}; const lg = G.wfLayerGapNs(); rv2.covered = {}; G.WF_RV_ITEMS.forEach(x => { rv2.covered[x.k] = { by: 'Probe', at: T } });
       try { G.wfRvLog('day90'); } catch (e) {} ok(!!rv2.loggedAt && rv2.snapshot && rv2.snapshot.gaps && rv2.snapshot.gaps.technical === lg.technical && rv2.snapshot.gaps.domain === lg.domain && !('short' in rv2.snapshot), 'R2, R19: logging a review keeps each layer’s number of capabilities with a gap in its snapshot, and no total of people'); } /* RESTATED 7 Dec 2026 (build (u), R19): the layer's figure is the number of capabilities with a gap, and a logged review stores it as snapshot.gaps */
@@ -4216,7 +4218,7 @@ noThrow(() => G.renderAdminConsole(), 'ADMIN: renderAdminConsole() runs without 
 
   part('The four sentences that list the standing pages', () => {
     const app = fs.readFileSync(path.join(__dirname, 'Workforce-app.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), home = fs.readFileSync(path.join(__dirname, 'Workforce-home.html'), 'utf8'), tpl = fs.readFileSync(path.join(__dirname, 'Workforce-templates-local.js'), 'utf8');
-    ok(app.split('the Workforce Dashboard, Workforce Figures, the Process Designer, and Analytics').length === 3 && app.indexOf("['5.2 Workforce Figures','") >= 0 /* RESTATED 16 Dec 2026 (build (bb), BB1): Help's Standing Pages section is written, and its first row is 5.2 Workforce Figures */ && !/the Workforce Dashboard, the Project Portfolio,|will explain the Project Portfolio,/.test(app), 'Build (w): Phase 5’s line, the AI Guide’s description, and Help’s Standing Pages section name Workforce Figures in place of the Project Portfolio (restated in build (bb): Help is written)');
+    ok(app.split('the Workforce Dashboard, Workforce Figures, the Process Designer, and Analytics').length === 2 /* 16 Dec 2026 (Paul): the Guide's paragraph is deleted, so the phrase occurs once */ && app.indexOf("['5.2 Workforce Figures','") >= 0 /* RESTATED 16 Dec 2026 (build (bb), BB1): Help's Standing Pages section is written, and its first row is 5.2 Workforce Figures */ && !/the Workforce Dashboard, the Project Portfolio,|will explain the Project Portfolio,/.test(app), 'Build (w): Phase 5’s line, the AI Guide’s description, and Help’s Standing Pages section name Workforce Figures in place of the Project Portfolio (restated in build (bb): Help is written)');
     const line = 'keep capability growing with the Workforce Dashboard, Workforce Figures, the Process Designer, and Analytics.';
     ok(home.indexOf(line) >= 0 && tpl.indexOf(line) >= 0 && (home + tpl).indexOf('the Workforce Dashboard, the Project Portfolio') < 0, 'Build (w): the Home page’s line for Evolve says the same, in both files that hold it'); });
 
@@ -4258,7 +4260,7 @@ noThrow(() => G.renderAdminConsole(), 'ADMIN: renderAdminConsole() runs without 
   part('The standing pages’ sentences, after the read of the tests: each to its last period', () => {
     ok(G.PHASE_DESCS[5].n === 'The standing pages that keep the work going: the Workforce Dashboard, Workforce Figures, the Process Designer, and Analytics.', 'Build (w), after the read of the tests: Phase 5’s line, whole (' + G.PHASE_DESCS[5].n.slice(-40) + ')');
     const app = fs.readFileSync(path.join(__dirname, 'Workforce-app.js'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-    ok(app.indexOf('Evolve is ongoing: the Workforce Dashboard, Workforce Figures, the Process Designer, and Analytics, with standing pages for the work that continues after the 90 days.') >= 0, 'Build (w), after the read of the tests: the AI Guide’s description of Evolve, whole');
+    ok(app.indexOf('Evolve is ongoing: the Workforce Dashboard, Workforce Figures, the Process Designer, and Analytics, with standing pages for the work that continues after the 90 days.') < 0, 'The AI Guide’s description of Evolve is gone with the Guide’s paragraph (Paul, 28 Oct 2026; applied to Workforce 16 Dec 2026)');
   });
 
   part('Decision 3: the competency sentences keep "short on"', () => {
@@ -4927,7 +4929,7 @@ noThrow(() => G.renderAdminConsole(), 'ADMIN: renderAdminConsole() runs without 
     /* AD1, AD2, AD3 */
     ok(has('oversee its work') === 0 && has('provide live oversight') === 0 && has('People in this role can see its work as it happens and can stop it.') === 1 && has('People in this role can stop it, but cannot see its work as it happens.') === 1 && has('People in this role can see its work as it happens, but cannot stop it.') === 1 && has('People in this role can neither see its work as it happens nor stop it.') === 1 && has("'can see its work as it happens'") === 1 && has('People in this role can see the work the AI system does as it happens.') === 1, 'AD1 (build (ad), 2.32): the charter says the role can “see” the work, in its four forms, in the finished charter’s own line, and in the form’s tick box, and “oversee its work” is gone');
     ok(G.WF_OV_DECIDES[1][1] === 'Approves changes to its authority, limits, persona, or the role that oversees it.' && has('or managing role') === 0, 'AD2 (build (ad), 2.33): the oversight group’s second decision names “the role that oversees it”');
-    ok(has('Map, Build, Develop') === 0 && has('I am an AI guide for its five phases: Map, Design, Develop, Embed, and Evolve.') === 1 && has('Five phases (Map, Design, Develop, Embed, and Evolve)') === 1 && has("label:'Phase Two \\u00b7 Design'") === 1 && has("Phase Two \\u00b7 Build") === 0, 'AD3 (build (ad), older item 4): the welcome tour, the AI Guide’s greeting, and the label of Phase 2’s video say “Design”');
+    ok(has('Map, Build, Develop') === 0 && has('I am an AI guide') === 0 && has('Five phases (Map, Design, Develop, Embed, and Evolve)') === 0 /* 16 Dec 2026 (Paul): the Guide opens as Danni, and the tour is deleted */ && has("label:'Phase Two \\u00b7 Design'") === 1 && has("Phase Two \\u00b7 Build") === 0, 'AD3 (build (ad), older item 4): the welcome tour, the AI Guide’s greeting, and the label of Phase 2’s video say “Design”');
     /* AD4 */
     ok(/\.wf-sm-figbox \.l\{text-align:center\}/.test(css) && /\.wf-sm-figbox \.n\{[^}]*text-align:center/.test(css), 'AD4 (build (ad), older item 6): the label under a figure box’s number is centered, as the number is');
     /* AD5 */

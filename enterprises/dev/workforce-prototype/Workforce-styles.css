@@ -6727,3 +6727,22 @@ input[aria-label="Milestone"]{flex:1 1 100% !important}
 /* C21: a row label of the Help guide never breaks inside a word. The label column is wide enough for the longest label where the rows stand side by side */
 .u-b1b744e .u-57ca10d{overflow-wrap:normal;word-break:normal;hyphens:none}
 @media (min-width:769px){.u-b1b744e>.u-64f1789{grid-template-columns:140px 1fr}}
+/* Terms of Use acceptance (Paul, 18 Nov 2026) */
+.terms-screen{padding-top:calc(40px + 24px)}
+.terms-card{max-width:760px;padding:36px 44px}
+.terms-sub{max-width:none;margin-bottom:20px}
+.terms-box{max-height:38vh;overflow-y:auto;padding:20px 22px;margin-bottom:20px;background:rgba(var(--fg-rgb),.03);border:1px solid rgba(var(--rule-rgb),.24);font-size:14px;line-height:1.65;color:var(--paper)}
+.terms-box p{margin:0 0 10px}
+.terms-box ol{margin:0 0 10px;padding-left:22px}
+.terms-box li{margin:0 0 4px}
+.terms-box a{color:var(--gold-text)}
+.terms-doc-title{font-family:var(--serif);font-size:22px;color:var(--paper);margin-bottom:4px}
+.terms-doc-meta{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--stone);margin-bottom:16px}
+.terms-h{font-size:14px;font-weight:600;color:var(--paper);margin:16px 0 6px}
+.terms-tick{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.5;color:var(--paper);margin-bottom:12px;cursor:pointer}
+.terms-tick input{margin-top:4px;flex:0 0 auto;width:16px;height:16px}
+.terms-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.terms-actions .btn-gold[disabled]{opacity:.45;cursor:not-allowed}
+.terms-privacy{margin-top:14px;color:var(--stone)}
+.terms-modal{max-width:760px}
+.terms-modal-meta{font-size:13px;color:var(--stone);line-height:1.6;margin-bottom:14px}

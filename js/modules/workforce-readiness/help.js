@@ -85,7 +85,7 @@
       {
         shared: 'tools',
         extra: [
-          { ic: '✦ AI Guide', d: 'Bottom-right, once switched on. It knows which step you are on. Ask it about the step, the research behind it, or what to do next. On by default; an administrator can switch it off under AI Features on the Org &amp; Team page.' },
+          { ic: '✦ AI Guide', d: 'Once switched on, the Ask Danni button sits at the bottom right. Danni knows which step you are on. Ask about the step, the research behind it, or what to do next. On by default; an administrator can switch it off under AI Features on the Org &amp; Team page.' },
           { ic: '▧ Report Manager', d: 'More menu. Builds and prints a report of your own.' },
           { ic: '▾ Save as PDF', d: 'On every output, on the Analytics page, and in Module Management. Prints or saves a formatted copy.' }
         ]

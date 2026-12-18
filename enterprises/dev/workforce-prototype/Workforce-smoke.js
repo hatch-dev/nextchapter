@@ -19,6 +19,7 @@ w.fetch = (p) => Promise.resolve({ ok:true, text:()=>Promise.resolve(fs.readFile
 for (const f of ['Workforce-templates-local.js','Workforce-screen-loader.js','Workforce-home.js','Workforce-learn.js','Workforce-app.js']) {
   w.eval(fs.readFileSync(f,'utf8'));
 }
+w.eval('window.__termsPendingReal=termsPending;termsPending=function(){return false}'); /* Terms of Use (Paul, 18 Nov 2026): the suite's simulated sign-ins skip the terms screen, which has its own block at the end */
 w.eval('UI.wfPartAll=true;window.__wfAllParts=true'); /* 22 Nov 2026 (Paul): these checks read every part of an open process at once */
 w.eval("(function(){if(typeof wfRvFgSection!=='function')return;var c=wfRvCover,l=wfRvLog;window.__rvFgAll=function(t){WF_FG_SECS.forEach(function(s){wfRvFgSection(t,s[0])})};window.__rvAsAll=function(t){var r=wfRvEnsure(t);if(!r)return;r.answers=r.answers||{};['whatWorked','whatNot','biggestRisk'].concat(t==='annual'?['assumptions']:[]).forEach(function(q){if(!String(r.answers[q]||'').trim())r.answers[q]='Answered.'})};window.wfRvCover=function(t,k){if(k==='readings'&&window.__rvFgAuto!==false)window.__rvFgAll(t);if(k==='assessment'&&window.__rvAsAuto!==false)window.__rvAsAll(t);return c(t,k)};window.wfRvLog=function(t,s){if(!s&&window.__rvFgAuto!==false)window.__rvFgAll(t);if(!s&&window.__rvDateAuto!==false){UI.rvDateNo=0;var _r=wfRvOpenOf(t);if(_r&&!wfIsDate(_r.dateHeld))_r.dateHeld=todayIso()}return l(t,s)}})()"); /* WRAPPED 15 Dec 2026 (build (ay), row AY2, G10): as in the harness. Marking a review's Assessment item complete first gives each empty question under it the answer "Answered.". window.__rvAsAuto=false switches this off */ /* WRAPPED 7 Dec 2026 (build (u), M11): as in the harness. Marking a review's first item complete, and logging a review, first answer every unanswered row of page 5.2 "Not checked". window.__rvFgAuto=false switches this off */
 w.eval('WF_SEED_DAY90=false'); /* these checks were written for the sample before it completed steps 4.2 and 4.3; the harness block BUGHUNT-SEED90 tests the completed sample (28 Oct 2026) */
@@ -223,10 +224,6 @@ function ok(cond, label){ if(RETIRED.some(function(r){return r.test(String(label
   w.eval("if(window.__b44[0])WF_SURFACES['4.3']=window.__b44[0];if(window.__b44[1])WF_STEP_RULES['4.3']=window.__b44[1]");
   w.eval("go('step','1.1')"); await wait();
   ok(w.eval('wfCoachCtx()').indexOf('Step 1.1')>=0 && w.eval('wfCoachCtx()').indexOf('Assessment Battery')>=0, 'coach context carries the current step and its name (was: Stated Culture; Paul\'s ruling, 12 Oct 2026)');
-  w.eval('tourIdx=0;wfTourSync()'); await wait(); /* 2 Dec 2026: as the sign-in opens it; the unused starter was removed */
-  ok(!!w.document.getElementById('wfTour'), 'tour overlay mounts');
-  w.eval('wfTourEnd()'); await wait();
-  ok(!w.document.getElementById('wfTour'), 'tour dismisses and stores the pref');
 
 
   /* ── Conformance Batch 1 (25 Sep 2026): data standard, record identity, lock layer, completer, shell ── */
@@ -306,7 +303,7 @@ function ok(cond, label){ if(RETIRED.some(function(r){return r.test(String(label
   /* runs the element's OWN inline handler (this = the element) — jsdom here is outside-only, so inline attributes do not fire on dispatched events (Spec §19.23: exercise the control's own handler, never a hand-evaled substitute) */
   const fire=(el,attr)=>{const code=el.getAttribute(attr);if(!code)return;w.__fireEl=el;w.eval('(function(){'+code+'}).call(window.__fireEl)');};
   const typeInto=(el,v)=>{el.value=v;el.dispatchEvent(new w.Event('input',{bubbles:true}));fire(el,'oninput');};
-  ok((appSrc2.match(/harvest/g)||[]).length===0, 'no harvest layer (Spec \u00a719.29): every field saves itself');
+  ok((appSrc2.replace(/var TERMS_SECTIONS=\[[\s\S]*?\n\];/,'').match(/harvest/g)||[]).length===0, 'no harvest layer (Spec \u00a719.29): every field saves itself'); /* the Terms of Use text forbids harvesting, so it is left out of this count (18 Nov 2026) */
   // route census: every field on every step and phase page carries an id that resolves to a record
   /* 7 Oct 2026 (Batch 1): the real step and phase pages are shells with no fields, so the census runs twice. First over the real pages, for errors. Then over the stand-in page (fxOn), where fields exist, so it cannot pass by seeing nothing (Spec check 29). The full census over the real step pages returns with the step batches, as each step gets its fields. */
   (function(){var pages=[];w.eval('PH').forEach(function(p){pages.push(['phase',String(p.id)]);p.steps.forEach(function(s){pages.push(['step',s.id])})});
@@ -702,7 +699,7 @@ function ok(cond, label){ if(RETIRED.some(function(r){return r.test(String(label
     /* 6 Oct 2026 (Batch 8g, item 87): rcUnitName carries the personal record's branch ahead of ER's body; the census compares the rest */
     var bad=names.filter(function(n){if(seams[n]||s23[n])return false;var t;try{t=w.eval(n+'.toString()')}catch(e){return true}if(n==='rcUnitName')t=t.replace("if(u.kind==='person'){var _p=prFind(u.id);return 'Personal record: '+((_p&&_p.name)||u.name||'')} /* A.7.2 */ ",'');
       /* 10 Nov 2026 (Workforce Stage 9): two documented differences in renderReports. The intro names Workforce's catalog (the outputs, the Phase 5 pages and the personal records), the one adaptation 22.7 allows, because Workforce has no leaders or risks. The small ghost controls carry their sizes in the classes btn-seg and btn-ico rather than inline (Spec 19 item 18), at the same sizes. */
-      if(n==='renderReports')t=t.split('Compile the outputs, the Phase 5 pages and team members\u2019 personal records into one').join('Compile the outputs, the Phase 5 pages, and individual leaders and risks into one').split('<button class="btn-ghost btn-seg" style="').join('<button class="btn-ghost" style="font-size:11px;padding:3px 9px;').split('<button class="btn-ghost btn-ico" title="\'+esc(title)+\'" style="').join('<button class="btn-ghost" title="\'+esc(title)+\'" style="font-size:12px;padding:2px 7px;line-height:1.2;min-width:0;');
+      if(n==='renderReports')t=t.split('Compile the outputs, the Module Management page, and team members\u2019 personal records into one').join('Compile the outputs, the Phase 5 pages, and individual leaders and risks into one').split('<button class="btn-ghost btn-seg" style="').join('<button class="btn-ghost" style="font-size:11px;padding:3px 9px;').split('<button class="btn-ghost btn-ico" title="\'+esc(title)+\'" style="').join('<button class="btn-ghost" title="\'+esc(title)+\'" style="font-size:12px;padding:2px 7px;line-height:1.2;min-width:0;');
       return erSrc.indexOf(t)<0});
     ok(names.length>=30 && bad.length===0, 'Report Manager: every non-catalog unit is the ER byte-form ('+names.length+' units; differing: '+bad.join(',')+')');})();
   w.eval("UI.navMore=true;render()"); await wait();
@@ -742,7 +739,7 @@ function ok(cond, label){ if(RETIRED.some(function(r){return r.test(String(label
   (function(){if(!(fs.existsSync('../donors/governance/Governance-app.js')&&fs.statSync('../donors/governance/Governance-app.js').size>0)){console.log('  - skipped (needs ../donors/governance/Governance-app.js beside the build): this check compares the module with its family');return}var gSrc=fs.readFileSync('../donors/governance/Governance-app.js','utf8');
     /* 6 Oct 2026 (Batch 8f, item 92): the same single substitution allowed (todayIso() for Governance's UTC day; a donor-side item) */
     ['_userMenuHtml','_paintNavMenu','toggleUserMenu','closeUserMenu','asgnOpenTasks','asgnGo','asgnRowHtml','asgnListHtml','openAssignments','renderAssignmentsModal','asgnOverviewCard','btnAdd','_btnKeep'].forEach(function(fn){
-      ok(gSrc.indexOf(w.eval(fn+'.toString()').split('todayIso()').join("new Date().toISOString().split('T')[0]").split('nav-more-menu nav-user-menu').join('nav-more-menu'))>=0, 'Governance byte-form: '+fn);}); /* 2 Nov 2026 (Sweep 5 item 37): the account menu's own class, nav-user-menu, anchors it left; allowed as a documented difference until the family applies the addendum (Family_Directive_Addendum_2026-11-02.md, item 8) */
+      ok(gSrc.indexOf(w.eval(fn+'.toString()').replace(/\n\s*'<button[^\n]*openTermsView\(\)[^\n]*'\+/,'').split('todayIso()').join("new Date().toISOString().split('T')[0]").split('nav-more-menu nav-user-menu').join('nav-more-menu'))>=0, 'Governance byte-form: '+fn);}); /* 2 Nov 2026 (Sweep 5 item 37): the account menu's own class, nav-user-menu, anchors it left; allowed as a documented difference until the family applies the addendum (Family_Directive_Addendum_2026-11-02.md, item 8) */
     /* 6 Oct 2026 (Batch 8b, item 106): retargeted — clearData carries the rights guard ahead of Governance's body */
     ok(gSrc.indexOf(w.eval("clearData.toString()").replace('data=wfEmptyData();','data=govEmptyData();').replace("if(!isOrgAdminNow())return; /* 5 Oct 2026 (Sweep 4R item 29): rights checked inside the function */",''))>=0, 'Governance byte-form: clearData, behind the item-106 rights guard');})();
   w.eval("Auth.setSession(USERS[0].id);currentUserId=USERS[0].id;UI.userMenu=false;go('home')"); await wait();
@@ -750,7 +747,7 @@ function ok(cond, label){ if(RETIRED.some(function(r){return r.test(String(label
     ok(nr.indexOf('onclick="toggleUserMenu(event)"')>=0 && nr.indexOf('onclick="signOut()" title="Click to sign out"')<0, 'the name chip opens the account menu; it no longer signs out on click');})();
   w.eval("UI.userMenu=true;render()"); await wait();
   (function(){var nr=w.document.getElementById('navRight').innerHTML;
-    ok(['Org Profile','View Assignments','Sign Out'].every(function(l){return nr.indexOf(l)>=0}) && w.eval('currentUserId')!==null, 'the account menu holds Org Profile, View Assignments, and Sign Out, and opening it signs no one out');})();
+    ok(['Org Profile','View Assignments','Terms of Use','Sign Out'].every(function(l){return nr.indexOf(l)>=0}) && w.eval('currentUserId')!==null, 'the account menu holds Org Profile, View Assignments, Terms of Use, and Sign Out, and opening it signs no one out');})();
   w.eval("UI.userMenu=false;data.assigns=data.assigns||{};data.assigns['2.2']=[currentUserId];delete data.completedSteps['2.2'];openAssignments()"); await wait();
   ok(w.document.getElementById('modalRoot').innerHTML.indexOf(w.eval("PH[1].steps[1].name"))>=0, 'View Assignments lists the member\u2019s open task');
   w.eval("asgnGo('2.2')"); await wait();
@@ -806,7 +803,7 @@ function ok(cond, label){ if(RETIRED.some(function(r){return r.test(String(label
   ok(w.eval("Collab.holder('power::pwSelf').id")!==w.eval('currentUserId') && w.eval("Collab.holder('power::pwSelf').id").indexOf(w.eval('currentUserId')+'@')===0, 'a lock this tab takes is stored under its session, not the bare user id (item 100)');
   w.eval("Collab.release('power::pwSelf')");
   w.localStorage.removeItem('workforce-locks::'+w.eval('currentOrgId'));
-  ok(w.eval("coachMsgs[0].text").indexOf('I am an AI guide')>=0 && w.eval("coachMsgs[0].text").indexOf('Map, Design, Develop, Embed, and Evolve')>=0 /* RESTATED 9 Dec 2026 (build (ad), Paul's rulings of 14:25): older item 4: Phase 2 is “Design” in the AI Guide's greeting */ /* 2 Dec 2026 (Paul): the serial comma */ && !/Govern|NIST|Diagnose|Rewire|Regenerate/.test(w.eval("coachMsgs[0].text")) /* 9 Nov 2026 (Workforce Stage 1): retargeted. Map and Build were Governance leftovers in Culture; they are Workforce's own phase names, so the check now looks for Governance's and Culture's phase words */, 'the AI Guide opens as an AI guide to the Workforce phases (no Governance or Culture leftovers)');
+  ok(w.eval("coachMsgs[0].text").indexOf('I\u2019m Danni, your AI guide')>=0 && w.eval("coachMsgs[0].text").indexOf('AI-Ready Workforce')>=0 /* the opening message names Danni (Paul, 28 Oct 2026; applied to Workforce 16 Dec 2026) */ /* RESTATED 9 Dec 2026 (build (ad), Paul's rulings of 14:25): older item 4: Phase 2 is “Design” in the AI Guide's greeting */ /* 2 Dec 2026 (Paul): the serial comma */ && !/Govern|NIST|Diagnose|Rewire|Regenerate/.test(w.eval("coachMsgs[0].text")) /* 9 Nov 2026 (Workforce Stage 1): retargeted. Map and Build were Governance leftovers in Culture; they are Workforce's own phase names, so the check now looks for Governance's and Culture's phase words */, 'the AI Guide opens as an AI guide to the Workforce phases (no Governance or Culture leftovers)');
   /* ── Batch 8b (6 Oct 2026): fonts (item 80), the input cap (item 67), the console's Reset data (item 84), the setup code (93), username-only sign-in (97), rights and the members' view (94, 99, 106) ── */
   (function(){var ix=fs.readFileSync('Workforce-index.html','utf8'),app=fs.readFileSync('Workforce-app.js','utf8'),all=ix+app+fs.readFileSync('Workforce-home.html','utf8')+fs.readFileSync('Workforce-learn.html','utf8');
     ok(!/fonts\.googleapis\.com|fonts\.gstatic\.com/.test(all) && ix.indexOf('<link rel="stylesheet" href="fonts/fonts.css">')>=0 && app.indexOf("new URL('fonts/fonts.css', location.href).href")>=0, 'no page or print window asks Google for fonts; both use fonts/fonts.css (item 80)');
@@ -1608,7 +1605,6 @@ function ok(cond, label){ if(RETIRED.some(function(r){return r.test(String(label
     /* finding 23 */ fresh(""); w.eval("UI.dbSetEdit=true;UI.ovEdM=true"); ok(((J("wfDbOvSettings()") || '').match(/id="ovCadence"/g) || []).length === 1, 'Sweep 2 finding 23: the oversight settings draw the meeting boxes once'); w.eval("UI.dbSetEdit=false;UI.ovEdM=false");
     /* finding 26 */ ok(J("WF_RV_DOORS.gaps[0][2]") === 'page:reskill', 'Sweep 2 finding 26: 4.3\u2019s Pathways door opens the page listing every pathway');
     /* finding 28 */ w.eval("if(notesOpen)toggleNotes();if(gchatOpen)toggleGChat();toggleNotes();toggleGChat()"); ok(J("notesOpen") === false && J("gchatOpen") === true, 'Sweep 2 finding 28: opening Team Chat closes Notes'); w.eval("if(gchatOpen)toggleGChat()");
-    /* finding 29 */ { const keepT = w.eval('tourIdx'), keepS = w.eval('orgSetupMode'); w.eval("tourIdx=-1;orgSetupMode=true;try{Store.setPref('tour','')}catch(e){};render()"); await wait(); const t0 = w.eval('tourIdx'); w.eval("orgSetupMode=" + keepS + ";tourIdx=-1;try{Store.setPref('tour','1')}catch(e){};wfTourSync()"); ok(t0 === -1, 'Sweep 2 finding 29: the tour does not open over the setup dialog'); }
     /* FX-6 */ fresh("data.functions=[{id:'fnq6',name:'QX F'}];data.teams=[{id:'tmq6',name:'QX T',functionIds:['fnq6']}]"); w.eval("go('step','2.1')"); await wait(); { const inp = w.document.querySelector('input[type="number"]') || w.document.querySelector('input');
       if (inp) { inp.focus(); inp.setAttribute('data-typed', '1'); w.eval('deferRender()'); } await wait(); const kept = !!inp && inp.isConnected; if (inp) inp.blur(); await wait(); await wait();
       ok(kept && !!inp && !inp.isConnected, 'FX-6: the redraw after a change waits while the next box is being typed in, and runs once the person leaves it'); }
@@ -2364,6 +2360,26 @@ function ok(cond, label){ if(RETIRED.some(function(r){return r.test(String(label
 
     w.eval("UI.flagOpen=null;UI.flagNote=null;UI.wfAdd=null;UI.mapToast=null;(function(){var u=JSON.parse(window.__uiY);Object.keys(u).forEach(function(k){UI[k]=u[k]});WF_SEED_SET=window.__seedY;var k2='workforce-locks::'+currentOrgId;if(window.__lkRawY===null)localStorage.removeItem(k2);else localStorage.setItem(k2,window.__lkRawY)})();data=JSON.parse(window.__qasnapY);saveData();applyTeamRoster();if(window.__atY[1])go(window.__atY[0],window.__atY[1]);else go(window.__atY[0])"); await wait(); w.confirm = _cY; w.alert = _aY;
     await new Promise(r => setTimeout(r, 700)); /* when the program data is swapped the app sets typed changes aside for a short while. The block waits that out before it hands back */ }
+  /* ── Terms of Use (Paul, 18 Nov 2026): the gate, the organization tick, acceptance, decline, the read-only view and the exemptions ── */
+  { w.eval("termsPending=window.__termsPendingReal;closeModal&&closeModal()");
+    const app=()=>w.document.getElementById('app').innerHTML, me=()=>w.eval('getCurrentUser()');
+    w.eval("var _tu=getCurrentUser();if(_tu)delete _tu.terms;delete data.termsOrg;data.termsLog=[];UI.entry=null;render()"); await wait();
+    ok(/Before you start/.test(app()) && w.document.querySelector('nav').style.display==='none', 'TERMS: a signed-in person who has not accepted sees the terms screen, with no top bar');
+    ok(!!w.document.getElementById('termsOrg') === (me().admin===true), 'TERMS: the organization tick shows only to an administrator, while the organization has not accepted');
+    ok(w.document.getElementById('termsContinue').disabled===true, 'TERMS: Continue starts disabled');
+    w.eval("document.getElementById('termsAgree').checked=true;termsTick()");
+    ok(w.document.getElementById('termsContinue').disabled===!!w.document.getElementById('termsOrg'), 'TERMS: one tick enables Continue only when there is no organization tick');
+    w.eval("var _o=document.getElementById('termsOrg');if(_o){_o.checked=true}termsTick();acceptTerms()"); await wait();
+    ok(!/Before you start/.test(app()) && me().terms && me().terms.v===w.eval('TERMS_VERSION'), 'TERMS: accepting opens the workspace and saves the version on the person\u2019s record');
+    ok(Array.isArray(w.eval('data.termsLog')) && w.eval('data.termsLog.length')===1, 'TERMS: the acceptance is logged');
+    w.eval("openTermsView()"); await wait();
+    ok(/Terms of Use/.test(w.document.getElementById('modalRoot').innerHTML) && /You accepted version/.test(w.document.getElementById('modalRoot').innerHTML), 'TERMS: Terms of Use opens read-only with the person\u2019s acceptance');
+    w.eval("closeModal()");
+    w.eval("var _kv=TERMS_VERSION;TERMS_VERSION='test-next';render()"); await wait();
+    ok(/Before you start/.test(app()), 'TERMS: a new version asks again');
+    w.eval("SAMPLE_MODE=true"); ok(w.eval('termsPending()')===false, 'TERMS: the sample is exempt'); w.eval("SAMPLE_MODE=false");
+    w.eval("isAppAdmin=true"); ok(w.eval('termsPending()')===false, 'TERMS: the app administrator\u2019s view is exempt'); w.eval("isAppAdmin=false");
+    w.eval("TERMS_VERSION=_kv;termsPending=function(){return false};render()"); await wait(); }
   w.eval("go('home')");
   console.log('\nSmoke: '+pass+' pass, '+fail+' fail');
   process.exit(fail?1:0);

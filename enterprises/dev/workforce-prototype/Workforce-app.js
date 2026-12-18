@@ -667,7 +667,7 @@ function adminAddOrg(){ if(!isAppAdmin)return; /* 5 Oct 2026 (Sweep 4R item 29):
   if(keep){ loadData(); applyTeamRoster(); } else { data=wfEmptyData(); USERS.length=0; }
   renderAdminModal();
 }
-function openOrgSetup(){orgSetupMode=true;currentModal='org';UI.orgEdit=null;renderOrgModal();}
+function openOrgSetup(){if(termsPending()){UI.termsThen='orgSetup';return} /* the setup panel opens once the terms are accepted */orgSetupMode=true;currentModal='org';UI.orgEdit=null;renderOrgModal();}
 function startOnHome(){navHistory.length=0;currentPage='home';currentStep=null;currentPhase=null}
 function renderSampleNeedsSignIn(){ return '<div class="login-screen"><div class="login-card"><p class="login-sub">Sign in to your organization, then open Demo from the top bar.</p></div></div>'; }
 function getOrgData(id){ try{return Store.readOrg(id)||wfEmptyData();}catch(e){return wfEmptyData();} }
@@ -875,7 +875,80 @@ function updateAdminBar(){
 
 function orgRosterPreview(orgId){var d=Store.readOrg(orgId);return (d&&Array.isArray(d.roster))?d.roster:[];}
 
+/* ═══ Terms of Use acceptance (Paul, 18 Nov 2026): every person accepts the program terms after signing in and before the workspace opens.
+   The person who first accepts for an organization, as one of its administrators, also confirms they may accept on the organization's behalf.
+   The block is the same in every module: it uses only esc, $, getOrg, getCurrentUser, persistRoster, render, closeModal, data, UI and currentModal, and checks for the rest.
+   Acceptance is kept on the person's roster record (terms) and, for the organization, on data.termsOrg, with each acceptance logged in data.termsLog.
+   Raising TERMS_VERSION asks everyone to accept again at their next visit. The sample organization and the app administrator's view are exempt. ═══ */
+var TERMS_VERSION='1.0';
+var TERMS_EFFECTIVE='November 18, 2026';
+var TERMS_CONTACT='faisal.hoque@nextchapter.org';
+var TERMS_PRIVACY_URL='https://nextchapter.org/privacy.html';
+var TERMS_SECTIONS=[
+ {h:"1. Agreement",p:["These Terms of Use (“Terms”) are an agreement between you and Next Chapter, LLC and Shadoka LLC (together, “NextChapter”, “we”, “us”). They govern your use of the NextChapter 90-Day program applications, including AI Innovation Pipeline, Responsible AI Governance, AI-Ready Architecture, Executive Readiness, AI-Ready Culture and AI-Ready Workforce, together with their software, content, documents, videos, AI guide and related services (the “Service”). By ticking the box and continuing, you agree to these Terms and to our Privacy Policy. If you are using the Service on behalf of an organization, you also agree to them on that organization’s behalf. If you do not agree, do not use the Service."]},
+ {h:"2. Who may use the Service",p:["You may use the Service only if your organization has been given access by NextChapter, or you have been invited by an administrator of such an organization. You must be at least 18 and able to enter into a binding contract. If you accept on behalf of an organization, you confirm that you are authorized to do so."]},
+ {h:"3. Your account",p:["You must give accurate information and keep your sign-in details confidential. Your account is for you alone, and you may not share it. You are responsible for everything done through your account. Tell us at once at "+TERMS_CONTACT+" if you believe your account has been used without your permission."]},
+ {h:"4. Our intellectual property",p:["The Service and everything in it belong to NextChapter or its licensors and are protected by copyright, trade secret, trademark and other laws. This includes:"],ol:["the software, source code, scripts, stylesheets and data structures","the design, layout, screens and user interface","the programs’ structure, phases, steps, sequences and workflows","the frameworks, methods, concepts and models","the questionnaires, assessment instruments, scoring rules and indices","the templates, report formats, explanatory text, videos and other content","the names, logos and branding"],after:["Except for the limited right of use in section 5, these Terms grant you no right, title or interest in any of this."]},
+ {h:"5. Your right to use the Service",p:["Subject to these Terms, NextChapter grants you a limited, non-exclusive, non-transferable, non-sublicensable and revocable right to use the Service during your organization’s period of access. The right covers your organization’s own internal purposes only, such as evaluating the Service and running the programs within your organization."]},
+ {h:"6. What you may not do",p:["You may not, and may not help or allow anyone else to:"],ol:["copy, reproduce, download, store or distribute any part of the Service, except reports and documents the Service produces for your organization’s internal use","access, view, copy, extract or analyze the Service’s source code, scripts or stylesheets, by browser developer tools or any other means","reverse engineer, decompile, disassemble or otherwise attempt to derive the Service’s code, structure, methods or logic","use the Service, or any knowledge of its design, structure, methods, frameworks, questionnaires, scoring rules or content, to build, design, train or improve any product, service, course or tool, whether for yourself or anyone else","reproduce the programs’ frameworks, step structures, questionnaires, scoring models or templates outside the Service, in any medium, for any purpose other than your organization’s internal use","use bots, scrapers, crawlers or other automated means to access, collect or harvest any part of the Service","enter any part of the Service’s content, code or design into an AI system or tool for the purpose of training, analyzing or reproducing it","record, screenshot or capture the Service for distribution outside your organization","publish or share benchmarks, reviews, comparisons or descriptions of the Service’s design or performance without our written permission","give access to the Service, or share its non-public features or content, with anyone outside your organization, or with anyone who offers competing products or services","sell, rent, lease, sublicense or otherwise make the Service available to anyone else","remove or change any copyright, trademark or other notice","probe, test or bypass the Service’s security, or interfere with its operation","use the Service in any way that breaks the law or infringes anyone’s rights"]},
+ {h:"7. Confidentiality",p:["The Service, its non-public features and content, and any information we share about it are our confidential information. Keep them confidential and use them only as these Terms allow. This duty continues for five years after your access ends, and for as long as any part qualifies as a trade secret under applicable law. It does not cover information that is publicly available through no fault of yours, that you already lawfully had, or that you are required by law to disclose, provided you tell us first where the law allows."]},
+ {h:"8. Feedback",p:["If you give us suggestions, comments or ideas about the Service, we may use them freely and without obligation to you. You assign to us any rights you have in that feedback."]},
+ {h:"9. Your organization’s data",p:["The information your organization enters into the Service (“Your Data”) remains your organization’s. You give us permission to host, process and display Your Data to provide, secure and support the Service. We may use information about how the Service is used, in a form that does not identify you or your organization, to operate and improve it. You are responsible for having the right to enter Your Data, including any information about other people, and for entering it lawfully. How we handle personal information is described in our Privacy Policy."]},
+ {h:"10. Reports and documents",p:["Your organization may use the reports and documents the Service produces from Your Data for its own internal purposes. The formats, templates, structure and explanatory text in them remain ours and are covered by sections 4 to 7."]},
+ {h:"11. AI features",p:["If your administrator switches on the AI guide, the text you type into it and the context of the page you are on are sent to our AI provider to generate an answer. AI answers can be wrong or incomplete. Check them before relying on them."]},
+ {h:"12. No professional advice",p:["The Service provides frameworks, tools and guidance. It does not provide legal, regulatory, financial, employment or other professional advice. Where the Service refers to laws, regulations or standards, it helps you organize your own work and does not confirm that you comply with them. You are responsible for your decisions and for taking professional advice where you need it."]},
+ {h:"13. Third-party content and services",p:["The Service may link to or include material from others, such as articles, books, videos and podcasts. We are not responsible for that material or for any third party’s services."]},
+ {h:"14. Pre-release features",p:["Some features may be in development or offered for evaluation. They may change, be withdrawn or contain errors, and are provided for testing and feedback."]},
+ {h:"15. Monitoring and enforcement",p:["We may monitor use of the Service to keep it secure and to enforce these Terms. If we believe you or your organization have breached these Terms, we may suspend or end access at once. A breach of sections 4 to 7 could cause us harm that money alone could not put right. We may therefore seek an injunction or other court order to stop it, in addition to any other remedy."]},
+ {h:"16. Disclaimer",p:["The Service is provided “as is” and “as available”. To the fullest extent the law allows, we disclaim all warranties, express or implied, including warranties of merchantability, fitness for a particular purpose, accuracy and non-infringement. We do not promise that the Service will be uninterrupted or error-free."]},
+ {h:"17. Limitation of liability",p:["To the fullest extent the law allows, NextChapter will not be liable for any indirect, incidental, special, consequential or punitive damages, or for any loss of profits, revenue, data or goodwill. Our total liability for all claims relating to the Service is limited to the greater of the amount your organization paid us for the Service in the twelve months before the claim, and one hundred US dollars. Nothing in these Terms limits liability that cannot be limited by law."]},
+ {h:"18. Indemnity",p:["You will defend and indemnify NextChapter against claims, losses and costs arising from your breach of these Terms or from Your Data, to the extent the law allows."]},
+ {h:"19. Ending access",p:["You may stop using the Service at any time. We may suspend or end access to the Service, in whole or in part, at any time. Sections 4, 6, 7, 8, 10, and 15 to 21 continue after access ends."]},
+ {h:"20. Changes to these Terms",p:["We may update these Terms. When we do, we will change the version number, and you will be asked to accept the new version before you continue using the Service."]},
+ {h:"21. General",p:["These Terms are governed by the laws of the State of Connecticut, and the state and federal courts located in Connecticut have exclusive jurisdiction, except that we may seek injunctive relief in any court. If any part of these Terms is unenforceable, the rest remains in effect. Not enforcing a term is not a waiver of it. You may not transfer your rights under these Terms. These Terms, together with the Privacy Policy and any separate written agreement between NextChapter and your organization, are the whole agreement on their subject. If a separate written agreement conflicts with these Terms, the separate agreement prevails.","Questions about these Terms: "+TERMS_CONTACT+"."]}
+];
+function termsBodyHtml(){ var h='<div class="terms-doc-title">Terms of Use for the NextChapter 90-Day Programs</div><div class="terms-doc-meta">Version '+esc(TERMS_VERSION)+' \u00b7 Effective '+esc(TERMS_EFFECTIVE)+'</div>';
+  TERMS_SECTIONS.forEach(function(sec){ h+='<h4 class="terms-h">'+esc(sec.h)+'</h4>'; (sec.p||[]).forEach(function(t){h+='<p>'+esc(t)+'</p>'}); if(sec.ol){h+='<ol>'+sec.ol.map(function(t){return '<li>'+esc(t)+'</li>'}).join('')+'</ol>'} (sec.after||[]).forEach(function(t){h+='<p>'+esc(t)+'</p>'}); });
+  h+='<p class="terms-privacy">Privacy Policy: <a href="'+_termsAttr(TERMS_PRIVACY_URL)+'" target="_blank" rel="noopener">'+esc(TERMS_PRIVACY_URL.replace(/^https?:\/\//,''))+'</a></p>';
+  return h; }
+function _termsAttr(x){ return (typeof escAttr==='function')?escAttr(x):esc(x); }
+function termsAcceptedBy(u){ return !!(u&&u.terms&&u.terms.v===TERMS_VERSION); }
+function termsPending(){ try{ if((typeof SAMPLE_MODE!=='undefined'&&SAMPLE_MODE)||(typeof isAppAdmin!=='undefined'&&isAppAdmin))return false; if(!currentOrgId||!currentUserId)return false; var u=getCurrentUser(); return !!u&&!termsAcceptedBy(u); }catch(e){return false} }
+function termsNeedsOrg(){ var u=getCurrentUser(); return !!(u&&u.admin===true&&!(data&&data.termsOrg&&data.termsOrg.v===TERMS_VERSION)); }
+function renderTermsScreen(){ var e=UI.termsErr||'', org=getOrg(currentOrgId), oname=(org&&org.name)||'your organization', needOrg=termsNeedsOrg();
+  return '<div class="login-screen terms-screen"><div class="login-card terms-card">'
+   +'<div class="login-eyebrow">NextChapter \u00b7 90-Day Jump-Start Program</div>'
+   +'<h1 class="login-title">Before you start</h1>'
+   +'<p class="login-sub terms-sub">These terms govern your use of the NextChapter 90-Day programs. They protect the work you put into the app, and they protect the software, methods and content that make up the programs. Please read them before you continue.</p>'
+   +'<div class="terms-box" id="termsBox" tabindex="0" aria-label="Terms of Use">'+termsBodyHtml()+'</div>'
+   +'<label class="terms-tick"><input type="checkbox" id="termsAgree" onchange="termsTick()"/> <span>I have read and agree to the Terms of Use and the Privacy Policy.</span></label>'
+   +(needOrg?'<label class="terms-tick"><input type="checkbox" id="termsOrg" onchange="termsTick()"/> <span>I am authorized to accept these terms on behalf of '+esc(oname)+'.</span></label>':'')
+   +(e?'<div class="entry-err">'+esc(e)+'</div>':'')
+   +'<div class="terms-actions"><button class="btn-gold" id="termsContinue" onclick="acceptTerms()" disabled>Continue</button><button class="btn-ghost" onclick="declineTerms()">Decline and sign out</button></div>'
+   +'</div></div>'; }
+function termsTick(){ var a=$('termsAgree'),o=$('termsOrg'),b=$('termsContinue'); if(b)b.disabled=!((a&&a.checked)&&(!o||o.checked)); }
+function acceptTerms(){ var u=getCurrentUser(); if(!u)return; var a=$('termsAgree'),o=$('termsOrg'), needOrg=termsNeedsOrg();
+  if(!(a&&a.checked)||(needOrg&&!(o&&o.checked))){UI.termsErr='Tick the box to accept the terms, or decline and sign out.';render();return}
+  var at=new Date().toISOString();
+  u.terms={v:TERMS_VERSION,at:at};
+  if(!Array.isArray(data.termsLog))data.termsLog=[];
+  data.termsLog.push({userId:u.id,name:u.name||'',v:TERMS_VERSION,at:at,forOrg:!!needOrg});
+  if(needOrg)data.termsOrg={v:TERMS_VERSION,userId:u.id,name:u.name||'',at:at};
+  persistRoster(); UI.termsErr=''; var then=UI.termsThen; UI.termsThen=null; render(); if(then==='orgSetup'&&typeof openOrgSetup==='function')openOrgSetup(); }
+function declineTerms(){ UI.termsErr=''; UI.termsThen=null; if(typeof signOutNow==='function'){signOutNow();return} try{Collab.leave()}catch(e){} try{Auth.clearSession()}catch(e){} UI.entry={step:'login',err:''}; render(); }
+function openTermsView(){ currentModal='terms'; renderTermsModal(); }
+function renderTermsModal(){ var mr=$('modalRoot'); if(!mr||currentModal!=='terms')return; var u=getCurrentUser(), org=getOrg(currentOrgId), to=data&&data.termsOrg;
+  var mine=(u&&u.terms&&u.terms.at)?'You accepted version '+u.terms.v+' on '+fmtTermsDate(u.terms.at)+'.':'';
+  var forOrg=(to&&to.at)?'Accepted for '+((org&&org.name)||'the organization')+' by '+(to.name||'an administrator')+' on '+fmtTermsDate(to.at)+'.':'';
+  mr.innerHTML='<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal terms-modal">'
+   +'<h3 class="h-sub-lg" style="margin:0 0 6px">Terms of Use</h3>'
+   +((mine||forOrg)?'<div class="terms-modal-meta">'+esc([mine,forOrg].filter(Boolean).join(' '))+'</div>':'')
+   +'<div class="terms-box">'+termsBodyHtml()+'</div>'
+   +'<div style="display:flex;justify-content:flex-end;margin-top:18px"><button class="btn-gold" onclick="closeModal()">Done</button></div>'
+   +'</div></div>'; }
+function fmtTermsDate(iso){ try{ var d=new Date(iso); return d.toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'}); }catch(e){return String(iso||'')} }
 function renderEntry(){
+  if(!UI.entry&&termsPending())return renderTermsScreen(); /* Terms of Use (Paul, 18 Nov 2026): after any other entry step, before the workspace */
   if(!UI.entry)UI.entry={step:'login'};
   var s=UI.entry.step;
   if(s==='setup')return renderSetupScreen();
@@ -1369,7 +1442,7 @@ function goPhase(id){
   }
 }
 var coachOpen=false,notesOpen=false;
-var coachMsgs=[{role:'ai',text:'Welcome to the 90 Days to an AI-Ready Workforce program. I am an AI guide for its five phases: Map, Design, Develop, Embed, and Evolve. Ask me about any step, the research behind it, or where you are stuck.'}]; /* 6 Oct 2026: the Governance opening (Map, Build, Assess, Embed, Govern; the NIST AI RMF) retired */
+var coachMsgs=[{role:'ai',text:'Welcome to AI-Ready Workforce. I\u2019m Danni, your AI guide. Ask me how to complete any step, or for ideas drawn from our research and publications.'}]; /* 6 Oct 2026: the Governance opening (Map, Build, Assess, Embed, Govern; the NIST AI RMF) retired */
 var COACH_MSGS_PRISTINE = JSON.stringify(coachMsgs); /* immediately after the statement that declares coachMsgs (Spec §24.3) */
 
 function $(id){return document.getElementById(id)}
@@ -1502,7 +1575,7 @@ function render(){ if(((_inChange||_chgDown)&&_ptrDown)||_awaitClick){_ptrPendin
 
     var app=$('app'),nt=$('navTabs'),nr=$('navRight');
     var navEl=document.querySelector('nav'),ftEl=$('appFooter');
-    if(UI.entry||!currentOrgId||!currentUserId||!getCurrentUser()){ /* 6 Oct 2026 (Batch 8d; Architecture byte-form): a pending entry step — Choose a new password above all — shows before anything else, even for a signed-in person (§25.5 point 6) */
+    if(UI.entry||!currentOrgId||!currentUserId||!getCurrentUser()||termsPending()){ /* 6 Oct 2026 (Batch 8d; Architecture byte-form): a pending entry step — Choose a new password above all — shows before anything else, even for a signed-in person (§25.5 point 6) */
       if(nt) nt.innerHTML=''; if(nr) nr.innerHTML='';
       if(navEl) navEl.style.display='none'; if(ftEl) ftEl.style.display='none';
       var _esb=$('pipSidebar'); if(_esb) _esb.style.display='none';
@@ -1512,7 +1585,7 @@ function render(){ if(((_inChange||_chgDown)&&_ptrDown)||_awaitClick){_ptrPendin
       var _cp=$('coachPanel'); if(_cp) _cp.className='coach-panel';
       var _mcE=$('app'); if(_mcE) _mcE.classList.add('sidebar-collapsed');
       app.innerHTML = renderEntry();
-      var ef=document.querySelector('.login-screen input'); if(ef && document.activeElement!==ef && !(UI.entry&&UI.entry.err)) ef.focus();
+      var ef=document.querySelector('.login-screen input:not([type=checkbox])'); if(ef && document.activeElement!==ef && !(UI.entry&&UI.entry.err)) ef.focus(); /* the terms screen's tick boxes are never focused on arrival, so the terms open at the top */
       if(typeof updateAdminBar==='function') updateAdminBar();
       return;
     }
@@ -1520,7 +1593,6 @@ function render(){ if(((_inChange||_chgDown)&&_ptrDown)||_awaitClick){_ptrPendin
     var _vsb=$('pipSidebar'); if(_vsb) _vsb.style.display='';
     var _cf2=$('coachFab'); if(_cf2) _cf2.style.display=aiGuideOn()?'':'none';
     var _vf2=$('voiceFab'); if(_vf2) _vf2.style.display=voiceOn()?'':'none'; /* 2 Oct 2026 (Spec §25.2): the buttons follow the organization's switches */ try{if(coachOpen&&!aiGuideOn())toggleCoach();if(typeof _voiceActive!=='undefined'&&_voiceActive&&!voiceOn())toggleVoice();}catch(e){}
-    try{if(!orgSetupMode){if(tourIdx<0&&Store.getPref('tour')!=='1'){tourIdx=0;}wfTourSync();}}catch(e){} /* 30 Nov 2026 (QA Sweep 2) finding 29: the tour waits until the setup dialog has closed */
     var _mcV=$('app'); if(_mcV) _mcV.classList.remove('sidebar-collapsed');
     renderNav(); /* Spec §7: the ER nav builder */
     renderSidebar();
@@ -1941,27 +2013,6 @@ function wfDelLinked(kind,id,noun,more){more=more||{}; /* more.keys: other locks
 function wfTeamDel(id){return wfDelLinked('teams',id,'team')} /* once a team is deleted, its cover from normal metrics goes too (Paul's visual pass, 26 Oct 2026) */
 function wfRoleDel(id){wfDelLinked('roles',id,'role')}
 
-var TOUR=[
- {i:'☰',t:'Your 90 days live in the sidebar',d:'Five phases (Map, Design, Develop, Embed, and Evolve) with every step one click away. The ☰ button tucks it out of the way.'},
- {i:'▣',t:'Every step has its own page',d:'Each step page says what the step is for and ends with a button to mark it complete.'},
- {i:'◎',t:'Add things where you need them',d:'A function, team, role, capability, or project is added wherever a step needs it, and every other step can use it at once.'},
- {i:'▦',t:'Track Program runs the cadence',d:'Assign steps to people, set deadlines, and let the built-in reminders keep the 90 days on course. Find it under More.'}
-];
-var tourIdx=-1;
-function wfTourNext(){tourIdx++;if(tourIdx>=TOUR.length)wfTourEnd();else wfTourSync();}
-function wfTourEnd(){tourIdx=-1;try{Store.setPref('tour','1')}catch(e){}wfTourSync();}
-function wfTourSync(){
- var el=document.getElementById('wfTour');
- if(tourIdx<0){if(el)el.remove();return;}
- if(!el){el=document.createElement('div');el.id='wfTour';document.body.appendChild(el);}
- var s=TOUR[tourIdx];
- el.innerHTML='<div style="position:fixed;inset:0;background:rgba(20,14,16,.55);backdrop-filter:blur(2px);z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px" onclick="wfTourEnd()">'+
- '<div class="card" style="max-width:440px;width:100%;padding:28px 30px;background:var(--bg-elev,var(--ink))" onclick="event.stopPropagation()">'+
- '<div style="font-size:34px;margin-bottom:10px;color:var(--gold-text)">'+s.i+'</div>'+
- '<div style="font-family:var(--serif);font-size:24px;font-weight:400;margin-bottom:8px">'+s.t+'</div>'+
- '<div style="font-size:14px;line-height:1.7;color:var(--text-muted);margin-bottom:18px">'+s.d+'</div>'+
- '<div style="display:flex;align-items:center;justify-content:space-between"><div style="font-family:var(--mono);font-size:12px;color:var(--text-faint)">'+(tourIdx+1)+' of '+TOUR.length+'</div>'+
- '<div style="display:flex;gap:8px"><button class="btn-ghost pad-chip-md" onclick="wfTourEnd()">Skip</button>'+btn(tourIdx===TOUR.length-1?'Start the 90 days':'Next \u2192','wfTourNext()')+'</div></div></div></div>';}
 /* The step router. Each step's surface is registered in WF_SURFACES as it is built; a step with no surface yet renders as a plain page with its completion control. */
 var WF_SURFACES={};
 /* A step's one line from STEP_FLOW: its lead until its own introduction is written. */
@@ -3761,7 +3812,10 @@ function vpCarousel(code, title, dur, content){
 }
 function vp(code,title,dur){var stepId=code.replace(/^(V|ARCH|ER|CUL|work)-/,'').split('.').slice(0,2).join('.');return vpCarousel(code,title,dur,(CAROUSEL_CONTENT||{})[stepId])}/* Each phase's closing line, written as the phase is built. */
 var PHASE_WRAPUPS={
- 1:'Phase 1 complete. You have assessed how the organization builds AI capability, set out the capabilities the organization needs, listed its AI projects, counted the capability it has now, rated its teams’ everyday competencies, and chosen the gaps that matter most.'
+ 1:'Phase 1 complete. You have assessed how the organization builds AI capability, set out the capabilities the organization needs, listed its AI projects, counted the capability it has now, rated its teams’ everyday competencies, and chosen the gaps that matter most.',
+ 2:'Phase 2 complete. You have set the direction for the redesign, designed the processes of your AI projects, and redesigned roles with the people who do the work.',
+ 3:'Phase 3 complete. You have written a charter for each AI system, set up the AI Oversight Group, rated your functions for resilience and flexibility, decided how each priority gap will be closed, and planned learning time, the learning budget, and the first training round.',
+ 4:'Phase 4 complete. You have planned succession for the roles your AI work depends on, set up the Workforce Review, and held its first meeting at Day 90.'
 }; /* Spec §11: phase wrap-ups, draft copy */
 function milestone(sid){var m=STEP_MILES[sid];if(!m||!isStepDone(sid))return'';return'<div class="milestone-card"><div class="milestone-label">\u2713 Milestone Reached</div><div class="milestone-text">'+esc(m)+'</div></div>'} /* ER byte-form; Culture's milestone texts live in STEP_MILES */
 function doneBtn(onclick,disabled,label,taskId,sectionComplete){
@@ -3831,10 +3885,16 @@ function vizStatStrip(){
 }
 /* Each phase's completion message, written as the phase is built. */
 var PHASE_COMPLETE_MSG={
- 1:'Map complete. The assessment, the capability model, the project portfolio, the baseline, and the priority gaps are in place.'
+ 1:'Map complete. The assessment, the capability model, the project portfolio, the baseline, and the priority gaps are in place.',
+ 2:'Design complete. The redesign direction, the process designs, and the redesigned roles are in place.',
+ 3:'Develop complete. The AI charters, the AI Oversight Group, the resilience ratings, the plans for closing the gaps, the learning time and budget, and the first training round are in place.',
+ 4:'Embed complete. The succession plans and the Workforce Review are in place, and the first review is logged.'
 };
 var PHASE_DONE_LINE={
- 1:'Every Map step is complete.'
+ 1:'Every Map step is complete.',
+ 2:'Every Design step is complete.',
+ 3:'Every Develop step is complete.',
+ 4:'Every Embed step is complete.'
 };
 function renderPhaseHome(phaseId){
   var ph=PH.find(function(p){return p.id===phaseId});
@@ -4068,7 +4128,7 @@ function rcSanitize(html){ /* authored text keeps only its shape: paragraphs, br
 function rcPreview(id){var d=rcFind(id);if(!d)return;printDocumentPreview(d.name||'Report',rcCompile(id),{preview:true})}
 function renderReports(){ /* the Report Manager page (More menu). 14 Sep 2026 (Paul's ruling): a report is assembled from Report Content Options on the right into Sections on the left; every option that has a depth is added at Summary or Full; individual risks can be filtered; text pages with a heading and a formatted body can be added anywhere; the report can be previewed at any point; the introduction and notes are uncapped */
   var defs=rcDefs();var ed=UI.rcEdit?rcFind(UI.rcEdit):null;
-  var h='<div class="content-area"><div class="content-inner rc-page"><h2 class="h-section">Report Manager</h2><p class="t-lead">Compile the outputs, the Phase 5 pages, and team members’ personal records into one printed document under one cover: a contents page, a list of what is missing, an introduction you write, and each piece as a numbered section. Add your own text pages wherever a part of the report needs an introduction. A saved report reprints with fresh data. The record itself is never edited here.</p>';
+  var h='<div class="content-area"><div class="content-inner rc-page"><h2 class="h-section">Report Manager</h2><p class="t-lead">Compile the outputs, the Module Management page, and team members’ personal records into one printed document under one cover: a contents page, a list of what is missing, an introduction you write, and each piece as a numbered section. Add your own text pages wherever a part of the report needs an introduction. A saved report reprints with fresh data. The record itself is never edited here.</p>';
   h+='<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 18px">'+btn('+ New report','rcNew()','bp')+'</div>';
   if(!defs.length)h+=card('<p style="color:var(--text-faint);text-align:center;padding:28px 0">No reports yet. Start one, choose what it contains, and print it.</p>');
   defs.forEach(function(d){var open=ed&&ed.id===d.id;
@@ -4190,7 +4250,7 @@ function rcUnitFact(u){try{return rcUnitFact0(u)}catch(e){return ''}}function rc
   if(u.kind==='text'){var words=String(u.html||'').replace(/<[^>]*>/g,' ').replace(/&\w+;/g,' ').trim().split(/\s+/).filter(Boolean).length;return words?n(words,'word'):'Nothing written yet'}
   return ''}
 function rcUnitGaps(u){return []}function rcUnitDesc(u){
-  if(u.kind==='output')return WF_OUTPUT_PLACEHOLDER;
+  if(u.kind==='output')return ({'out-readiness':WF_RR_LEAD,'out-futures':WF_PF_LEAD,'out-capbase':WF_CB_LEAD,'out-gaps':WF_CG_LEAD,'out-direction':WF_RD_LEAD,'out-processes':WF_PD_LEAD,'out-roles':WF_RRD_LEAD,'out-charters':WF_CHO_LEAD,'out-resilience':WF_RES_LEAD,'out-closure':WF_GCP_LEAD,'out-learning':WF_CDP_LEAD,'out-succession':WF_SP_LEAD,'out-rhythm':WF_CR_LEAD,'out-day90':WF_D90_LEAD,'out-review':WF_WRR_LEAD})[u.id]||''; /* 16 Dec 2026 (Paul): each output is described by its own lead line, not the placeholder */
   if(u.kind==='page'&&u.id==='mgmt-hub')return 'Every step of the 90 days: who owns it, when it is due, and whether it is done, with the program’s pace and signals.';
   if(u.kind==='person'){var _d=prFind(u.id);return 'The information this workspace holds about '+((_d&&_d.name)||u.name||'')+', gathered from every part of the program.'}
   if(u.kind==='text')return 'A page of your own text: an introduction, a note, or anything the report needs in your words.';
@@ -4462,7 +4522,7 @@ function wfRdModel(){var D=data.direction||{},w={cost:+D.lensCost||0,quality:+D.
   if(hasW){var L=[['cost',w.cost],['quality',w.quality],['people',w.human]].sort(function(a,b){return b[1]-a[1]});M.summary.push('When the redesign weighs cost, quality, and people against each other, it gives '+L[0][0]+' the most weight ('+L[0][1]+'%), then '+L[1][0]+' ('+L[1][1]+'%) and '+L[2][0]+' ('+L[2][1]+'%).')}
   if(P.length)M.summary.push('Every redesign must meet '+wfCoN(P.length,'commitment','commitments')+'.');
   if(now.length)M.summary.push((now.length===1?'One function is':now.length+' functions are')+' being worked on now: '+wfCoJoin(now.map(function(x){return fname(x.f)}))+'. '+(later.length?wfCoN(later.length,'other is','others are')+' identified for later.':''));
-  if(hasW)M.sections.push({h:'',blocks:[wfCoBlk('The balance of cost, quality, and people','How much weight each carries when they pull against each other','<div class="co-bal"><div class="pie">'+((wfBalancePie(w).match(/<svg[\s\S]*?<\/svg>/)||[''])[0])+'<ul class="co-pkey">'+[['Cost',w.cost,'#e8a548'],['Quality',w.quality,'#5a7fd0'],['People',w.human,'#3f9e86']].map(function(x){return '<li><i style="background:'+x[2]+'"></i>'+x[0]+' <b>'+x[1]+'%</b></li>'}).join('')+'</ul></div><div class="txt"><p class="co-p">'+wfLensReading(w)+'</p>'+[['Cost',w.cost,D.sentenceCost],['Quality',w.quality,D.sentenceQuality],['People',w.human,D.sentenceHuman]].map(function(x){return wfCoKv(x[0]+' ('+x[1]+'%)',esc(String(x[2]||'').trim()||'Not recorded'))}).join('')+'</div></div>')]});
+  if(hasW)M.sections.push({h:'',blocks:[wfCoBlk('The balance of cost, quality, and people','How much weight each carries when they pull against each other','<div class="co-bal"><div class="pie">'+((wfBalancePie(w).match(/<svg[\s\S]*?<\/svg>/)||[''])[0])+'<ul class="co-pkey">'+[['Cost',w.cost,'#e8a548'],['Quality',w.quality,'#5a7fd0'],['People',w.human,'#3f9e86']].map(function(x){return '<li><i style="background:'+x[2]+'"></i>'+x[0]+' <b>'+x[1]+'%</b></li>'}).join('')+'</ul></div><div class="txt"><p class="co-p">'+wfLensReading(w)+'</p>'+'</div></div>')]});
   var AP=areas.map(function(a){return {a:a,items:P.filter(function(c){return c.area===a.k}).map(function(c){return c.text})}}).filter(function(x){return x.items.length});
   if(AP.length)M.sections.push({h:'',blocks:[wfCoBlk('The commitments every redesign must meet',wfCoN(P.length,'commitment','commitments'),AP.map(function(x){return wfCoKv(x.a.l,wfCoList(x.items))}).join(''))]});
   if(O.length)M.sections.push({h:'',blocks:[wfCoBlk('Where to start','The functions in the order they will be redesigned, with the maturity level each one’s projects need',wfCoTable(['Order','Function','Owner','Maturity level target','Status'],O.map(function(x,i){var Lv=wfFnLevels(x.f),fn=wfById('functions',x.f)||{},nmL=function(n){return (WF_LEVELS[n-1]||{}).s||''};return [String(i+1),{h:esc(fname(x.f))+(x.r&&String(x.r.note||'').trim()?'<div class="co-qt">'+esc(x.r.note)+'</div>':'')},(x.r&&String(x.r.owner||'').trim())||'No redesign owner yet' /* audit W2-13: the redesign owner as assigned, never the function's owner in its place */,!Lv.today&&!Lv.need?'Not set':Lv.today&&Lv.need&&Lv.today>=Lv.need?nmL(Lv.today)+(Lv.today>Lv.need?', beyond its target maturity':', at its target maturity'):Lv.today&&Lv.need?nmL(Lv.today)+' \u2192 '+nmL(Lv.need):Lv.need?'Target '+nmL(Lv.need):nmL(Lv.today)+', no target yet',x.r&&x.r.wave==='workingNow'?'Working on now':'Identified for later']}))+wfCoStair())]});
@@ -4867,7 +4927,7 @@ var WORTH_YOUR_TIME=[
 {kind:'Newsletter',cta:'Visit Newsletter',title:'One Useful Thing',by:'Ethan Mollick \u00b7 Wharton School',url:'https://www.oneusefulthing.org/',desc:'A free newsletter on working with AI in practice \u2013 grounded in research, hands-on, and updated as fast as the technology moves.'},
 {kind:'Report',cta:'Read Report',title:'The 2026 AI Index Report',by:'Stanford Institute for Human-Centered AI',url:'https://hai.stanford.edu/ai-index/2026-ai-index-report',desc:'The most comprehensive annual data on AI\u2019s technical progress, economic footprint, and adoption \u2013 a standard reference for scanning the horizon.'},
 {kind:'Book',cta:'View on Amazon',title:'Competing in the Age of AI',by:'Marco Iansiti and Karim R. Lakhani \u00b7 Harvard Business Review Press, 2020',url:'https://www.amazon.com/dp/1633697622',desc:'The Harvard Business School case for why AI-driven operating models change the rules of scale, scope, and learning.'},
-{kind:'Book',cta:'View on Amazon',title:'The Coming Round',by:'Mustafa Suleyman with Michael Bhaskar \u00b7 Crown, 2023',url:'https://www.amazon.com/Coming-Wave-Power-Our-Future/dp/0593593979',desc:'The DeepMind co-founder \u2013 now chief executive of Microsoft AI \u2013 on the containment problem: keeping control of technologies that spread faster than the institutions meant to govern them.'},
+{kind:'Book',cta:'View on Amazon',title:'The Coming Wave',by:'Mustafa Suleyman with Michael Bhaskar \u00b7 Crown, 2023',url:'https://www.amazon.com/Coming-Wave-Power-Our-Future/dp/0593593979',desc:'The DeepMind co-founder \u2013 now chief executive of Microsoft AI \u2013 on the containment problem: keeping control of technologies that spread faster than the institutions meant to govern them.'},
 {kind:'Podcast',cta:'Listen to Podcast',title:'Me, Myself, and AI',by:'Sam Ransbotham and Shervin Khodabandeh \u00b7 MIT Sloan Management Review and Boston Consulting Group',url:'https://sloanreview.mit.edu/audio-series/me-myself-and-ai/',desc:'What separates AI success from AI hype \u2013 episode-by-episode conversations with the people running AI inside companies like YouTube, Cisco, Sony, and ExxonMobil.'}
 ];
 function insightsTabBtn(id,label){
@@ -5257,11 +5317,11 @@ if(coachOpen)renderCoachPanel();
 function renderCoachPanel(){
 var panel=$('coachPanel');if(!panel)return; var _ck=(function(){var e=$('coachInput');return (e&&e.value)?e.value:null})(); /* unsent text survives a redraw (Sweep 4 item 3, INV-3): sending empties the box before any redraw, so text still in it is a draft; the seal empties the panel */
 var ctx=currentStep?('Step '+currentStep):'Overview';
-var h='<div class="coach-header"><div class="coach-header-title"><span>✦</span> AI Guide</div><button class="coach-close" onclick="toggleCoach()">×</button></div>';
+var h='<div class="coach-header"><div class="coach-header-title"><span>✦</span> Ask Danni</div><button class="coach-close" onclick="toggleCoach()">×</button></div>';
 h+='<div style="padding:10px 24px;border-bottom:1px solid rgba(var(--fg-rgb),.06);background:rgba(var(--fg-rgb),.02);flex-shrink:0"><div style="font-family:var(--mono);font-size:12px;letter-spacing:.08em;color:var(--stone)">Context: '+esc(ctx)+'</div></div>';
 h+='<div class="coach-msgs" id="coachMsgsEl">';
 for(var i=0;i<coachMsgs.length;i++){var m=coachMsgs[i];
-h+='<div class="coach-msg '+m.role+'"><div class="coach-sender">'+(m.role==='ai'?'AI Guide':'You')+'</div>'+esc(m.text)+'</div>'}
+h+='<div class="coach-msg '+m.role+'"><div class="coach-sender">'+(m.role==='ai'?'Danni':'You')+'</div>'+esc(m.text)+'</div>'}
 h+='</div>';
 h+='<div class="coach-presets">';
 var presets=['Where do I start?','What does this step ask of me?','What should I do next?','Why does this step matter?','How do I explain this to my team?'];
@@ -5290,11 +5350,10 @@ var userText=inp.value.trim();inp.value='';
 coachMsgs.push({role:'user',text:userText});
 renderCoachPanel();
 var ctx=wfCoachCtx();
-var sysPrompt='You are the AI Guide for Faisal Hoque\'s 90 Days to an AI-Ready Workforce program, the companion to his published work. The program gets an organization\'s workforce ready for AI in 14 steps across four phases, followed by a standing fifth phase. Map (Days 1 to 25) assesses readiness, sets out the capabilities the organization needs across four layers, lists its AI projects, measures the capability and fluency it has now, and chooses the gaps that matter most. Design (Days 26 to 50) sets the direction for redesign, designs the processes of AI projects, and redesigns roles. Develop (Days 51 to 75) sets how people and AI systems are managed together, decides how each priority gap will be closed by reskilling, hiring, or bridging, and builds everyday competencies through learning time and rounds of competency training. Embed (Days 76 to 90) secures the roles AI work depends on, sets the rhythm of capability reviews, and holds the first review. Evolve is ongoing: the Workforce Dashboard, Workforce Figures, the Process Designer, and Analytics, with standing pages for the work that continues after the 90 days. The app measures teams, roles, and counts. The context below shows which step the user is on. Answer plainly and directly. Use no more than 150 words. Do not use bullet points unless the answer needs a list.';
 
 fetch(CLAUDE_API_URL,{method:'POST',headers:{'Content-Type':'application/json'},
-body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:300,
-messages:[{role:'user',content:sysPrompt+'\n\n'+ctx+'\n\nUser question: '+userText}]})
+body:JSON.stringify({
+messages:[{role:'user',content:ctx+'\n\nUser question: '+userText}]})
 }).then(function(r){return r.json()}).then(function(j){
 var text='';if(j.content)for(var i=0;i<j.content.length;i++)if(j.content[i].text)text+=j.content[i].text;
 if(!text)text='Could not generate response. Try again.';
@@ -5408,7 +5467,7 @@ function renderNav(){
       (SAMPLE_MODE?('<button class="nav-more-item" role="menuitem" onclick="closeNavMore();sampleRestart()"><span class="nav-more-ic">&#8635;</span> Start the sample again</button>'+'<button class="nav-more-item" role="menuitem" onclick="closeNavMore();sampleClose()"><span class="nav-more-ic">&#10005;</span> Close the sample</button>'):('<button class="nav-more-item" role="menuitem" onclick="closeNavMore();openChangePassword()"><span class="nav-more-ic">&#9919;</span> Change password</button>'))+ /* 2 Oct 2026 (Spec §25.5) */
       ((isAppAdmin&&!SAMPLE_MODE)?'<button class="nav-more-item" role="menuitem" onclick="closeNavMore();openAdmin()"><span class="nav-more-ic">&#9638;</span> Admin</button>':'')+
       '<div class="nav-more-sep"></div>'+
-      (SAMPLE_MODE?'':'<button class="nav-more-item" role="menuitem" onclick="closeNavMore();wfSeedSet(1)"><span class="nav-more-ic">\u21BB</span> Seed sample data 1</button><button class="nav-more-item" role="menuitem" onclick="closeNavMore();wfSeedSet(2)"><span class="nav-more-ic">\u21BB</span> Seed sample data 2</button>')+(SAMPLE_MODE?'':'<button class="nav-more-item" role="menuitem" onclick="closeNavMore();wfLoadTestData()"><span class="nav-more-ic">\u21BB</span> Load test data</button>')+ /* the test fixture (spec/DATA-MODEL.md), with the testing items and hidden in the sample tab */ /* §25.3 point 5: the existing sample item stays while the modules are tested, hidden in the sample tab */
+      (SAMPLE_MODE?'':'<button class="nav-more-item" role="menuitem" onclick="closeNavMore();wfSeedSet(1)"><span class="nav-more-ic">\u21BB</span> Seed sample data 1</button><button class="nav-more-item" role="menuitem" onclick="closeNavMore();wfSeedSet(2)"><span class="nav-more-ic">\u21BB</span> Seed sample data 2</button>')+ /* the test fixture (spec/DATA-MODEL.md), with the testing items and hidden in the sample tab */ /* §25.3 point 5: the existing sample item stays while the modules are tested, hidden in the sample tab */
       (SAMPLE_MODE?'':'<button class="nav-more-item" role="menuitem" onclick="closeNavMore();exportState()"><span class="nav-more-ic">&#8595;</span> Export state</button>'+
       (isOrgAdminNow()?'<button class="nav-more-item" role="menuitem" onclick="closeNavMore();importState()"><span class="nav-more-ic">&#8593;</span> Import state</button>':''))+ /* 28 Nov 2026 (QA F-6): for administrators only */
     '</div>'
@@ -5430,6 +5489,7 @@ function _userMenuHtml(){return (
     '<div class="nav-more-menu nav-user-menu" role="menu">'+
       '<button class="nav-more-item" role="menuitem" onclick="closeUserMenu();openOrg()"><span class="nav-more-ic"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg></span> Org Profile</button>'+
       '<button class="nav-more-item" role="menuitem" onclick="closeUserMenu();openAssignments()"><span class="nav-more-ic">\u2630</span> View Assignments</button>'+
+      '<button class="nav-more-item" role="menuitem" onclick="closeUserMenu();openTermsView()"><span class="nav-more-ic">\u00a7</span> Terms of Use</button>'+
       '<div class="nav-more-sep"></div>'+
       '<button class="nav-more-item" role="menuitem" onclick="closeUserMenu();signOut()"><span class="nav-more-ic">\u2192</span> Sign Out</button>'+
     '</div>'
@@ -5565,7 +5625,7 @@ h+=hSec('What This Is',hP('Four timed phases take you through the first 90 days,
 h+=hSec('Getting Around',hRows([
   ['Top nav','The top bar has two groups. Home, Learn, Framework, Dashboard, and Insights open the main pages. The controls are your name, Help, the Light Mode or Dark Mode switch, Team Chat, Demo, and the More menu.'],
   ['More menu','The View zoom controls, Track Program, Report Manager, Notes, Org &amp; Team, Change password, Seed sample data 1, Seed sample data 2, and Export state. Administrators also see Import state. Voice appears here once an administrator switches it on.'],
-  ['Your name','Its menu holds Org Profile, View Assignments, and Sign Out.'],
+  ['Your name','Its menu holds Org Profile, View Assignments, Terms of Use, and Sign Out.'],
   ['Left sidebar','Shows the overview, all five phases with their steps, and each phase\u2019s outputs. Click a phase to open or close its list. \u00ab Minimize narrows the sidebar to a rail of phase numbers, \u00bb widens it again, and \u2630 hides it.'],
   ['Phase pages','Open a phase from the sidebar or the Framework page. Each shows the 90-day timeline, what the phase does, its video, four figures for your organization, progress through its steps, the steps themselves, and links to its outputs.'],
   ['Step pages','Each step opens with a four-slide carousel: why the step matters, what you record, how to do it, and what you leave with. The \u201cAssigned to\u201d bar names the members who own the step. The work is below the carousel, and some steps divide it into tabs. When the work is finished, choose \u2713 Mark step complete and continue \u2192. If the step still needs something, the page says what is missing. Steps build on each other, so work them in order.'],
@@ -5614,16 +5674,16 @@ h+=hSec('Track Program',hP('The \u25a6 Track Program item under the \u22ef More 
   ['Email notifications','When a step is completed for the first time, the app emails a completion report to every team member with an email address, with the analytics attached as a PDF. When an assigned step comes within seven days of its deadline, the app emails one reminder to the assignees and to the organization\u2019s administrators. The sample organization sends no email.']
 ]));
 h+=hSec('Tools',hRows([
-  ['? Help','Top right. Opens this guide at any time.'],
+  ['? Help','Opens this guide at any time.'],
   ['\u25a6 Track Program','In the \u22ef More menu. Opens Module Management for step assignments, deadlines, analytics, and email notifications.'],
   ['\u25a7 Report Manager','In the More menu. Builds and prints a report of your own.'],
-  ['\u2726 AI Guide','Off until an administrator switches it on under AI Features in Org &amp; Team. Then it sits at the bottom right. It knows which step you are on. Ask it about the step, the research behind it, or what to do next.'],
-  ['\u2261 Team Chat','Top right. Messages go to everyone in your organization. It is separate from the AI Guide.'],
+  ['\u2726 AI Guide','Off until an administrator switches it on under AI Features in Org &amp; Team. Then the Ask Danni button sits at the bottom right. Danni knows which step you are on. Ask about the step, the research behind it, or what to do next.'],
+  ['\u2261 Team Chat','Messages go to everyone in your organization. It is separate from the AI Guide.'],
   ['\u270e Notes','In the More menu. Each note records where you wrote it. Click that place to jump back.'],
-  ['\u25c9 Demo','Top right. Opens a private sample organization in a new tab. Your changes there stay in this browser only.'],
+  ['\u25c9 Demo','Opens a private sample organization in a new tab. Your changes there stay in this browser only.'],
   ['\u25c9 Voice','Off until an administrator switches it on under AI Features. Then it is in the More menu. Say \u201chome,\u201d \u201clearn,\u201d \u201cframework,\u201d \u201cinsights,\u201d \u201cdashboard,\u201d \u201cguide,\u201d \u201cnotes,\u201d \u201chelp,\u201d or \u201cstop.\u201d'],
   ['View','In the More menu. Zoom the whole app in or out with \u2212 and +, Fit it to your screen, or Reset it to 100%.'],
-  ['\u25d0 Theme','Top right. Switches between Light Mode and Dark Mode.'],
+  ['\u25d0 Theme','Switches between Light Mode and Dark Mode.'],
   ['\u25be Save as PDF','On every output, on the Analytics page, and in Module Management. Prints or saves a formatted copy.'],
   ['\u21bb Sample data','Seed sample data 1 and Seed sample data 2, in the More menu. Each replaces the program data in the current organization with a worked example, so you can explore every screen. It asks before it replaces anything.'],
   ['\u2193 \u2191 State','Export state and Import state, in the More menu. Export saves your organization\u2019s data as a file, without anyone\u2019s password. Import is for administrators. It loads a saved file and replaces your current progress, and it leaves your team members and their passwords as they are.']
@@ -6433,7 +6493,7 @@ function wfReadingGrid(rd){var i=esc(rd.id),I=wfTeamCompItems(rd.teamId),R=rd.ra
   var h='<div class="wf-rt" data-reading-form="'+i+'"><div class="wf-rt-m"><label>Rated on <input id="tr_date_'+i+'" type="date" class="field-input wf-pjf wf-pjf-d" value="'+esc(rd.date||'')+'" onchange="fldSave(this.id,this.value)"></label><label>by <select class="field-input wf-pjf" style="width:auto" aria-label="Rated by" onchange="wfRatedBy(\''+i+'\',this.value)"><option value="">Choose…</option><option value="manager"'+(by==='manager'?' selected':'')+'>The team’s manager</option><option value="team"'+(by==='team'?' selected':'')+'>The team together</option></select></label></div>';
   var groups=[[null,I.filter(function(it){return !it.functionId})]];wfTeamFnList(wfById('teams',rd.teamId)).forEach(function(f){var L=I.filter(function(it){return it.functionId===f});if(L.length)groups.push([f,L])});
   groups.forEach(function(g){if(!g[1].length)return;h+='<div class="wf-rt-gh">'+esc(wfCompListTitle(g[0]))+'</div>'+g[1].map(function(it){var ii=esc(it.id),v=+R[it.id]||0;return '<div class="wf-rt-r" data-rate-item="'+ii+'"><span class="wf-rt-n">'+esc(wfFluName(it))+'</span><span class="wf-rt-seg">'+WF_RATE_LEVELS.map(function(l){return '<button type="button" class="r'+l[0]+(v===l[0]?' on':'')+'" aria-pressed="'+(v===l[0])+'" onclick="wfRatingSet(\''+i+'\',\''+ii+'\','+(v===l[0]?0:l[0])+')">'+esc(l[1])+'</button>'}).join('')+'</span></div>'}).join('')});
-  if(!I.length)h+='<p class="wf-ft-none">This team has no competencies to rate. Add them in 1.3.</p>';
+  if(!I.length)h+='<p class="wf-ft-none">This team has no competencies to rate yet. Add competencies to the Universal Competencies list or to the list for one of its functions.</p>';
   return h+'</div>'}
 function wfRatedBy(rid,v){var rd=wfById('teamReadings',rid);if(!rd||lockBlocked('teamReadings::'+rid))return;rd.ratedBy=v==='manager'||v==='team'?v:'';Store.commit('teamReadings',rid);render()}
 function wfTeamFluencyRow(t){var _base=wfBaselineOf(t.id),_onBoard=currentPage==='phase5',i=esc(t.id),rd=_onBoard?(wfLatestReading(t.id)||_base):_base,open=UI.trOpen===t.id,fl=wfRatingGaps(rd,t.id),nB=fl.below.length,nN=0; /* 20 Nov 2026 (review F1.5-4): the summary describes the rating shown below it */
@@ -9319,7 +9379,7 @@ function wfPl(n,one,many){return n+' '+(n===1?one:many)}
 function wfRvFigures(k,type){var G=wfGapsNow(),T=wfNamedList('teams').filter(function(t){return t.inFloorScope!==false}),CR=wfCrList();
   if(k==='readings'){var _ps=[],_fn=type?wfFgRows().length:0,_fl=type?wfRvFgLeft(type):0,_un=wfRvUnrated();if(_fn)_ps.push(_fl>0?wfPl(_fl,'figure','figures')+' still to review':wfFgAllDone(wfRvFgUnchk(type)));if(_un>0)_ps.push(_un===1?'1 team has not yet been rated':_un+' teams have not yet been rated');if(type==='annual'&&wfNamedList('teams').length-_un>0){var _ag=wfRvAgainLeft(type);_ps.push(_ag>0?wfPl(_ag,'team','teams')+' still to rate again':'Every team has been rated again.')}return _ps.join(' · ')} /* 15 Dec 2026 (Paul, build (aw)): AW2, AW17: the numbers say what is still to do. A row marked "Not checked" has been reviewed. No "capabilities counted", and nothing about a team being "in the ratings" */ /* 7 Dec 2026 (build (u), M11) */
    if(k==='stack'){var P=(data.projects||[]).filter(wfProjectActive);return wfPl(wfCapGaps().length,'capability gap','capability gaps')+' · '+wfPl(P.length,'active AI project','active AI projects')}
-  if(k==='gaps'){var pw=(data.pathways||[]).filter(function(w){return w&&w.status==='running'}).length,hs=0,hp=0;(data.hires||[]).forEach(function(x){if(x&&x.inPlace!==''&&x.inPlace!=null&&isFinite(+x.inPlace))hs+=+x.inPlace;if(x&&x.productive!==''&&x.productive!=null&&isFinite(+x.productive))hp+=+x.productive});var PWd=(data.pathways||[]).filter(function(w){return w&&wfPwResultsDue(w)}).length,ML=[];(data.partners||[]).forEach(function(p){(p&&p.milestones||[]).forEach(function(m){if(m&&wfIsDate(m.date)&&m.date<=todayIso())ML.push(m)})});var ms={value:ML.length?Math.round(100*ML.filter(function(m){return m.done===true}).length/ML.length):null};ms.text=ms.value==null?'':ms.value+'%';var _BI={};Object.keys(data.gapDecisions||{}).forEach(function(k){wfGapBridges(k).forEach(function(id){_BI[id]=1})});var br=(data.partners||[]).filter(function(p){return p&&_BI[p.id]&&wfIsDate(p.endOrReviewDate)&&p.endOrReviewDate>=todayIso()&&p.endOrReviewDate<=isoAddDays(todayIso(),30)}).length; /* 1 Dec 2026 (ChatGPT re-audit W4-10): a bridge already ended is left to the overdue escalation */ /* 30 Nov 2026 (ChatGPT audit, group 1: one dated calculation of need, people in place and plans) – W4-10: the bridges are the gaps' bridges */var MLd=ML.filter(function(m){return m.done===true}).length;return [wfPl(pw,'training pathway','training pathways')+' running',PWd?(PWd===1?'1 training pathway has results due':PWd+' training pathways have results due'):'',hs?(hs===1?(hp>=1?'The 1 person hired is productive':'The 1 person hired is not yet productive'):hp+' of the '+hs+' people hired '+(hp===1?'is':'are')+' productive'):'',ML.length?(ML.length===1?(MLd?'The 1 handover milestone due so far has been met':'The 1 handover milestone due so far has not been met'):MLd+' of the '+ML.length+' handover milestones due so far '+(MLd===1?'has':'have')+' been met'):'',br?(br===1?'1 bridging plan ends within 30 days':br+' bridging plans end within 30 days'):''].filter(Boolean).join(' · ')}
+  if(k==='gaps'){var pw=(data.pathways||[]).filter(function(w){return w&&w.status==='running'}).length,hs=0,hp=0;(data.hires||[]).forEach(function(x){if(x&&x.inPlace!==''&&x.inPlace!=null&&isFinite(+x.inPlace))hs+=+x.inPlace;if(x&&x.productive!==''&&x.productive!=null&&isFinite(+x.productive))hp+=+x.productive});var PWd=(data.pathways||[]).filter(function(w){return w&&wfPwResultsDue(w)}).length,ML=[];(data.partners||[]).forEach(function(p){(p&&p.milestones||[]).forEach(function(m){if(wfMsIsDue(m))ML.push(m)})});var ms={value:ML.length?Math.round(100*ML.filter(function(m){return m.met===true}).length/ML.length):null};ms.text=ms.value==null?'':ms.value+'%';var _BI={};Object.keys(data.gapDecisions||{}).forEach(function(k){wfGapBridges(k).forEach(function(id){_BI[id]=1})});var br=(data.partners||[]).filter(function(p){return p&&_BI[p.id]&&wfIsDate(p.endOrReviewDate)&&p.endOrReviewDate>=todayIso()&&p.endOrReviewDate<=isoAddDays(todayIso(),30)}).length; /* 1 Dec 2026 (ChatGPT re-audit W4-10): a bridge already ended is left to the overdue escalation */ /* 30 Nov 2026 (ChatGPT audit, group 1: one dated calculation of need, people in place and plans) – W4-10: the bridges are the gaps' bridges */var MLd=ML.filter(function(m){return m.met===true}).length;return [wfPl(pw,'training pathway','training pathways')+' running',PWd?(PWd===1?'1 training pathway has results due':PWd+' training pathways have results due'):'',hs?(hs===1?(hp>=1?'The 1 person hired is productive':'The 1 person hired is not yet productive'):hp+' of the '+hs+' people hired '+(hp===1?'is':'are')+' productive'):'',ML.length?(ML.length===1?(MLd?'The 1 handover milestone due so far has been met':'The 1 handover milestone due so far has not been met'):MLd+' of the '+ML.length+' handover milestones due so far '+(MLd===1?'has':'have')+' been met'):'',br?(br===1?'1 bridging plan ends within 30 days':br+' bridging plans end within 30 days'):''].filter(Boolean).join(' · ')}
   if(k==='fluency'){var W=wfWavesOrdered(),rdue=W.filter(function(w){return wfWaveStatus(w)==='results'}).length,bl=T.filter(function(t){return wfTeamBelow(t.id)}).length,fin=[];W.filter(function(w){var st=wfWaveStatus(w);return st==='done'||st==='results'}).forEach(function(w){(w.teamIds||[]).forEach(function(id){if(fin.indexOf(id)<0)fin.push(id)})});var us=fin.filter(function(id){return wfTeamConfirmed(id)}).length;return [bl===1?'1 team has competency gaps':bl+' teams have competency gaps',rdue?(rdue===1?'1 finished training round still needs its results':rdue+' finished training rounds still need their results'):'',fin.length?(fin.length===1?(us?'The 1 team that has finished a training round is using what it learned':'The 1 team that has finished a training round is not yet using what it learned'):us+' of the '+fin.length+' teams that have finished a training round '+(us===1?'is':'are')+' using what they learned'):''].filter(Boolean).join(' · ')}
   if(k==='critical'){var th=CR.filter(function(r){return wfSuccession(r.id)==='thin'}).length,no=CR.filter(function(r){return wfSuccession(r.id)==='none'}).length,KN=wfKnList().filter(function(x){return x.done!==true&&String(x.name||'').trim()}).length /* 1 Dec 2026 (ChatGPT re-audit W4-12) */,AG=wfAgentsInDesigns().filter(function(a){return a&&a.status!=='retired'}),gap=AG.filter(function(a){return !(a.accountableRoleId&&wfById('roles',a.accountableRoleId))||!wfAgRunsRole(a)}).length /* 1 Dec 2026 (ChatGPT re-audit R4-02) */,om=wfOvMeet();return [wfCrCnt(CR,wfPl),th?th+' with thin succession':'',no?no+' with no successor':'',KN?wfPl(KN,'knowledge area','knowledge areas')+' held by very few people':'',gap?(gap===1?'1 AI system lacks a role that answers for it or oversees it':gap+' AI systems lack a role that answers for them or oversees them'):'',om.next?'Next oversight group meeting: '+wfDateWords(om.next):''].filter(Boolean).join(' · ')}
     if(k==='redesign'){var rc=wfNamedList('roles').filter(function(r){return wfRoleIsNew(r.id)&&r.committed===true}).length,wf=wfLiveWfs().filter(function(w){return w&&wfProcessInUse(w)}).length,ao=wfOwnersMissing().length;return (function(n){return n===1?'1 function has its maturity levels set':n+' functions have their maturity levels set'})(wfNamedList('functions').filter(function(f){return wfFnLevels(f.id).today}).length)+(rc?' · '+wfPl(rc,'redesigned role','redesigned roles')+' working in practice':'')+(wf?' · '+wfPl(wf,'process','processes')+' in use':'')+(wfRzOpen().length?' · '+wfPl(wfRzOpen().length,'resilience change','resilience changes')+' still to make':'')}
@@ -9441,7 +9501,7 @@ function wfOvMeetingView(){var r=wfOvOpenMeeting(),AG=wfMgAISystems();if(!r)retu
 function wfDbOvSettings(){var m=wfOvMeet(),cl=(WF_OV_CADENCE.filter(function(x){return x[0]===m.cadence})[0]||['','Not set'])[1],M=(data.hybridMembers||[]).filter(function(x){return x&&String(x.name||'').trim()}),row=function(k,v){return '<div><b>'+k+'</b>'+esc(v)+'</div>'};
   var g=row('How often it meets',cl)+row('Next meeting',m.next?wfDateWords(m.next):'Not set')+row('Members',M.length?M.map(function(x){return String(x.name).trim()+(String(x.position||'').trim()?' ('+String(x.position).trim()+')':'')}).join(', '):'No members yet')+row('Standing checks',wfOvList('checks').map(function(c){return String(c.title||'').trim()}).filter(Boolean).join(', ')||'None yet');
   var h='<div class="wf-rvs" data-settings-summary="oversight"><div class="wf-rvs-h">AI Oversight Group: settings</div><div class="wf-rvs-g">'+g+'</div>'+(UI.dbSetEdit?'':btn('Edit the settings','UI.dbSetEdit=true;render()','bs'))+'</div>';
-  h+=wfOvPast(); /* 1 Dec 2026 (ChatGPT re-audit R5-04): the past meetings, as they were reached here before Sweep 2's finding 23 fix */if(UI.dbSetEdit)h+='<div class="cd wf-sec" data-ov-settings-edit="1"><div class="wf-mgp-t">AI Oversight Group settings</div>'+wfOvMeetings(true)+'</div>'+(function(){var k=UI._ovSkipMeet;UI._ovSkipMeet=true;try{return wfMgBody()}finally{UI._ovSkipMeet=k}})()+' /* 30 Nov 2026 (QA Sweep 2) finding 23: the settings draw the meeting boxes once */<div style="margin:0 0 14px">'+btn('Save','UI.dbSetEdit=false;UI.ovEdM=false;UI.ovEd={};render()','bp')+'</div>'; /* 25 Nov 2026 (Paul): as Architecture's Data Governance Review settings – the group's own bodies, edited in place, then Save */
+  h+=wfOvPast(); /* 1 Dec 2026 (ChatGPT re-audit R5-04): the past meetings, as they were reached here before Sweep 2's finding 23 fix */if(UI.dbSetEdit)h+='<div class="cd wf-sec" data-ov-settings-edit="1"><div class="wf-mgp-t">AI Oversight Group settings</div>'+wfOvMeetings(true)+'</div>'+(function(){var k=UI._ovSkipMeet;UI._ovSkipMeet=true;try{return wfMgBody()}finally{UI._ovSkipMeet=k}})()+'<div style="margin:0 0 14px">'+btn('Save','UI.dbSetEdit=false;UI.ovEdM=false;UI.ovEd={};render()','bp')+'</div>'; /* 25 Nov 2026 (Paul): as Architecture's Data Governance Review settings – the group's own bodies, edited in place, then Save */
   return h}
 
 function wfDbRedesignCard(view,title,line,meta){return '<div class="wf-sp" data-redesign-card="'+view+'"><div class="wf-sp-t">'+title+'</div><p>'+esc(line)+'</p><div class="wf-sp-m">'+esc(meta)+'</div>'+btn('Open '+title+' →','UI.p5View=\''+view+'\';UI.scrollTo=\'top\';render()','bs')+'</div>'}
@@ -9556,7 +9616,7 @@ function wfBdCounts(kind,id){
 /* R2, spec/REVISION.md E3, and 7 Dec 2026 (build (u), R19): a band's marker compares the layer's number of capabilities with a gap now with the number at the last logged review, from that review's snapshot. Fluency counts teams with competency gaps. Learning Infrastructure has no marker. */
 function wfLayerGapN(k){if(k==='fluency')return wfSmFloorTeams().filter(function(t){return wfSmBelowCount(t.id)>0}).length;return wfNamedList('capabilities').filter(function(c){return c.layer===k&&wfSmCap(c).short>0}).length} /* 7 Dec 2026 (build (u), R19): across a layer the app shows how many capabilities have a gap. It adds up no people */
 function wfLayerGapNs(){return {technical:wfLayerGapN('technical'),domain:wfLayerGapN('domain'),fluency:wfLayerGapN('fluency')}}
-function wfLayerMarkerText(k){if(k==='infrastructure')return '';var r=wfLastReview(),s=r&&r.snapshot&&r.snapshot.gaps,was=s?s[k]:null;if(was==null||!isFinite(+was))return '';var d=wfLayerGapN(k)-(+was),dt=wfDateWords(r.dateHeld),fl=k==='fluency',u=fl?'teams below':(Math.abs(d)===1?'gap':'gaps'); /* 7 Dec 2026 (build (u), R19) */
+function wfLayerMarkerText(k){if(k==='infrastructure')return '';var r=wfLastReview(),s=r&&r.snapshot&&r.snapshot.gaps,was=s?s[k]:null;if(was==null||!isFinite(+was))return '';var d=wfLayerGapN(k)-(+was),dt=wfDateWords(r.dateHeld),fl=k==='fluency',u=fl?(Math.abs(d)===1?'team with competency gaps':'teams with competency gaps'):(Math.abs(d)===1?'gap':'gaps'); /* 7 Dec 2026 (build (u), R19) */
   return d<0?'▲ '+(-d)+' fewer '+u+' since '+dt:d>0?'▼ '+d+' more '+u+' since '+dt:'▬ No change since '+dt}
 function wfLayerMarker(k){if(k==='infrastructure')return '';var t=wfLayerMarkerText(k),r=wfLastReview();if(!t)return '';return '<span class="wf-sm-dir" data-direction="'+k+'" data-trend="'+(t.charAt(0)==='▲'?'fewer':t.charAt(0)==='▼'?'more':'same')+'" title="'+esc('Compared with the counts at the review on '+wfDateWords(r.dateHeld))+'">'+esc(t)+'</span>'}
 /* R2 (prototype 1 v7, spec/REVISION.md C7): the gap decision at the top of Closing the gap, and how far the plan covers the gap */
@@ -9712,7 +9772,7 @@ function wfAnLogged(){return (data.reviews||[]).filter(function(r){return r&&r.l
 function wfAnSignals(){var S=[],t=todayIso(),sig=function(text,step,view,good){S.push({t:text,step:step,view:view||'',good:!!good})};
   wfAnCaps().map(function(c){return {c:c,s:wfSmCap(c).short}}).filter(function(x){return x.s>0}).sort(function(a,b){return b.s-a.s}).slice(0,2).forEach(function(x){sig(String(x.c.name).trim()+' has a gap of '+wfPl(x.s,'person','people')+'.','5.1','board:'+x.c.layer);S[S.length-1].cap=x.c.id});
   var due=wfDueCounts().length,lr=wfLastReviewDate();if(due&&lr)sig(wfPl(due,'figure has','figures have')+' not been entered since the review on '+wfDateWords(lr)+'.','5.1',''); /* 7 Dec 2026 (build (v), D13) */ /* the counts that are due can be on any board, on page 5.2, or on the AI-Critical Roles page, so the signal opens the dashboard. The results of a plan tied to no capability are typed on page 5.2 */
-  var nr=wfAnInScope().filter(function(m){var g=wfTeamGoLive(m.id);return g&&g<=t&&!wfLatestReading(m.id)}).length;if(nr)sig(nr+' '+(nr===1?'team using a live system has':'teams using a live system have')+' no fluency reading.','5.1','board:fluency');
+  var nr=wfAnInScope().filter(function(m){var g=wfTeamGoLive(m.id);return g&&g<=t&&!wfLatestReading(m.id)}).length;if(nr)sig(nr+' '+(nr===1?'team using a live system has':'teams using a live system have')+' not been rated yet.','5.1','board:fluency');
   var L=wfAnLogged(),last=L[L.length-1],was=last&&last.snapshot&&last.snapshot.gaps;if(was){var now=wfLayerGapNs(); /* 7 Dec 2026 (build (u), R19) */[['technical','Technical Depth'],['domain','Domain Capability']].forEach(function(k){var a=+was[k[0]],b=now[k[0]];if(!isFinite(a)||a===b)return;sig(k[1]+' has '+Math.abs(a-b)+(b<a?' fewer':' more')+(Math.abs(a-b)===1?' capability':' capabilities')+' with a gap than at the last review.','5.1','board:'+k[0],b<a)});var fa=+was.fluency,fb=now.fluency;if(isFinite(fa)&&fa!==fb)sig(wfPl(Math.abs(fa-fb),'team','teams')+(fb<fa?' fewer':' more')+' with competency gaps than at the last review.','5.1','board:fluency',fb<fa)}
   var ns=wfCrList().filter(function(r){return wfNoReadySucc(r)}); /* 29 Nov 2026 (Paul's ruling Q-8): no ready successor means none ready, as the dashboard counts it; it counted only roles with none identified */if(ns.length===1){sig(wfCrIsGroup(ns[0])?wfCrNm(ns[0])+(wfCrParent(ns[0])?',':'')+' have no ready successor.':'The '+String(ns[0].name).trim()+' role has no ready successor.','5.1','page:critical');S[S.length-1].crOpen=ns[0].id} /* 1 Dec 2026 (ChatGPT re-audit W5-18) */else if(ns.length)sig(wfCrCnt(ns,function(n,a,b){return n+' '+(n===1?a:b)})+' have no ready successor.','5.1','page:critical'); /* 30 Nov 2026 (ChatGPT audit, group 6) – W5-18: the signal opens the AI-Critical Roles page */
   
@@ -9744,7 +9804,7 @@ function wfAnHeatCard(){var T=wfAnInScope(),U=(data.fluencyItems||[]).filter(fun
   var h='<div class="wfa-wrapx"><table class="wfa-hm wf-rt-hm"><thead><tr><th></th>'+U.map(function(it){return '<th title="'+esc(wfFluName(it))+'"><span>'+esc(wfFluName(it))+'</span></th>'}).join('')+'</tr></thead><tbody>'+T.map(function(t){var rd=wfLatestReading(t.id),R=(rd&&rd.ratings)||{};return '<tr><th>'+esc(String(t.name).trim())+'</th>'+U.map(function(it){var v=+R[it.id]||0;return '<td class="r'+v+'" title="'+esc(v?wfRateLabel(v):'Not rated')+'">'+(UI._printing&&v?v:'')+'</td>'} /* audit W5-08: in print the rating is also a number */).join('')+'</tr>'}).join('')+'</tbody></table></div><div class="wf-rt-key">'+WF_RATE_LEVELS.map(function(l){return '<span><i class="r'+l[0]+'"></i>'+(UI._printing?l[0]+' ':'')+esc(l[1])+'</span>'}).join('')+'</div>';
   return wfAnCard('heatmap','Competency heatmap','Each team’s latest rating shows how widely it holds each Universal Competency.',h)}
 function wfAnGapCards(){var G=wfGapsNow(),C=wfGapsClosed(),gd=function(c){return wfGd(c.id)},pri=G.filter(function(c){return gd(c).priority==='priority'}),rt=pri.filter(function(c){return wfGapRoutes(c.id).length>0}), /* 29 Nov 2026 (Paul's ruling on the process-logic review, point 1a): counted by the plans entered, as 3.2 does */cov=pri.filter(function(c){return wfGapSize(c.id)>0&&wfGapDealt(c.id)}); /* 6 Dec 2026 (build (r), R4): covered means 3.2's rule is met */
-  var fun=wfAnCard('closing','Closing the gaps','This shows how many of the capability gaps in Technical Depth and Domain Capability have reached each stage, from a gap found to a gap closed.',wfAnFunnel([['Capability gaps',G.length+C.length,WFA_GOOD],['Marked a priority',pri.length,WFA_GOOD],['Plan chosen',rt.length,WFA_GOOD],['Covered by the plan',cov.length,WFA_GOOD],['Closed since Day 1',C.length,WFA_GOOD]]));
+  var fun=wfAnCard('closing','Closing the gaps','This shows how many of the capability gaps in Technical Depth and Domain Capability have reached each stage, from a gap found to a gap closed.',wfAnFunnel([['Capability gaps',G.length+C.length,WFA_GOOD],['Marked a priority',pri.length,WFA_GOOD],['Plan chosen',rt.length,WFA_GOOD],['Covered by the plan',cov.length,WFA_GOOD],['Closed since the first list of gaps',C.length,WFA_GOOD]]));
   var no=pri.filter(function(c){return !wfGapRoutes(c.id).length}).map(function(c){return String(c.name).trim()}),cnt=function(o){return pri.filter(function(c){return wfGapRoutes(c.id).indexOf(o)>=0}).length};
   var rts=wfAnCard('routes','How gaps are being closed','This shows how many priority gaps are being closed in each way, and how many gaps are deferred.',wfAnFunnel([['Reskill',cnt('reskill'),WFA_GOOD],['Bridge',cnt('bridge'),'rgb(122,85,168)'],['Hire',cnt('hire'),WFA_BLUE],['Deferred',G.filter(function(c){return gd(c).priority==='deferred'}).length,'rgb(150,150,150)']],'n')+(no.length?'<div class="wfa-sub wfa-after">'+(no.length===1?'One priority gap, '+esc(no[0])+', has no route yet.':no.length+' priority gaps have no route yet: '+esc(wfAnList(no))+'.')+'</div>':''));
   return wfAnPair(fun,rts)}

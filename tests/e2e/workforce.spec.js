@@ -218,3 +218,80 @@ test('on a phone, step footers, output headers and outputs fit the screen, and t
     expect(m.right, kind + ' ' + id + ': footer and header buttons inside the screen').toBeLessThanOrEqual(m.vw);
   }
 });
+
+/* Directive of 16 Dec 2026 (v3, "Danni, the Terms of Use screen, and fixes found while writing the knowledge base"),
+   applied 18 Dec 2026: what reaches this program online. The Guide, the Terms of Use screen and the menus are the
+   shell's; the rest came across with a fresh port (tools/port-ai-workforce.js) of the changed reference build. */
+test('the 16 Dec 2026 directive: Danni, no tour, Terms of Use, Report Manager, closing lines and the fixes', async ({ page }) => {
+  page.on('dialog', (d) => d.accept());
+  let body = null;
+  await page.route('**/api/guide', (route) => {
+    body = route.request().postDataJSON();
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ answer: 'Begin with 1.1.' }) });
+  });
+  await page.evaluate(() => window.WF.wfSeedSet(1));
+  await expect.poll(async () => (((await serverWorkspace(page, MODULE)).doc || {}).functions || []).length, { timeout: 20_000 }).toBeGreaterThan(0);
+  await page.goto(WORKFORCE + '/step/1.1');
+  await expect(page.locator('#coachFab')).toBeVisible();
+
+  /* Part 1: Ask Danni, its opening, its reply heading, and a request with no prompt, model or reply cap */
+  await page.locator('#coachFab').click();
+  const panel = page.locator('#coachPanel');
+  await expect(panel).toContainText('Ask Danni');
+  await expect(panel).toContainText('Welcome to AI-Ready Workforce. I’m Danni, your AI guide. Ask me how to complete any step, or for ideas drawn from our research and publications.');
+  await page.locator('#coachInput').fill('Where do I start?');
+  await page.locator('#coachInput').press('Enter');
+  await expect(panel).toContainText('Begin with 1.1.');
+  await expect(panel).toContainText('Danni');
+  expect(body.model).toBeUndefined();
+  expect(body.max_tokens).toBeUndefined();
+  expect(JSON.stringify(body)).not.toContain('You are the AI Guide');
+
+  /* 2.1 no tour; 2.2e Terms of Use in the account menu */
+  await expect(page.locator('#wfTour')).toHaveCount(0);
+  expect(await page.evaluate(() => typeof window.wfTourSync)).toBe('undefined');
+  await page.evaluate(() => window.toggleUserMenu());
+  await expect(page.getByRole('menuitem', { name: /Terms of Use/ }).first()).toBeVisible();
+  await page.evaluate(() => window.closeUserMenu());
+
+  /* 2.3 every output described by its own lead line; 2.4 the Report Manager lead */
+  const descs = await page.evaluate(() => ['out-readiness', 'out-futures', 'out-capbase', 'out-gaps', 'out-direction', 'out-processes', 'out-roles', 'out-charters', 'out-resilience', 'out-closure', 'out-learning', 'out-succession', 'out-rhythm', 'out-day90', 'out-review']
+    .map((id) => window.WF.rcUnitDesc({ kind: 'output', id })));
+  expect(descs.every((d) => d && !/Placeholder/.test(d))).toBe(true);
+  expect(new Set(descs).size).toBe(15);
+  expect(descs[3]).toBe('Where the people the organization’s AI projects need run ahead of the people it has, which gaps come first, and the teams whose competencies need building.');
+  await page.evaluate(() => window.go('reports'));
+  await expect(page.locator('#app')).toContainText('Compile the outputs, the Module Management page, and team members’ personal records');
+
+  /* 2.5 Phases 2 to 4 close with their own lines */
+  const closing = await page.evaluate(() => [2, 3, 4].map((n) => [window.WF.PHASE_WRAPUPS[n], window.WF.PHASE_COMPLETE_MSG[n]]));
+  closing.forEach(([w, m], i) => { expect(w).toMatch(new RegExp('^Phase ' + (i + 2) + ' complete\\.')); expect(m).toMatch(/complete\./); });
+
+  /* 2.6 Insights names The Coming Wave */
+  await page.evaluate(() => { window.go('insights'); window.WF.setInsightsTab('worth'); });
+  await expect(page.locator('#app')).toContainText('The Coming Wave');
+  await expect(page.locator('#app')).not.toContainText('The Coming Round');
+
+  /* 2.8 the Redesign Direction output prints no lens rows */
+  await page.evaluate(() => window.go('outcome', 'out-direction'));
+  await expect(page.locator('#app')).toContainText('The balance of cost, quality, and people');
+  expect(await page.locator('#app').innerText()).not.toMatch(/(Cost|Quality|People) \(\d+%\)/);
+
+  /* 2.9 review item 3 counts a partner's handover milestone that is due and met */
+  const ms = await page.evaluate(() => {
+    const p = (window.data.partners || [])[0]; if (!p) return 'no partner';
+    const keep = p.milestones; p.milestones = [{ id: 'ms-test', text: 'Hand over the model', due: '2026-01-15', met: true }];
+    const out = JSON.stringify(window.WF.wfRvFigures('gaps', 'quarterly')); p.milestones = keep; return out;
+  });
+  expect(ms).toContain('The 1 handover milestone due so far has been met');
+
+  /* 2.10 no developer comment in the oversight settings; 2.11b Analytics' last bar */
+  expect(await page.evaluate(() => window.WF.wfDbOvSettings())).not.toContain('/* 30 Nov');
+  await page.goto(WORKFORCE + '/step/5.4');
+  await expect(page.locator('#app')).toContainText('Closed since the first list of gaps');
+
+  /* 2.15 the two Learn cards open on faisalhoque.com */
+  await page.goto(WORKFORCE + '/learn');
+  await expect(page.locator('a[href="https://faisalhoque.com/what-ai-reskilling-really-requires/"]')).toHaveCount(1);
+  await expect(page.locator('a[href="https://faisalhoque.com/ai-transformation-requires-redesigning-work-not-cutting-roles/"]')).toHaveCount(1);
+});

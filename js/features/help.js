@@ -151,7 +151,7 @@ var HELP_GUIDE_LINES = {
   'ai-culture': 'Garnet button, bottom-right corner. It knows which step you are on and draws on Faisal Hoque’s writing on AI and organizational culture and a guide to this program. Ask it how to complete a step, what comes next, or for ideas. It can’t see the data you have entered.',
   /* AI-Ready Workforce (16 Dec 2026): slate-blue button; its assistant holds Faisal Hoque's writing on AI and
      the workforce and a guide to this program. */
-  'workforce-readiness': 'Slate-blue button, bottom-right corner. It knows which step you are on and draws on Faisal Hoque’s writing on AI and the workforce and a guide to this program. Ask it how to complete a step, what comes next, or for ideas. It can’t see the data you have entered.'
+  'workforce-readiness': 'The slate-blue Ask Danni button, bottom-right corner. Danni knows which step you are on and draws on Faisal Hoque’s writing on AI and the workforce and a guide to this program. Ask how to complete a step, what comes next, or for ideas. Danni can’t see the data you have entered.'   /* 18 Dec 2026 (directive of 16 Dec, 2.14b): names the Ask Danni button */
 };
 var HELP_PRIVACY_OLD = 'The AI Guide sends only your question and the current step context to the Anthropic API, routed through the program’s server rather than directly from your browser.';
 var HELP_PRIVACY_NEW = 'The AI Guide sends your question, your recent messages in the Guide panel, and the name of the step you are on to Pinecone, an AI service, routed through the program’s server rather than directly from your browser. Pinecone adds relevant passages from the program’s reference material and has a Claude model, made by Anthropic, write the answer.';
